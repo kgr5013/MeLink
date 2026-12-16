@@ -85,5 +85,19 @@ resources/mapper
    비밀번호 같은 값이 나갈 수 있으니 `dto`로 바꿔서 보냅니다.
 4. **`common`을 고칠 때는 먼저 팀에 알립니다.**
    모두가 쓰는 코드라 충돌과 오류가 가장 많이 납니다.
+5. **API 응답은 `ApiResponse`로 통일합니다.**
+   성공하면 `ApiResponse.success(메시지, 데이터)`를 반환합니다.
 
+   ```java
+   return ApiResponse.success("가정통신문 조회 성공", response);
+   ```
+6. **오류는 `BusinessException`을 던집니다.**
+   Controller에서 try-catch로 실패 응답을 직접 만들지 않습니다. `GlobalExceptionHandler`가 공통 형식으로 바꿔 줍니다.
+
+   ```java
+   throw new BusinessException(ErrorCode.NOT_FOUND, "가정통신문을 찾을 수 없습니다.");
+   ```
+
+   맞는 오류 코드가 없으면 `ErrorCode`에 추가하고 팀에 알립니다.
+   공통 예외 처리는 `@RestController`에만 적용되고, 화면을 반환하는 `@Controller`에는 적용되지 않습니다.
 브랜치와 커밋 규칙은 [프로젝트 README](../README.md)를 참고하세요.

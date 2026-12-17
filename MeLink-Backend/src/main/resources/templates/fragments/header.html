@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>header fragment</title>
+</head>
+<body>
+
+<!-- ===== 헤더 (모든 일반 화면 공통) ===== -->
+<header th:fragment="header" class="gnb">
+    <div class="gnb-inner">
+        <a class="logo" th:href="@{/}"><span>Mẹ</span>Link</a>
+
+        <!-- 로그인 전 메뉴 -->
+        <!--/*@thymesVar id="currentUri" type="java.lang.String"*/-->
+        <nav class="gnb-menu" sec:authorize="isAnonymous()">
+            <a th:href="@{/}"
+               th:classappend="${currentUri == '/'} ? 'active'"
+               th:text="#{gnb.intro}">서비스 소개</a>
+            <a th:href="@{/schools}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/schools')} ? 'active'"
+               th:text="#{gnb.schools}">학교 찾기</a>
+            <a th:href="@{/subscription}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/subscription')} ? 'active'"
+               th:text="#{gnb.plans}">요금제</a>
+        </nav>
+
+        <!-- 로그인 후 메뉴 -->
+        <nav class="gnb-menu" sec:authorize="isAuthenticated()">
+            <a th:href="@{/feed}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/feed')} ? 'active'"
+               th:text="#{gnb.feed}">피드</a>
+            <a th:href="@{/letters}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/letters')} ? 'active'"
+               th:text="#{gnb.letters}">가정통신문</a>
+            <a th:href="@{/meals}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/meals')} ? 'active'"
+               th:text="#{gnb.meals}">급식</a>
+            <a th:href="@{/tasks}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/tasks')} ? 'active'"
+               th:text="#{gnb.tasks}">할 일</a>
+            <a th:href="@{/schools}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/schools')} ? 'active'"
+               th:text="#{gnb.schools}">학교 찾기</a>
+        </nav>
+
+        <!-- 오른쪽 묶음 -->
+        <div class="gnb-right">
+
+            <!-- 언어 스위치 (아래 langSwitch 조각을 가져옴) -->
+            <div th:replace="~{fragments/header :: langSwitch}"></div>
+
+            <!-- 로그인 전 -->
+            <th:block sec:authorize="isAnonymous()">
+                <a th:href="@{/login}" th:text="#{gnb.login}">로그인</a>
+                <a class="btn-dark" th:href="@{/signup}" th:text="#{gnb.signup}">회원가입</a>
+            </th:block>
+
+            <!-- 로그인 후 -->
+            <th:block sec:authorize="isAuthenticated()">
+                <a th:href="@{/notifications}" th:text="#{gnb.notifications}">알림</a>
+                <a th:href="@{/messages}" th:text="#{gnb.messages}">쪽지</a>
+                <a th:href="@{/mypage}" th:text="#{gnb.mypage}">마이페이지</a>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" th:text="#{gnb.logout}">로그아웃</button>
+                </form>
+            </th:block>
+        </div>
+    </div>
+</header>
+
+<!-- ===== 언어 스위치 (헤더, 관리자 화면에서 같이 사용) ===== -->
+<div th:fragment="langSwitch" class="lang-switch"
+     th:with="isVi=${param.lang != null ? param.lang[0] == 'vi' : #locale.language == 'vi'}"
+     th:classappend="${isVi} ? 'is-vi'">
+    <span class="lang-thumb"></span>
+    <a class="lang-label lang-ko" th:href="@{''(lang='ko')}">KO</a>
+    <a class="lang-label lang-vi" th:href="@{''(lang='vi')}">VI</a>
+</div>
+
+</body>
+</html>

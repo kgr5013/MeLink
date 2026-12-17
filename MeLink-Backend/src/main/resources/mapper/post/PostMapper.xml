@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.post.mapper.PostMapper">
+
+    <insert id="savePost" useGeneratedKeys="true" keyProperty="postId">
+        INSERT INTO posts (member_id, school_id, title, content)
+        VALUES (#{memberId}, #{schoolId}, #{title}, #{content})
+    </insert>
+
+    <select id="findPostById" resultType="backend.spring.melinkbackend.post.domain.Post">
+        SELECT post_id, member_id, school_id, title, content, is_deleted, created_at, updated_at
+        FROM posts
+        WHERE post_id = #{postId}
+    </select>
+
+    <!-- 목록과 상세가 같이 쓰는 집계·작성자 컬럼 -->
+    <sql id="postSummaryColumns">
+        p.post_id,
+        p.school_id,
+        s.school_name,
+        p.title,
+        p.member_id AS author_id,
+        m.nickname AS author_nickname,
+        (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.post_id) AS like_count,
+        (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.post_id AND c.is_deleted = FALSE) AS comment_count,
+        EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.post_id AND l.member_id = #{memberId}) AS liked,
+        p.created_at
+    </sql>
+
+    <select id="findPostDetail" resultType="backend.spring.melinkbackend.post.dto.PostDetailResponse">
+        SELECT p.post_id,
+        p.school_id,
+        s.school_name,
+        p.title,
+        p.content,
+        p.member_id AS author_id,
+        m.nickname AS author_nickname,
+        (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.post_id) AS like_count,
+        (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.post_id AND c.is_deleted = FALSE) AS comment_count,
+        EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.post_id AND l.member_id = #{memberId}) AS liked,
+        (p.member_id = #{memberId}) AS mine,
+        p.created_at,
+        p.updated_at
+        FROM posts p
+        JOIN schools s ON s.school_id = p.school_id
+        JOIN members m ON m.member_id = p.member_id
+        WHERE p.post_id = #{postId}
+        AND p.is_deleted = FALSE
+    </select>
+
+    <select id="findAllPostsBySchoolIds" resultType="backend.spring.melinkbackend.post.dto.PostSummaryResponse">
+        SELECT <include refid="postSummaryColumns"/>
+        FROM posts p
+        JOIN schools s ON s.school_id = p.school_id
+        JOIN members m ON m.member_id = p.member_id
+        WHERE p.is_deleted = FALSE
+        AND p.school_id IN
+        <foreach collection="schoolIds" item="schoolId" open="(" separator="," close=")">
+            #{schoolId}
+        </foreach>
+        ORDER BY p.created_at DESC, p.post_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <update id="updatePost">
+        UPDATE posts
+        SET title = #{title},
+        content = #{content}
+        WHERE post_id = #{postId}
+        AND is_deleted = FALSE
+    </update>
+
+    <!-- 삭제는 숨김 처리. 좋아요·댓글은 남겨 두되 목록·집계에서 빠진다. -->
+    <update id="deletePost">
+        UPDATE posts
+        SET is_deleted = TRUE
+        WHERE post_id = #{postId}
+    </update>
+</mapper>

@@ -2,4 +2,40 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="backend.spring.melinkbackend.ai.mapper.AiMapper">
 
+    <select id="existsNotice" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM notices WHERE notice_id = #{noticeId})
+    </select>
+
+    <update id="updateNoticeAnalysis">
+        UPDATE notices
+        SET category = #{category},
+        due_date = #{dueDate},
+        is_reply_required = #{replyRequired}
+        WHERE notice_id = #{noticeId}
+    </update>
+
+    <insert id="saveAnalysis">
+        INSERT INTO notice_ai_results (notice_id, analysis_data, processing_status)
+        VALUES (#{noticeId}, #{analysisData}, #{processingStatus}) AS new
+        ON DUPLICATE KEY UPDATE
+        analysis_data = new.analysis_data,
+        processing_status = new.processing_status,
+        error_message = NULL
+    </insert>
+
+    <insert id="saveFailure">
+        INSERT INTO notice_ai_results (notice_id, processing_status, error_message)
+        VALUES (#{noticeId}, 'FAILED', #{errorMessage}) AS new
+        ON DUPLICATE KEY UPDATE
+        processing_status = new.processing_status,
+        error_message = new.error_message,
+        retry_count = notice_ai_results.retry_count + 1
+    </insert>
+
+    <select id="findAiResultByNoticeId" resultType="backend.spring.melinkbackend.ai.domain.AiResult">
+        SELECT ai_result_id, notice_id, summary_vi, content_vi, translated_content, analysis_data,
+        processing_status, retry_count, error_message, reviewed_by, reviewed_at, created_at
+        FROM notice_ai_results
+        WHERE notice_id = #{noticeId}
+    </select>
 </mapper>

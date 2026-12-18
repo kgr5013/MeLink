@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 학교·게시판 화면 공통 head 조각: board.css + melink-api.js + 화면별 JS 1개 -->
+<th:block th:fragment="assets(pageScript)">
+    <link rel="stylesheet" th:href="@{/css/board.css}">
+    <script th:src="@{/js/melink-api.js}" defer></script>
+    <script th:src="@{${pageScript}}" defer></script>
+</th:block>
+</body>
+</html>

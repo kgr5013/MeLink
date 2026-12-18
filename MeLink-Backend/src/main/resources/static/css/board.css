@@ -1,0 +1,133 @@
+/* ===== 학교·게시판 화면 전용 (색·글꼴은 common.css 변수 사용) ===== */
+
+/* 제목 */
+.board-title { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+.board-sub { color: var(--text-sub); margin-bottom: 28px; }
+.section-title { font-size: 20px; font-weight: 700; margin: 40px 0 16px; }
+
+/* 검색창 */
+.search-bar { display: flex; gap: 10px; margin-bottom: 24px; }
+.search-bar input {
+    flex: 1;
+    height: 52px;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    font-size: 16px;
+    font-family: inherit;
+}
+.search-bar input:focus { outline: none; border-color: var(--orange); }
+
+/* 카드 목록 */
+.card-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px 24px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.card:hover { border-color: var(--orange); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06); }
+.card a { display: block; }
+.card-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.card-meta { color: var(--text-sub); font-size: 14px; }
+
+/* 상세 상단 박스 */
+.info-box {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 32px;
+}
+.info-box .card-meta { margin-top: 6px; }
+.info-actions { display: flex; gap: 10px; margin-top: 24px; }
+
+/* 작은 주황 표시 (팔로우 중, 대표 학교 등) */
+.tag {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #FDEBE1;
+    color: var(--orange);
+    font-size: 12px;
+    font-weight: 700;
+    vertical-align: middle;
+}
+
+/* 버튼 */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.btn:hover { border-color: var(--text-sub); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary { background: var(--orange); border-color: var(--orange); color: #fff; }
+.btn-primary:hover { border-color: var(--orange); filter: brightness(0.95); }
+.btn-small { height: 32px; padding: 0 12px; font-size: 13px; }
+.search-bar .btn { height: 52px; padding: 0 28px; }
+.btn-more { display: flex; width: 100%; margin-top: 16px; }
+
+/* 기타 */
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.empty { color: var(--text-sub); text-align: center; padding: 48px 0; }
+.hidden { display: none !important; }
+
+/* ===== 게시판 ===== */
+.post-counts { display: flex; gap: 14px; margin-top: 10px; color: var(--text-sub); font-size: 14px; }
+.post-counts .liked { color: var(--orange); }
+.back-link { display: inline-block; margin-bottom: 16px; color: var(--text-sub); }
+.back-link:hover { color: var(--text); }
+.owner-menu { display: flex; gap: 6px; }
+.post-content { margin: 28px 0; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+
+/* 좋아요 버튼 */
+.like-button {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 40px; padding: 0 18px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: #fff; color: var(--text-sub);
+    font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.like-button.is-liked { border-color: var(--orange); background: #FDEBE1; color: var(--orange); }
+.like-button:disabled { opacity: 0.6; }
+
+/* 글쓰기 폼 */
+.form-box { display: flex; flex-direction: column; gap: 18px; }
+.field { display: flex; flex-direction: column; gap: 8px; font-weight: 700; }
+.field input, .field select, .field textarea,
+.comment-form textarea {
+    padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: #fff; font-family: inherit; font-size: 15px; font-weight: 400;
+}
+.field input:focus, .field select:focus, .field textarea:focus,
+.comment-form textarea:focus { outline: none; border-color: var(--orange); }
+.field textarea, .comment-form textarea { resize: vertical; }
+
+/* 댓글 */
+.comment-form { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 20px; }
+.comment-form textarea { flex: 1; }
+.comment-list, .reply-list { list-style: none; }
+.comment { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; margin-bottom: 10px; }
+.reply-list { margin-top: 12px; }
+.comment.reply { background: var(--bg); border: none; margin: 0 0 8px 20px; }
+.comment-head { display: flex; gap: 10px; align-items: baseline; }
+.comment-body { margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+.comment-deleted { color: var(--text-sub); font-style: italic; }
+.comment-actions { display: flex; gap: 12px; }
+.text-button { background: none; border: none; padding: 0; color: var(--text-sub); font-family: inherit; font-size: 13px; cursor: pointer; }
+.text-button:hover { color: var(--orange); }
+.reply-form { margin: 10px 0 0; }

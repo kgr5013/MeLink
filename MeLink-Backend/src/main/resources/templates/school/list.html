@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{school.search.title}">학교 찾기</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/school/school-list.js')}"></th:block>
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <h2 class="board-title" th:text="#{school.search.title}">학교 찾기</h2>
+    <p class="board-sub" th:text="#{school.search.sub}">우리 아이 학교를 찾아 팔로우해 보세요.</p>
+
+    <form id="searchForm" class="search-bar">
+        <input type="text" id="keyword" th:placeholder="#{school.search.placeholder}" placeholder="학교 이름을 입력하세요">
+        <button type="submit" class="btn btn-primary" th:text="#{common.search}">검색</button>
+    </form>
+
+    <ul id="schoolList" class="card-list"></ul>
+    <p id="emptyMessage" class="empty hidden" th:text="#{school.search.empty}">검색 결과가 없어요.</p>
+    <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
+</main>
+</body>
+</html>

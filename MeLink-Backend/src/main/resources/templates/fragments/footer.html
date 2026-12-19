@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<footer th:fragment="footer" class="footer">
+    <div class="footer-inner">
+        <div class="footer-links">
+            <a th:href="@{/}">MẹLink</a>
+            <a th:href="@{/terms}" th:text="#{footer.terms}">이용약관</a>
+            <a th:href="@{/privacy}" th:text="#{footer.privacy}">개인정보처리방침</a>
+            <a th:href="@{/contact}" th:text="#{footer.contact}">문의</a>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

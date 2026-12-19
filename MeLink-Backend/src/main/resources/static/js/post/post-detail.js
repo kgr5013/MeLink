@@ -1,0 +1,211 @@
+// 게시글 상세 화면: 글 + 좋아요 + 댓글·대댓글
+document.addEventListener('DOMContentLoaded', () => {
+    const postId = document.getElementById('postDetail').dataset.postId;
+    const likeButton = document.getElementById('likeButton');
+    const likeCount = document.getElementById('likeCount');
+    const commentList = document.getElementById('commentList');
+    const commentEmpty = document.getElementById('commentEmpty');
+    const commentForm = document.getElementById('commentForm');
+    const commentInput = document.getElementById('commentInput');
+
+    let liked = false;
+
+    // ===== 글 =====
+    async function loadPost() {
+        try {
+            const post = await MelinkApi.get('/api/posts/' + postId);
+            document.getElementById('schoolName').textContent = post.schoolName;
+            document.getElementById('postTitle').textContent = post.title;
+            document.getElementById('postMeta').textContent =
+                post.authorNickname + ' · ' + MelinkApi.formatDate(post.createdAt)
+                + (post.updatedAt && post.updatedAt !== post.createdAt ? ' (수정됨)' : '');
+            document.getElementById('postContent').textContent = post.content;
+            document.getElementById('backLink').href = '/posts?schoolId=' + post.schoolId;
+
+            liked = post.liked;
+            showLike(post.likeCount);
+
+            if (post.mine) {
+                document.getElementById('ownerMenu').classList.remove('hidden');
+                document.getElementById('editLink').href = '/posts/' + postId + '/edit';
+            }
+        } catch (e) {
+            alert(e.status === 401 ? '로그인이 필요해요.' : e.message);
+        }
+    }
+
+    document.getElementById('deleteButton').addEventListener('click', async () => {
+        if (!confirm('글을 삭제할까요?')) return;
+        try {
+            await MelinkApi.remove('/api/posts/' + postId);
+            location.href = document.getElementById('backLink').href;
+        } catch (e) {
+            alert(e.message);
+        }
+    });
+
+    // ===== 좋아요 =====
+    function showLike(count) {
+        likeCount.textContent = count;
+        likeButton.classList.toggle('is-liked', liked);
+    }
+
+    likeButton.addEventListener('click', async () => {
+        likeButton.disabled = true;
+        try {
+            const url = '/api/posts/' + postId + '/likes';
+            // 응답 { liked, likeCount }로 버튼과 숫자를 바로 바꾼다
+            const result = liked ? await MelinkApi.remove(url) : await MelinkApi.post(url);
+            liked = result.liked;
+            showLike(result.likeCount);
+        } catch (e) {
+            alert(e.message);
+        } finally {
+            likeButton.disabled = false;
+        }
+    });
+
+    // ===== 댓글 =====
+    async function loadComments() {
+        try {
+            const comments = await MelinkApi.get('/api/posts/' + postId + '/comments');
+            commentList.innerHTML = '';
+            let total = 0;
+            comments.forEach(comment => {
+                commentList.appendChild(makeComment(comment, false));
+                if (!comment.deleted) total++;
+                total += comment.replies.filter(reply => !reply.deleted).length;
+            });
+            document.getElementById('commentCount').textContent = total;
+            commentEmpty.classList.toggle('hidden', comments.length > 0);
+        } catch (e) {
+            alert(e.message);
+        }
+    }
+
+    // 댓글 한 개 (isReply가 true면 대댓글)
+    function makeComment(comment, isReply) {
+        const li = MelinkApi.el('li', isReply ? 'comment reply' : 'comment');
+
+        if (comment.deleted) {
+            li.appendChild(MelinkApi.el('p', 'comment-deleted', '삭제된 댓글입니다.'));
+        } else {
+            const head = MelinkApi.el('div', 'comment-head');
+            head.appendChild(MelinkApi.el('strong', '', comment.authorNickname));
+            head.appendChild(MelinkApi.el('span', 'card-meta', MelinkApi.formatDate(comment.createdAt)));
+            li.appendChild(head);
+
+            const body = MelinkApi.el('p', 'comment-body', comment.content);
+            li.appendChild(body);
+
+            const actions = MelinkApi.el('div', 'comment-actions');
+            // 답글은 원댓글에만 (대댓글의 답글도 원댓글 아래로 달린다)
+            if (!isReply) {
+                const replyButton = MelinkApi.el('button', 'text-button', '답글');
+                replyButton.type = 'button';
+                replyButton.addEventListener('click', () => toggleReplyForm(li, comment.commentId));
+                actions.appendChild(replyButton);
+            }
+            if (comment.mine) {
+                const editButton = MelinkApi.el('button', 'text-button', '수정');
+                editButton.type = 'button';
+                editButton.addEventListener('click', () => editComment(comment));
+                actions.appendChild(editButton);
+
+                const deleteButton = MelinkApi.el('button', 'text-button', '삭제');
+                deleteButton.type = 'button';
+                deleteButton.addEventListener('click', () => deleteComment(comment.commentId));
+                actions.appendChild(deleteButton);
+            }
+            li.appendChild(actions);
+        }
+
+        // 대댓글 목록
+        if (!isReply && comment.replies && comment.replies.length > 0) {
+            const replyList = MelinkApi.el('ul', 'reply-list');
+            comment.replies.forEach(reply => replyList.appendChild(makeComment(reply, true)));
+            li.appendChild(replyList);
+        }
+        return li;
+    }
+
+    // 답글 입력칸 열기/닫기
+    function toggleReplyForm(li, parentCommentId) {
+        const opened = li.querySelector(':scope > .reply-form');
+        if (opened) {
+            opened.remove();
+            return;
+        }
+        const form = MelinkApi.el('form', 'comment-form reply-form');
+        const textarea = MelinkApi.el('textarea');
+        textarea.rows = 2;
+        textarea.maxLength = 1000;
+        textarea.placeholder = '답글을 남겨 보세요';
+        const button = MelinkApi.el('button', 'btn btn-primary btn-small', '등록');
+        button.type = 'submit';
+        form.appendChild(textarea);
+        form.appendChild(button);
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            await createComment(textarea.value, parentCommentId);
+        });
+
+        const actions = li.querySelector(':scope > .comment-actions');
+        actions.after(form);
+        textarea.focus();
+    }
+
+    async function createComment(text, parentCommentId) {
+        const content = text.trim();
+        if (!content) {
+            alert('내용을 입력해 주세요.');
+            return false;
+        }
+        try {
+            await MelinkApi.post('/api/posts/' + postId + '/comments', {
+                content: content,
+                parentCommentId: parentCommentId
+            });
+            await loadComments();
+            return true;
+        } catch (e) {
+            alert(e.message);
+            return false;
+        }
+    }
+
+    async function editComment(comment) {
+        const text = prompt('댓글 수정', comment.content);
+        if (text === null) return;          // 취소 누름
+        if (!text.trim()) {
+            alert('내용을 입력해 주세요.');
+            return;
+        }
+        try {
+            await MelinkApi.patch('/api/comments/' + comment.commentId, { content: text.trim() });
+            loadComments();
+        } catch (e) {
+            alert(e.message);
+        }
+    }
+
+    async function deleteComment(commentId) {
+        if (!confirm('댓글을 삭제할까요?')) return;
+        try {
+            await MelinkApi.remove('/api/comments/' + commentId);
+            loadComments();
+        } catch (e) {
+            alert(e.message);
+        }
+    }
+
+    commentForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const ok = await createComment(commentInput.value, null);
+        if (ok) commentInput.value = '';
+    });
+
+    loadPost();
+    loadComments();
+});

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="${postId == null} ? #{post.write} : #{post.edit}">글쓰기</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/post/post-form.js')}"></th:block>
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <!-- postId가 있으면 수정, 없으면 새 글 -->
+    <section id="postForm" th:data-post-id="${postId}" th:data-school-id="${schoolId}">
+        <h2 class="board-title" th:text="${postId == null} ? #{post.write} : #{post.edit}">글쓰기</h2>
+
+        <form id="form" class="info-box form-box">
+            <!-- 새 글일 때만 학교 선택 -->
+            <label id="schoolField" class="field">
+                <span th:text="#{post.form.school}">학교</span>
+                <select id="schoolSelect" required></select>
+            </label>
+
+            <label class="field">
+                <span th:text="#{post.form.title}">제목</span>
+                <input type="text" id="title" maxlength="100" required>
+            </label>
+
+            <label class="field">
+                <span th:text="#{post.form.content}">내용</span>
+                <textarea id="content" rows="12" maxlength="5000" required></textarea>
+            </label>
+
+            <div class="info-actions">
+                <button type="button" id="cancelButton" class="btn" th:text="#{common.cancel}">취소</button>
+                <button type="submit" id="submitButton" class="btn btn-primary" th:text="#{common.save}">등록</button>
+            </div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

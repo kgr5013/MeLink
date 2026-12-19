@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.school.mapper.SchoolMapper">
+
+    <!-- 팔로워 수는 목록 한 번에 함께 집계 (N+1 방지) -->
+    <select id="searchSchools" resultType="backend.spring.melinkbackend.school.dto.SchoolResponse">
+        SELECT s.school_id,
+        s.school_code,
+        s.school_name,
+        s.address,
+        (SELECT COUNT(*) FROM school_follows f WHERE f.school_id = s.school_id) AS follower_count,
+        <choose>
+            <when test="memberId != null">
+                EXISTS (SELECT 1 FROM school_follows f
+                WHERE f.school_id = s.school_id AND f.member_id = #{memberId})
+            </when>
+            <otherwise>FALSE</otherwise>
+        </choose> AS followed
+        FROM schools s
+        <where>
+            <if test="keyword != null and keyword != ''">
+                s.school_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY s.school_name ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countSearchSchools" resultType="int">
+        SELECT COUNT(*)
+        FROM schools s
+        <where>
+            <if test="keyword != null and keyword != ''">
+                s.school_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="findSchoolById" resultType="backend.spring.melinkbackend.school.dto.SchoolResponse">
+        SELECT s.school_id,
+        s.school_code,
+        s.school_name,
+        s.address,
+        (SELECT COUNT(*) FROM school_follows f WHERE f.school_id = s.school_id) AS follower_count,
+        <choose>
+            <when test="memberId != null">
+                EXISTS (SELECT 1 FROM school_follows f
+                WHERE f.school_id = s.school_id AND f.member_id = #{memberId})
+            </when>
+            <otherwise>FALSE</otherwise>
+        </choose> AS followed
+        FROM schools s
+        WHERE s.school_id = #{schoolId}
+    </select>
+
+    <select id="existsSchoolById" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM schools WHERE school_id = #{schoolId})
+    </select>
+
+    <!-- school_code UQ 기준으로 새 학교는 넣고 기존 학교는 이름·주소만 갱신 -->
+    <insert id="upsertSchools">
+        INSERT INTO schools (school_code, office_code, school_name, school_type, address, region_code)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.schoolCode}, #{row.officeCode}, #{row.schoolName}, #{row.schoolType}, #{row.address}, #{row.regionCode})
+        </foreach>
+        AS new_row
+        ON DUPLICATE KEY UPDATE
+        office_code = new_row.office_code,
+        school_name = new_row.school_name,
+        school_type = new_row.school_type,
+        address = new_row.address,
+        region_code = new_row.region_code
+    </insert>
+
+    <select id="findAllFollowsByMemberId" resultType="backend.spring.melinkbackend.school.dto.SchoolFollowResponse">
+        SELECT s.school_id,
+        s.school_name,
+        s.address,
+        f.is_representative AS representative,
+        f.followed_at
+        FROM school_follows f
+        JOIN schools s ON s.school_id = f.school_id
+        WHERE f.member_id = #{memberId}
+        ORDER BY f.is_representative DESC, f.followed_at ASC
+    </select>
+
+    <!-- 닉네임 표시를 위해 members와 JOIN (목록 조회 JOIN 허용 규칙) -->
+    <select id="findFollowersBySchoolId" resultType="backend.spring.melinkbackend.school.dto.SchoolFollowerResponse">
+        SELECT m.member_id,
+        m.nickname,
+        f.followed_at
+        FROM school_follows f
+        JOIN members m ON m.member_id = f.member_id
+        WHERE f.school_id = #{schoolId}
+        AND m.status = 'ACTIVE'
+        ORDER BY f.followed_at DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findFollowSchoolIdsByMemberId" resultType="long">
+        SELECT school_id FROM school_follows WHERE member_id = #{memberId}
+    </select>
+
+    <select id="countFollowsByMemberId" resultType="int">
+        SELECT COUNT(*) FROM school_follows WHERE member_id = #{memberId}
+    </select>
+
+    <select id="existsFollow" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM school_follows WHERE member_id = #{memberId} AND school_id = #{schoolId})
+    </select>
+
+    <select id="isRepresentative" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM school_follows
+        WHERE member_id = #{memberId} AND school_id = #{schoolId} AND is_representative = TRUE)
+    </select>
+
+    <insert id="saveFollow">
+        INSERT INTO school_follows (member_id, school_id, is_representative)
+        VALUES (#{memberId}, #{schoolId}, #{representative})
+    </insert>
+
+    <delete id="deleteFollow">
+        DELETE FROM school_follows WHERE member_id = #{memberId} AND school_id = #{schoolId}
+    </delete>
+
+    <!-- 대표 학교 UNIQUE 식 인덱스 때문에, 새 대표를 지정하기 전에 반드시 먼저 실행 -->
+    <update id="clearRepresentative">
+        UPDATE school_follows
+        SET is_representative = FALSE
+        WHERE member_id = #{memberId} AND is_representative = TRUE
+    </update>
+
+    <update id="updateRepresentative">
+        UPDATE school_follows
+        SET is_representative = TRUE
+        WHERE member_id = #{memberId} AND school_id = #{schoolId}
+    </update>
+
+    <select id="findEarliestFollowSchoolId" resultType="long">
+        SELECT school_id
+        FROM school_follows
+        WHERE member_id = #{memberId}
+        ORDER BY followed_at ASC, follow_id ASC
+        LIMIT 1
+    </select>
+
+    <delete id="deleteFollowsExceptSchool">
+        DELETE FROM school_follows WHERE member_id = #{memberId} AND school_id != #{schoolId}
+    </delete>
+
+    <select id="lockFollowsByMemberId" resultType="long">
+        SELECT follow_id FROM school_follows WHERE member_id = #{memberId} FOR UPDATE
+    </select>
+
+    <select id="isPremiumMember" resultType="boolean">
+        SELECT EXISTS (
+        SELECT 1
+        FROM subscriptions s
+        JOIN subscription_plans p ON p.plan_id = s.plan_id
+        WHERE s.member_id = #{memberId}
+        AND s.status = 'ACTIVE'
+        AND s.end_date &gt; NOW()
+        AND p.price &gt; 0
+        )
+    </select>
+</mapper>

@@ -1,13 +1,223 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/default}">
 <head>
-    <meta charset="UTF-8">
-    <title>Title</title>
+    <title th:text="#{home.title}">MẹLink</title>
+    <!-- 메인 화면 전용 CSS (layout dialect가 공통 틀 <head>에 자동으로 합쳐 줌) -->
+    <link rel="stylesheet" th:href="@{/css/home.css}">
 </head>
 <body>
-    <section layout:fragment="content">
-        <h1>메인 화면</h1>
+<div class="home" layout:fragment="content">
+
+    <!-- ===================== ① 히어로 ===================== -->
+    <section class="hero">
+        <div class="home-inner hero-inner">
+
+            <!-- 왼쪽: 소개 글 -->
+            <div class="hero-text">
+                <p class="eyebrow" th:text="#{home.hero.eyebrow}">경기도 화성시 초등학교 학부모를 위한 서비스</p>
+
+                <h1 class="hero-title">
+                    <span th:text="#{home.hero.title1}">알림장 읽느라</span><br>
+                    <em th:text="#{home.hero.title2}">밤새지</em>
+                    <span th:text="#{home.hero.title3}">마세요.</span>
+                </h1>
+
+                <p class="hero-tagline">Thông báo của trường — gọn gàng, bằng tiếng Việt.</p>
+
+                <p class="hero-desc">
+                    <span th:text="#{home.hero.desc1}">학교에서 온 가정통신문을 베트남어로 짧게 정리해 드려요.</span><br>
+                    <span th:text="#{home.hero.desc2}">준비물, 제출 마감, 급식 알레르기까지 한 번에.</span>
+                </p>
+
+                <div class="hero-actions">
+                    <a class="btn-orange" href="#search" th:text="#{home.hero.cta}">우리 학교 찾기 →</a>
+                    <a class="link-under" href="#how" th:text="#{home.hero.how}">어떻게 정리되나요? ↓</a>
+                </div>
+
+                <ul class="hero-points">
+                    <li th:text="#{home.hero.point1}">가입 무료</li>
+                    <li th:text="#{home.hero.point2}">학교 1곳 팔로우 무료</li>
+                    <li th:text="#{home.hero.point3}">원문도 함께 보여 드려요</li>
+                </ul>
+            </div>
+
+            <!-- 오른쪽: 통신문 종이 + 휴대폰 그림 (예시 화면이라 문구는 고정) -->
+            <div class="hero-visual" aria-hidden="true">
+                <div class="paper">
+                    <p class="paper-school">○○초등학교 가정통신문</p>
+                    <p class="paper-title">1학년 현장체험학습<br>참가 동의서 제출 안내</p>
+                    <span class="paper-line"></span>
+                    <span class="paper-line"></span>
+                    <span class="paper-line short"></span>
+                    <span class="paper-mark">12월 18일(금)까지 제출</span>
+                    <span class="paper-line"></span>
+                    <span class="paper-line short"></span>
+                </div>
+
+                <div class="sticky">
+                    <strong>D-1 !</strong>
+                    <span>동의서 사인하기</span>
+                </div>
+
+                <div class="phone">
+                    <div class="phone-notch"></div>
+                    <p class="phone-hello">Chào chị Lan,</p>
+                    <p class="phone-head">Hôm nay có 2 việc</p>
+
+                    <div class="phone-task">
+                        <span class="badge-d">D-1</span>
+                        <p class="task-title">Nộp giấy đồng ý</p>
+                        <p class="task-sub">Trải nghiệm · trước 18/12</p>
+                        <span class="check"></span>
+                    </div>
+
+                    <div class="phone-task done">
+                        <p class="task-title">Chuẩn bị hộp cơm, bình nước, mũ</p>
+                        <span class="check on"></span>
+                    </div>
+
+                    <div class="phone-meal">
+                        <p class="meal-label">Thực đơn ngày mai</p>
+                        <p class="meal-name">Sữa chua — có sữa</p>
+                        <span class="dot"></span>
+                    </div>
+
+                    <p class="phone-link">Xem bản gốc tiếng Hàn ›</p>
+                </div>
+            </div>
+        </div>
     </section>
+
+    <!-- ===================== ② 정리 예시 ===================== -->
+    <section class="how" id="how">
+        <div class="home-inner">
+            <h2 class="sec-title" th:text="#{home.how.title}">긴 통신문, 이렇게 짧아져요</h2>
+            <p class="sec-sub" th:text="#{home.how.sub}">A4 두 장짜리 안내문도, 해야 할 일 세 줄로.</p>
+
+            <div class="how-grid">
+                <!-- 원문 (예시) -->
+                <div class="how-original">
+                    <p class="how-label" th:text="#{home.how.original}">원문 · 한국어</p>
+                    <ol>
+                        <li>일시: 2026. 12. 22.(화) 09:00 ~ 15:00</li>
+                        <li>장소: 경기도 화성시 ○○농촌체험마을</li>
+                        <li>준비물: 도시락, 물, 모자, 편한 운동화</li>
+                        <li>참가 동의서는 12월 18일(금)까지 담임교사에게 제출하여 주시기 바랍니다.</li>
+                        <li class="faint">기타 문의: 교무실 031-○○○-○○○○</li>
+                    </ol>
+                </div>
+
+                <div class="how-arrow" aria-hidden="true">→</div>
+
+                <!-- 정리문 (예시) -->
+                <div class="how-summary">
+                    <p class="how-label orange">MẹLink · Tiếng Việt</p>
+                    <ul>
+                        <li><span class="num">1</span><b>Thứ Ba 22/12</b> đi trải nghiệm thực tế, 9h–15h</li>
+                        <li><span class="num">2</span><b>Mang theo</b> hộp cơm, nước, mũ, giày thể thao</li>
+                        <li><span class="num">3</span><b>Ký giấy đồng ý</b> nộp trước thứ Sáu 18/12 <span class="badge-d">D-4</span></li>
+                    </ul>
+                    <p class="how-more" th:text="#{home.how.more}">원문 같이 보기 ›</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== ③ 기능 소개 ===================== -->
+    <section class="features">
+        <div class="home-inner">
+            <h2 class="sec-title" th:text="#{home.feat.title}">엄마가 챙길 건, 저희가 먼저 챙겨요</h2>
+
+            <div class="feat-grid">
+                <!-- 급식 알레르기 -->
+                <div class="feat-card">
+                    <div class="feat-head">
+                        <div>
+                            <h3 th:text="#{home.feat.meal.title}">급식 알레르기</h3>
+                            <p th:text="#{home.feat.meal.desc}">아이가 못 먹는 음식이 나오는 날, 전날 저녁에 알려 드려요.</p>
+                        </div>
+                        <span class="feat-icon">🍚</span>
+                    </div>
+
+                    <ul class="meal-list">
+                        <li><b>현미밥</b><i>Cơm gạo lứt</i></li>
+                        <li><b>쇠고기미역국 <small>5.6.16</small></b><i>Canh rong biển thịt bò</i></li>
+                        <li><b>제육볶음 <small>5.6.10.13</small></b><i>Thịt heo xào cay</i></li>
+                        <li class="warn"><b>요구르트 <small>2</small></b><i>Sữa chua</i><span class="badge-o">우유 · Sữa</span></li>
+                    </ul>
+                    <p class="feat-note" th:text="#{home.feat.meal.note}">숫자는 알레르기 유발 식품 번호예요 · 나이스 급식 정보 기준</p>
+                    <a class="feat-link" th:href="@{/mypage}" th:text="#{home.feat.meal.link}">아이 알레르기 설정하기 ›</a>
+                </div>
+
+                <div class="feat-col">
+                    <!-- 마감 알림 -->
+                    <div class="feat-card">
+                        <div class="feat-head">
+                            <div>
+                                <h3 th:text="#{home.feat.due.title}">마감 알림</h3>
+                                <p th:text="#{home.feat.due.desc}">D-3, D-1. 끝낸 일은 알아서 조용해져요.</p>
+                            </div>
+                            <span class="feat-icon">🔔</span>
+                        </div>
+                        <div class="noti">
+                            <span class="noti-m">M</span>
+                            <div>
+                                <small>MẹLink · 지금</small>
+                                <p>내일까지 동의서를 내야 해요 (D-1)</p>
+                            </div>
+                        </div>
+                        <div class="noti sub">
+                            <p>방과후학교 신청이 3일 남았어요 (D-3)</p>
+                        </div>
+                    </div>
+
+                    <!-- 같은 학교 엄마들 -->
+                    <div class="feat-card dark">
+                        <div class="feat-head">
+                            <div>
+                                <h3 th:text="#{home.feat.mom.title}">같은 학교 엄마들</h3>
+                                <p th:text="#{home.feat.mom.desc}">모르는 건 같은 학교 엄마에게 편하게 물어봐요.</p>
+                            </div>
+                            <span class="feat-icon">💬</span>
+                        </div>
+                        <div class="talk">
+                            <span class="avatar-s">L</span>
+                            <div>
+                                <p><b>Có ai biết mua đồ thủ công ở đâu không ạ?</b></p>
+                                <small>1학년 엄마 · 동탄초 · 댓글 6</small>
+                            </div>
+                        </div>
+                        <div class="talk reply">
+                            <span class="avatar-s gray">H</span>
+                            <p>Ở văn phòng phẩm trước cổng trường ạ!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================== ④ 학교 검색 ===================== -->
+    <section class="search-band" id="search">
+        <div class="home-inner search-inner">
+            <div>
+                <h2 th:text="#{home.search.title}">우리 아이 학교, 지금 찾아보세요</h2>
+                <p th:text="#{home.search.sub}">화성시 초등학교 지원 · 검색은 로그인 없이 할 수 있어요</p>
+            </div>
+
+            <!-- 학교 검색 화면(이가희)으로 검색어를 넘김: /schools?keyword=... -->
+            <form class="search-form" th:action="@{/schools}" method="get">
+                <input type="text" name="keyword" required
+                       th:placeholder="#{home.search.placeholder}"
+                       placeholder="학교 이름 (예: ○○초등학교)">
+                <button type="submit" th:text="#{home.search.button}">찾기</button>
+            </form>
+        </div>
+    </section>
+
+</div>
 </body>
 </html>

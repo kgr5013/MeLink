@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="${mode == 'login' ? '로그인' : (mode == 'signup' ? '회원가입' : '비밀번호 재설정')}">MẹLink</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/member.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/member.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" class="auth-page">
+    <div id="auth">
+        <form id="credentials" method="post" th:attr="data-mode=${mode}">
+        <h1 th:text="${mode == 'login' ? '로그인' : (mode == 'signup' ? '회원가입' : '비밀번호 재설정')}"></h1>
+        <label for="email">이메일</label>
+        <div class="auth-row">
+            <input id="email" name="email" type="email" autocomplete="username" placeholder="example@gmail.com"
+                   maxlength="255" required>
+            <button th:if="${mode != 'login'}" type="button" id="send">인증 코드 받기</button>
+        </div>
+        <p id="mail-status" role="status"></p>
+        <div th:if="${mode != 'login'}">
+            <label for="code">인증 코드 <span id="timer"></span></label>
+            <input id="code" name="code" autocomplete="one-time-code" inputmode="numeric"
+                   pattern="[0-9]{6}" maxlength="6" placeholder="메일에 있는 숫자 6자리" required>
+        </div>
+        <div th:if="${mode == 'signup'}">
+            <label for="nickname">닉네임</label>
+            <div class="auth-row">
+                <input id="nickname" name="nickname" maxlength="50" autocomplete="nickname" required>
+                <button id="check" type="button">중복 확인</button>
+            </div>
+            <p id="nickname-status" role="status"></p>
+        </div>
+        <label for="password" th:text="${mode == 'reset' ? '새 비밀번호' : '비밀번호'}"></label>
+        <input type="password" id="password" name="password" required maxlength="72"
+               th:autocomplete="${mode == 'login' ? 'current-password' : 'new-password'}"
+               th:minlength="${mode == 'login' ? 1 : 8}">
+        <div th:if="${mode != 'login'}">
+            <small>8자 이상, 최대 72바이트</small>
+            <label for="confirm">비밀번호 확인</label>
+            <input id="confirm" name="confirm" type="password" autocomplete="new-password" required maxlength="72">
+        </div>
+        <div th:if="${mode == 'signup'}">
+            <label><input type="checkbox" name="agreed" required> [필수] 이용약관 및 개인정보 수집·이용 동의</label>
+            <label><input type="checkbox" name="notifications"> [선택] 이메일 알림 받기</label>
+        </div>
+        <label th:if="${mode == 'login'}"><input type="checkbox" name="remember"> 로그인 상태 유지</label>
+        <p id="result" role="alert"></p>
+        <button type="submit" th:text="${mode == 'login' ? '로그인' : (mode == 'signup' ? '가입하기' : '비밀번호 변경')}"></button>
+        <nav>
+            <a th:if="${mode != 'login'}" href="/login">로그인</a>
+            <a th:if="${mode != 'signup'}" href="/signup">회원가입</a>
+            <a th:if="${mode == 'login'}" href="/find-id">아이디 찾기</a>
+            <a th:if="${mode == 'login'}" href="/password-reset">비밀번호 찾기</a>
+        </nav>
+        </form>
+        <div class="google-login" th:if="${mode == 'login'}">
+            <div class="divider">또는</div>
+            <div id="google-button" th:data-client="${googleClientId}" th:data-nonce="${googleNonce}"></div>
+            <button type="button" disabled th:unless="${googleClientId != null}">Google 로그인 준비 중</button>
+            <p id="google-status" role="status"></p>
+            <fieldset id="google-signup" hidden disabled>
+                <legend>Google 계정으로 처음 가입해요</legend>
+                <label for="google-name">닉네임</label>
+                <input id="google-name" maxlength="50" autocomplete="nickname" required>
+                <label><input type="checkbox" id="google-terms" required> [필수] 이용약관 동의</label>
+                <label><input type="checkbox" id="google-privacy" required> [필수] 개인정보 수집·이용 동의</label>
+                <button type="button" id="google-join">가입하고 홈 피드로 이동</button>
+            </fieldset>
+        </div>
+    </div>
+</main>
+</body>
+</html>

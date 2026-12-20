@@ -1,7 +1,6 @@
 package backend.spring.melinkbackend.notice.client;
 
 import backend.spring.melinkbackend.notice.dto.NoticeResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 

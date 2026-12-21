@@ -4,8 +4,7 @@ import backend.spring.melinkbackend.notice.client.OnulTimeClient;
 import backend.spring.melinkbackend.notice.domain.Notices;
 import backend.spring.melinkbackend.notice.domain.Schools;
 import backend.spring.melinkbackend.notice.dto.NoticeResponse;
-import backend.spring.melinkbackend.notice.mapper.GetMapper;
-import backend.spring.melinkbackend.notice.mapper.PostMapper;
+import backend.spring.melinkbackend.notice.mapper.NoticeMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -17,14 +16,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NoticesServiceImpl implements NoticesService {
 
-    private final GetMapper getMapper;
-    private final PostMapper postMapper;
+    private final NoticeMapper noticeMapper;
     private final OnulTimeClient onulTimeClient;
 
     @Override
     public List<Schools> findAllSchools() {
 
-        return getMapper.findAllSchools();
+        return noticeMapper.findAllSchools();
 
     }
 
@@ -47,7 +45,7 @@ public class NoticesServiceImpl implements NoticesService {
                 }
 
                 // 만일 동일한 url를 가져왔을 경우 다음 학교로 진행
-                if(response.getSourceUrl().equals(getMapper.findSourceUrl(school.getSchoolId()))){
+                if(response.getSourceUrl().equals(noticeMapper.findSourceUrl(school.getSchoolId()))){
                     continue;
                 }
 
@@ -55,7 +53,7 @@ public class NoticesServiceImpl implements NoticesService {
                 // 구현해야 될 곳.
 
                 // 이미지 url로 가져오는 학교의 가정통신문을 notices 테이블에 저장
-                postMapper.postNotice(response.getSourceUrl(), school.getSchoolId());
+                noticeMapper.postNotice(response.getSourceUrl(), school.getSchoolId());
 
             } catch (Exception e) {
                 IO.println(school.getSchoolName() + " 초등학교의 가정통신문 조회를 실패했습니다. \n" + e);

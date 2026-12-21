@@ -85,10 +85,7 @@ public class MemberServiceImpl implements MemberService {
                 || member == null || !member.isEmailVerified()) {
             throw new BusinessException(UNAUTHORIZED, "이메일 또는 비밀번호를 확인하세요.");
         }
-        if (!"ACTIVE".equals(member.getStatus())) {
-            throw new BusinessException(FORBIDDEN, "이용이 제한된 계정입니다.");
-        }
-        return tokens.issue(member.getMemberId(), Boolean.TRUE.equals(request.remember()));
+        return tokens.login(member, Boolean.TRUE.equals(request.remember()));
     }
 
     @Override

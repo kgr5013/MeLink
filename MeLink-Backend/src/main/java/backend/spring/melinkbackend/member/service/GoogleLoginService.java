@@ -22,10 +22,10 @@ public class GoogleLoginService {
         var member = mapper.lockMember(verifiedEmail);
         boolean remember = Boolean.TRUE.equals(input.remember());
         if (member != null) {
-            if (!member.isEmailVerified() || !"ACTIVE".equals(member.getStatus())) {
+            if (!member.isEmailVerified()) {
                 throw new BusinessException(ErrorCode.FORBIDDEN, "이용이 제한되었거나 인증되지 않은 계정입니다.");
             }
-            return Optional.of(tokens.issue(member.getMemberId(), remember));
+            return Optional.of(tokens.login(member, remember));
         }
         if (input.nickname() == null) {
             return Optional.empty();

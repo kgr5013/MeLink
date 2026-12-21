@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{post.list.title}">학부모 게시판</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/post/post-list.js')}"></th:block>
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <!-- schoolId가 없으면 팔로우한 모든 학교 글 -->
+    <section id="postList" th:data-school-id="${schoolId}">
+        <div class="row-between">
+            <div>
+                <h2 class="board-title" id="boardTitle" th:text="#{post.list.title}">학부모 게시판</h2>
+                <p class="board-sub" th:text="#{post.list.sub}">같은 학교 학부모들과 이야기를 나눠 보세요.</p>
+            </div>
+            <a class="btn btn-primary" th:href="@{/posts/new(schoolId=${schoolId})}" th:text="#{post.write}">글쓰기</a>
+        </div>
+
+        <ul id="postCards" class="card-list"></ul>
+        <p id="emptyMessage" class="empty hidden" th:text="#{post.list.empty}">아직 글이 없어요. 첫 글을 남겨 보세요!</p>
+        <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
+    </section>
+</main>
+</body>
+</html>

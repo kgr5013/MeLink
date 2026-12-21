@@ -1,4 +1,9 @@
 -- MemberFlowTest 전용 인메모리 H2 스키마
+DROP TABLE IF EXISTS member_suspensions;
+DROP TABLE IF EXISTS children;
+DROP TABLE IF EXISTS schools;
+DROP TABLE IF EXISTS school_follows;
+DROP TABLE IF EXISTS subscriptions;
 DROP TABLE IF EXISTS refresh_tokens;
 DROP TABLE IF EXISTS member_consents;
 DROP TABLE IF EXISTS email_verifications;

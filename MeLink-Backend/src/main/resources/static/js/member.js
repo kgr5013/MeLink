@@ -11,11 +11,6 @@
     let checkedName = '';
     let timer;
 
-    function loginDestination() {
-        const next = params.get('next');
-        return next && /^\/[a-zA-Z0-9_/-]*$/.test(next) && !next.startsWith('//') ? next : '/feed';
-    }
-
     const googleButton = document.querySelector('#google-button');
     if (googleButton?.dataset.client) {
         const message = document.querySelector('#google-status');
@@ -32,7 +27,7 @@
                 });
                 if (signedIn) {
                     credential = null;
-                    location.replace(loginDestination());
+                    location.replace('/');
                     return;
                 }
                 signup.hidden = signup.disabled = false;
@@ -177,7 +172,7 @@
             await MelinkApi.post('/api/auth/' + mode, data);
             if (mode === 'reset') location.replace('/login?reset=1');
             else if (mode === 'signup') location.replace('/schools');
-            else location.replace(loginDestination());
+            else location.replace('/');
         } catch (error) {
             result.textContent = error.message;
             submit.disabled = false;

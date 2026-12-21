@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/admin}">
+<head>
+    <title>회원 관리 · MẹLink</title>
+    <link rel="stylesheet" th:href="@{/css/admin-users.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/admin-users.js}"></script>
+</head>
+<body>
+<main class="admin-page users" layout:fragment="content" th:data-admin-id="${adminId}">
+    <p class="eyebrow">관리자</p>
+    <h1>회원 관리</h1>
+    <form id="filters">
+        <div>
+            <label for="keyword">회원 검색</label>
+            <div class="search">
+                <input id="keyword" type="search" maxlength="255" placeholder="이메일 · 닉네임">
+                <button>검색</button>
+            </div>
+        </div>
+        <fieldset>
+            <legend>상태</legend>
+            <label><input type="radio" name="status" value="all" checked><span>전체</span></label>
+            <label><input type="radio" name="status" value="suspended"><span>정지 회원</span></label>
+        </fieldset>
+    </form>
+    <p role="status" id="notice"></p>
+    <div class="panels">
+        <section class="panel list">
+            <div class="heading"><h2>회원 목록 <small id="count"></small></h2><button id="reset">필터 초기화</button></div>
+            <div class="scroll">
+                <table aria-label="회원 목록">
+                    <thead><tr><th>닉네임</th><th>이메일</th><th>요금제</th><th>가입일</th><th>상태</th></tr></thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+            <p id="empty" hidden>검색 결과가 없습니다. 검색어나 필터를 변경해 주세요.</p>
+            <nav id="pages" aria-label="회원 목록 페이지"></nav>
+        </section>
+        <div>
+            <section class="panel">
+                <h2>회원 상세</h2>
+                <p id="hint">목록에서 회원을 선택하세요.</p>
+                <dl id="detail"></dl>
+            </section>
+            <button id="change" disabled>이용 정지 / 정지 해제</button>
+            <p class="help">이용 정지 시 즉시 로그아웃되며 해제 전까지 로그인할 수 없습니다.</p>
+        </div>
+    </div>
+    <dialog id="confirm" aria-labelledby="question">
+        <form id="decision">
+            <h2 id="question"></h2>
+            <p id="target"></p>
+            <label id="reason-label">정지 사유
+                <textarea id="reason" maxlength="300" rows="4" placeholder="회원에게 안내할 사유를 입력하세요."></textarea>
+            </label>
+            <p id="error" role="alert"></p>
+            <div class="actions"><button type="button" id="cancel">취소</button><button id="apply">확인</button></div>
+        </form>
+    </dialog>
+</main>
+</body>
+</html>

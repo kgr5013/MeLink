@@ -8,6 +8,10 @@
     <select id="byEmail" resultType="backend.spring.melinkbackend.member.entity.Member">
         <include refid="account"/>
     </select>
+    <select id="suspensionReason" resultType="string">
+        SELECT reason FROM member_suspensions WHERE member_id = #{memberId} AND released_at IS NULL
+        ORDER BY suspension_id DESC LIMIT 1
+    </select>
     <select id="lockMember" resultType="backend.spring.melinkbackend.member.entity.Member">
         <include refid="account"/> FOR UPDATE
     </select>

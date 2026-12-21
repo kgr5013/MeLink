@@ -53,15 +53,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {"jwt.secret=only-for-local-tests-01234567890123456789",
         "jwt.access-expiration=1800000", "jwt.refresh-expiration=1209600000",
         "google.client-id=mock-client", "spring.mail.username=test@example.org"})
-@Sql("/member-schema.sql")
+@Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql"})
 class MemberFlowTest {
     @Configuration
     @EnableWebMvc
     @EnableWebSecurity
     @EnableTransactionManagement
-    @MapperScan(basePackageClasses = MemberMapper.class)
+    @MapperScan(basePackageClasses = {MemberMapper.class, backend.spring.melinkbackend.admin.mapper.AdminMemberMapper.class})
     @ComponentScan({"backend.spring.melinkbackend.member.service", "backend.spring.melinkbackend.member.security",
-            "backend.spring.melinkbackend.member.controller"})
+            "backend.spring.melinkbackend.member.controller", "backend.spring.melinkbackend.admin"})
     @Import({SecurityConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class, SchoolController.class})
     static class Config {
         @Bean
@@ -83,7 +83,8 @@ class MemberFlowTest {
         SqlSessionFactory sqlSessionFactory(DataSource db) throws Exception {
             var factory = new SqlSessionFactoryBean();
             factory.setDataSource(db);
-            factory.setMapperLocations(new ClassPathResource("mapper/member/MemberMapper.xml"));
+            factory.setMapperLocations(new ClassPathResource("mapper/member/MemberMapper.xml"),
+                    new ClassPathResource("mapper/admin/AdminMemberMapper.xml"));
             var config = new org.apache.ibatis.session.Configuration();
             config.setMapUnderscoreToCamelCase(true);
             factory.setConfiguration(config);
@@ -194,6 +195,7 @@ class MemberFlowTest {
         signup(code).andExpect(status().isConflict());
         api("refresh", "{}", refresh).andExpect(status().isOk()).andExpect(cookie().exists("accessToken"));
         mvc.perform(get("/login").cookie(refresh)).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/"))
                 .andExpect(cookie().exists("accessToken"));
         api("logout", "{}", refresh).andExpect(status().isOk()).andExpect(cookie().maxAge("accessToken", 0));
         api("refresh", "{}", refresh).andExpect(status().isUnauthorized());
@@ -302,6 +304,88 @@ class MemberFlowTest {
         google(googlePage("mock-client", false), true).andExpect(status().isUnauthorized());
         google(googlePage("other-client", true), true).andExpect(status().isUnauthorized());
         assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
+    }
+
+    @Test
+    void adminMemberManagement() throws Exception {
+        var member = signup(send("SIGNUP")).andExpect(status().isOk()).andReturn().getResponse();
+        Cookie access = member.getCookie("accessToken");
+        String users = "/api/admin/users";
+        mvc.perform(get(users).cookie(access)).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/users").cookie(access)).andExpect(status().isForbidden());
+        db.update("""
+                INSERT INTO members (email, nickname, password_hash, language, role, status, email_verified)
+                SELECT 'admin@gmail.com', 'manager', password_hash, 'ko', 'ADMIN', 'ACTIVE', TRUE FROM members
+                """);
+        Cookie admin = api("login", LOGIN.replace("tester@", "admin@")).andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("accessToken");
+        mvc.perform(get("/admin/users").cookie(admin, csrfCookie)).andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("XSRF-TOKEN"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-admin-id=\"2\"")));
+        mvc.perform(get(users).cookie(admin).param("keyword", "ESTER@"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.members[0].passwordHash").doesNotExist());
+        mvc.perform(get(users).cookie(admin).param("keyword", "anag"))
+                .andExpect(jsonPath("$.data.members[0].nickname").value("manager"));
+        mvc.perform(get(users).cookie(admin).param("page", "1"))
+                .andExpect(jsonPath("$.data.members").isEmpty());
+        mvc.perform(get(users + "/1").cookie(admin)).andExpect(status().isOk());
+        mvc.perform(get(users + "/999").cookie(admin)).andExpect(status().isNotFound());
+        db.execute("CREATE TABLE schools (school_id BIGINT, school_name VARCHAR(50))");
+        db.execute("CREATE TABLE children (member_id BIGINT, school_id BIGINT)");
+        db.execute("CREATE TABLE school_follows (member_id BIGINT, school_id BIGINT, is_representative BOOLEAN)");
+        db.execute("CREATE TABLE subscriptions (subscription_id BIGINT, member_id BIGINT, status VARCHAR(30))");
+        db.update("INSERT INTO schools VALUES (1, 'school')");
+        db.update("INSERT INTO children VALUES (1, 1)");
+        db.update("INSERT INTO school_follows VALUES (1, 1, TRUE)");
+        db.update("INSERT INTO subscriptions VALUES (1, 1, 'ACTIVE')");
+        mvc.perform(get(users + "/1").cookie(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.followedSchools[0]").value("school"))
+                .andExpect(jsonPath("$.data.childSchools[0]").value("school"))
+                .andExpect(jsonPath("$.data.member.subscriptionStatus").value("ACTIVE"));
+        changeStatus(admin, 2, true, "test").andExpect(status().isForbidden());
+        changeStatus(access, 2, true, "test").andExpect(status().isForbidden());
+        changeStatus(admin, 1, true, " ").andExpect(status().isBadRequest());
+        changeStatus(admin, 1, true, "policy").andExpect(status().isOk());
+        changeStatus(admin, 1, true, "second").andExpect(status().isBadRequest());
+        mvc.perform(get(users).cookie(admin).param("suspended", "true"))
+                .andExpect(jsonPath("$.data.total").value(1));
+        mvc.perform(get(users + "/1").cookie(admin)).andExpect(jsonPath("$.data.suspensionReason").value("policy"));
+        api("login", LOGIN).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("policy")));
+        mvc.perform(get("/mypage").cookie(access)).andExpect(status().isUnauthorized());
+        changeStatus(admin, 1, false, "").andExpect(status().isOk());
+        api("refresh", "{}", member.getCookie("refreshToken")).andExpect(status().isUnauthorized());
+        api("login", LOGIN).andExpect(status().isOk());
+        assertEquals(2L, db.queryForObject("SELECT released_by FROM member_suspensions", Long.class));
+    }
+
+    private ResultActions changeStatus(Cookie account, int id, boolean suspended, String reason) throws Exception {
+        return mvc.perform(patch("/api/admin/users/" + id + "/status")
+                .cookie(csrfCookie, account).header("X-XSRF-TOKEN", csrfHeader).contentType("application/json")
+                .content("""
+                        {"suspended":%s,"reason":"%s"}
+                        """.formatted(suspended, reason)));
+    }
+
+    @Test
+    void adminAccessWithJwt(@Autowired SchoolService schools) throws Exception {
+        String path = "/api/admin/schools/sync";
+        mvc.perform(post(path).cookie(csrfCookie).header("X-XSRF-TOKEN", csrfHeader))
+                .andExpect(status().isUnauthorized());
+
+        var member = signup(send("SIGNUP")).andExpect(status().isOk()).andReturn().getResponse();
+        mvc.perform(post(path).cookie(csrfCookie, member.getCookie("accessToken"))
+                        .header("X-XSRF-TOKEN", csrfHeader))
+                .andExpect(status().isForbidden());
+        verify(schools, never()).syncSchools();
+
+        db.update("UPDATE members SET role = 'ADMIN' WHERE email = ?", "tester@gmail.com");
+        var admin = api("login", LOGIN).andExpect(status().isOk()).andReturn().getResponse();
+        mvc.perform(post(path).cookie(csrfCookie, admin.getCookie("accessToken"))
+                        .header("X-XSRF-TOKEN", csrfHeader))
+                .andExpect(status().isOk());
+        verify(schools).syncSchools();
     }
 
     @Test

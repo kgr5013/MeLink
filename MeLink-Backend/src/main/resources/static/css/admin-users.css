@@ -1,0 +1,62 @@
+.admin-main { min-width: 0; }
+.users { width: 100%; max-width: 1380px; margin: 0 auto; font-size: 14px; }
+.users h1 { font-size: 36px; letter-spacing: -.04em; margin: 10px 0 26px; }
+.users h2 { font-size: 19px; letter-spacing: -.04em; }
+.users .eyebrow { font-size: 13px; font-weight: 700; }
+.users .eyebrow::before { content: ""; display: inline-block; width: 20px; height: 3px; background: var(--orange); vertical-align: middle; margin-right: 8px; }
+.users button, .users input, .users textarea { font: inherit; border: none; background: white; border-radius: 10px; }
+.users button { padding: 10px 16px; cursor: pointer; font-weight: 600; }
+.users button:disabled { opacity: .55; cursor: default; }
+.users :focus-visible, .users input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 2px; }
+.users #filters, .users .panels { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); gap: 18px; }
+.users #filters { margin-bottom: 18px; }
+.users label, .users legend { font-weight: 600; }
+.users .search { display: flex; gap: 8px; margin-top: 9px; }
+.users #keyword { padding: 16px; flex: 1; min-width: 0; }
+.users fieldset { border: none; }
+.users fieldset input { position: absolute; opacity: 0; width: 1px; }
+.users fieldset span { display: inline-block; background: white; padding: 10px 16px; border-radius: 24px; cursor: pointer; margin: 12px 4px 0 0; }
+.users input:checked + span, .users .search button, .users [aria-current] { background: var(--dark); color: white; }
+.users .panel { background: white; border: 1px solid var(--line); border-radius: 16px; min-height: 300px; padding: 22px; }
+.users .list { display: flex; flex-direction: column; min-height: 490px; }
+.users .heading, .users .actions, .users nav { display: flex; align-items: center; gap: 8px; }
+.users .heading { justify-content: space-between; }
+.users #reset, .users small, .users dt, .users #hint, .users #empty { color: var(--text-sub); font-size: 13px; }
+.users #hint, .users #empty { margin-top: 18px; }
+.users .scroll { overflow-x: auto; }
+.users table { width: 100%; text-align: left; border-collapse: collapse; font-size: 13px; margin: 14px 0; }
+.users th, .users td { padding: 13px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.users th { border-color: var(--dark); }
+.users td:nth-child(-n+2) { white-space: normal; overflow-wrap: anywhere; min-width: 75px; }
+.users tbody tr { cursor: pointer; }
+.users tbody tr:hover, .users tr.selected { background: #fff3e9; }
+.users td button { padding: 0; color: inherit; background: transparent; overflow-wrap: anywhere; text-align: left; }
+.users .badge { display: inline-block; border-radius: 20px; padding: 4px 9px; background: #267053; color: white; font-size: 12px; }
+.users .suspended { background: #b9420d; }
+.users nav { margin-top: auto; flex-wrap: wrap; }
+.users nav button { border-radius: 20px; padding: 8px 12px; }
+.users dt { margin: 16px 0 4px; }
+.users dd, .users #target { overflow-wrap: anywhere; line-height: 1.5; }
+.users #change, .users #apply { background: var(--orange); color: white; font-weight: 700; }
+.users #change { width: 100%; padding: 16px; margin: 16px 0; }
+.users .help { padding: 14px; background: #eee7df; border-radius: 10px; font-size: 13px; line-height: 1.6; }
+.users dialog { margin: auto; padding: 26px; border: none; border-radius: 16px; width: min(420px, 92vw); }
+.users dialog::backdrop { background: #18151175; }
+.users #target { margin: 14px 0; }
+.users textarea { width: 100%; margin-top: 8px; padding: 12px; border: 1px solid var(--line); resize: vertical; }
+.users .actions { justify-content: flex-end; margin-top: 16px; }
+.users #notice:not(:empty), .users #error:not(:empty) { margin-bottom: 12px; color: #9d370f; }
+@media (max-width: 1080px) {
+    .users #filters, .users .panels { grid-template-columns: minmax(0, 1fr); }
+    .users .list { min-height: 0; }
+}
+@media (max-width: 760px) {
+    .admin-wrap { flex-direction: column; }
+    .admin-sidebar { width: 100%; padding: 16px; }
+    .side-menu { flex-direction: row; overflow: auto; white-space: nowrap; font-size: 13px; }
+    .side-label { display: none; }
+    .side-logout { position: absolute; right: 16px; top: 24px; }
+    .admin-topbar { padding: 12px 16px; }
+    .users { padding: 8px 16px 32px; }
+    .users .panel { padding: 14px; }
+}

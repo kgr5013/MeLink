@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.context.annotation.Configuration;
@@ -31,7 +32,10 @@ public class SecurityConfig {
                                                    AuthCookies cookies) throws Exception {
         http
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()))
+                // JwtFilter가 요청마다 인증을 넣어서, 기본 설정이면 매 요청 CSRF 쿠키가 지워짐 → 교체 동작 끔
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(new CookieCsrfTokenRepository())
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .logout(logout -> logout.disable())
                 // JWT 복원을 새 세션 로그인으로 처리해 매 요청마다 CSRF 쿠키를 지우지 않도록 한다.
                 .addFilterBefore(new JwtFilter(tokens, cookies), AuthorizationFilter.class)

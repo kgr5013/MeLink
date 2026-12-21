@@ -15,7 +15,8 @@
                 WHERE f.school_id = s.school_id AND f.member_id = #{memberId})
             </when>
             <otherwise>FALSE</otherwise>
-        </choose> AS followed
+        </choose>
+        AS followed
         FROM schools s
         <where>
             <if test="keyword != null and keyword != ''">
@@ -48,7 +49,8 @@
                 WHERE f.school_id = s.school_id AND f.member_id = #{memberId})
             </when>
             <otherwise>FALSE</otherwise>
-        </choose> AS followed
+        </choose>
+        AS followed
         FROM schools s
         WHERE s.school_id = #{schoolId}
     </select>
@@ -62,7 +64,8 @@
         INSERT INTO schools (school_code, office_code, school_name, school_type, address, region_code)
         VALUES
         <foreach collection="rows" item="row" separator=",">
-            (#{row.schoolCode}, #{row.officeCode}, #{row.schoolName}, #{row.schoolType}, #{row.address}, #{row.regionCode})
+            (#{row.schoolCode}, #{row.officeCode}, #{row.schoolName}, #{row.schoolType}, #{row.address},
+            #{row.regionCode})
         </foreach>
         AS new_row
         ON DUPLICATE KEY UPDATE

@@ -7,11 +7,10 @@ const MelinkApi = (() => {
         if (body !== undefined) {
             headers['Content-Type'] = 'application/json';
         }
-        // ⚠ 로컬 테스트용: 브라우저 콘솔에서 localStorage.setItem('testMemberId', '2') 하면 2번 회원으로 요청
-        // 로그인(JWT) 붙으면 이 부분을 토큰 헤더로 바꾸기
-        const testMemberId = localStorage.getItem('testMemberId');
-        if (testMemberId) {
-            headers['X-Test-Member-Id'] = testMemberId;
+        if (method !== 'GET') {
+            const token = document.querySelector('meta[name="_csrf"]');
+            const header = document.querySelector('meta[name="_csrf_header"]');
+            if (token && header) headers[header.content] = token.content;
         }
 
         const response = await fetch(url, {
@@ -27,6 +26,9 @@ const MelinkApi = (() => {
             // 응답 본문이 없을 때
         }
 
+        if (response.status === 401 && !url.startsWith('/api/auth/')) {
+            location.assign('/login?next=' + encodeURIComponent(location.pathname));
+        }
         if (!response.ok) {
             const error = new Error((json && json.message) || '요청을 처리하지 못했어요.');
             error.status = response.status;

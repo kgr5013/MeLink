@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title>아이디 찾기 · MẹLink</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/member.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/find-id.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" class="auth-page">
+    <form id="auth" method="post">
+        <h1>아이디 찾기</h1>
+        <p>가입할 때 사용한 닉네임을 입력하고 Gmail 받은편지함에서 인증 코드를 확인하세요.</p>
+        <label for="nickname">닉네임</label>
+        <div class="auth-row">
+            <input id="nickname" maxlength="50" autocomplete="nickname" required>
+            <button type="button" id="send">인증 코드 받기</button>
+        </div>
+        <p role="status" id="mail-status"></p>
+        <label for="code">인증 코드 <span id="timer"></span></label>
+        <input id="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <p id="result" role="alert"></p>
+        <button type="submit" disabled>아이디 확인</button>
+        <p id="recovered" role="status"></p>
+        <nav><a href="/login">로그인</a><a href="/password-reset">비밀번호 찾기</a></nav>
+    </form>
+</main>
+</body>
+</html>

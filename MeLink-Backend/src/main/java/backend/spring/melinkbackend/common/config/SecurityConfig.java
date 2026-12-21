@@ -1,4 +1,67 @@
 package backend.spring.melinkbackend.common.config;
 
+import backend.spring.melinkbackend.member.security.AuthCookies;
+import backend.spring.melinkbackend.member.security.JwtFilter;
+import backend.spring.melinkbackend.member.service.TokenService;
+import org.springframework.context.annotation.Bean;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+
+@Configuration
 public class SecurityConfig {
+
+    @Bean
+    public JwtDecoder googleJwtDecoder() {
+        return NimbusJwtDecoder.withJwkSetUri("https://www.googleapis.com/oauth2/v3/certs").build();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokens,
+                                                   AuthCookies cookies) throws Exception {
+        http
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()))
+                .logout(logout -> logout.disable())
+                .addFilterBefore(new JwtFilter(tokens, cookies), UsernamePasswordAuthenticationFilter.class)
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/logout", "/api/auth/login", "/api/auth/signup",
+                                "/api/auth/code", "/api/auth/nickname", "/api/auth/reset",
+                                "/api/auth/id-codes", "/api/auth/ids", "/api/auth/google",
+                                "/api/auth/logout", "/api/auth/refresh").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/signup", "/login", "/password-reset", "/schools",
+                                "/find-id", "/api/schools", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated()
+                )
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, exception) -> {
+                            if ("GET".equals(request.getMethod()) && !request.getRequestURI().startsWith("/api/")
+                                    && String.valueOf(request.getHeader("Accept")).contains("text/html")) {
+                                response.sendRedirect("/login?next=" + java.net.URLEncoder.encode(
+                                        request.getRequestURI(), java.nio.charset.StandardCharsets.UTF_8));
+                            } else {
+                                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED).commence(request, response, exception);
+                            }
+                        })
+                );
+
+        return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 }

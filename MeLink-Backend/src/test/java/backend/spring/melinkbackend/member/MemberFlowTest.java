@@ -1,0 +1,330 @@
+package backend.spring.melinkbackend.member;
+
+import backend.spring.melinkbackend.common.config.GlobalModelAdvice;
+import backend.spring.melinkbackend.common.config.SecurityConfig;
+import backend.spring.melinkbackend.common.exception.GlobalExceptionHandler;
+import backend.spring.melinkbackend.member.mapper.MemberMapper;
+import backend.spring.melinkbackend.school.controller.SchoolController;
+import backend.spring.melinkbackend.school.service.SchoolService;
+import jakarta.servlet.http.Cookie;
+import java.time.Instant;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import javax.sql.DataSource;
+import java.util.regex.Pattern;
+import nz.net.ultraq.thymeleaf.layoutdialect.LayoutDialect;
+import org.apache.ibatis.session.SqlSessionFactory;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mybatis.spring.SqlSessionFactoryBean;
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.*;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
+import org.springframework.test.web.servlet.*;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.spring6.templateresolver.SpringResourceTemplateResolver;
+import org.thymeleaf.spring6.view.ThymeleafViewResolver;
+import org.thymeleaf.extras.springsecurity6.dialect.SpringSecurityDialect;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringJUnitWebConfig(MemberFlowTest.Config.class)
+@TestPropertySource(properties = {"jwt.secret=only-for-local-tests-01234567890123456789",
+        "jwt.access-expiration=1800000", "jwt.refresh-expiration=1209600000",
+        "google.client-id=mock-client", "spring.mail.username=test@example.org"})
+@Sql("/member-schema.sql")
+class MemberFlowTest {
+    @Configuration
+    @EnableWebMvc
+    @EnableWebSecurity
+    @EnableTransactionManagement
+    @MapperScan(basePackageClasses = MemberMapper.class)
+    @ComponentScan({"backend.spring.melinkbackend.member.service", "backend.spring.melinkbackend.member.security",
+            "backend.spring.melinkbackend.member.controller"})
+    @Import({SecurityConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class, SchoolController.class})
+    static class Config {
+        @Bean
+        SchoolService schoolService() {
+            return mock(SchoolService.class);
+        }
+
+        @Bean
+        DataSource dataSource() {
+            return new DriverManagerDataSource("jdbc:h2:mem:member;MODE=MySQL;DB_CLOSE_DELAY=-1", "sa", "");
+        }
+
+        @Bean
+        DataSourceTransactionManager transactionManager(DataSource db) {
+            return new DataSourceTransactionManager(db);
+        }
+
+        @Bean
+        SqlSessionFactory sqlSessionFactory(DataSource db) throws Exception {
+            var factory = new SqlSessionFactoryBean();
+            factory.setDataSource(db);
+            factory.setMapperLocations(new ClassPathResource("mapper/member/MemberMapper.xml"));
+            var config = new org.apache.ibatis.session.Configuration();
+            config.setMapUnderscoreToCamelCase(true);
+            factory.setConfiguration(config);
+            return factory.getObject();
+        }
+
+        @Bean
+        JavaMailSender mail() {
+            return mock(JavaMailSender.class);
+        }
+
+        @Bean
+        SpringResourceTemplateResolver templates() {
+            var resolver = new SpringResourceTemplateResolver();
+            resolver.setPrefix("classpath:/templates/");
+            resolver.setSuffix(".html");
+            resolver.setCharacterEncoding("UTF-8");
+            return resolver;
+        }
+
+        @Bean
+        SpringTemplateEngine engine(SpringResourceTemplateResolver resolver) {
+            var engine = new SpringTemplateEngine();
+            engine.setTemplateResolver(resolver);
+            engine.addDialect(new LayoutDialect());
+            engine.addDialect(new SpringSecurityDialect());
+            return engine;
+        }
+
+        @Bean
+        ThymeleafViewResolver views(SpringTemplateEngine engine) {
+            var views = new ThymeleafViewResolver();
+            views.setTemplateEngine(engine);
+            views.setCharacterEncoding("UTF-8");
+            return views;
+        }
+    }
+
+    @Autowired JavaMailSender mail;
+    private MockMvc mvc;
+    private JdbcTemplate db;
+    @MockitoBean
+    private JwtDecoder decoder;
+    private Cookie csrfCookie;
+    private String csrfHeader;
+    private static final String LOGIN = """
+            {"email":"tester@gmail.com","password":"password1","remember":true}
+            """;
+
+    @BeforeEach
+    void setup(@Autowired WebApplicationContext context, @Autowired DataSource source) throws Exception {
+        mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        db = new JdbcTemplate(source);
+        reset(mail);
+        var page = mvc.perform(get("/signup")).andReturn().getResponse();
+        var meta = Pattern.compile("name=\"_csrf\" content=\"([^\"]+)").matcher(page.getContentAsString());
+        assertTrue(meta.find());
+        csrfCookie = page.getCookie("XSRF-TOKEN");
+        assertNotNull(csrfCookie);
+        csrfHeader = meta.group(1);
+    }
+
+    private ResultActions api(String url, String json, Cookie... cookies) throws Exception {
+        var request = post("/api/auth/" + url).cookie(csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                .contentType("application/json").content(json);
+        if (cookies.length > 0) request.cookie(cookies);
+        return mvc.perform(request);
+    }
+
+    private String send(String purpose) throws Exception {
+        clearInvocations(mail);
+        api("code", """
+                {"email":"tester@gmail.com","purpose":"%s"}
+                """.formatted(purpose)).andExpect(status().isOk());
+        var captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail).send(captor.capture());
+        var match = Pattern.compile("[0-9]{6}").matcher(captor.getValue().getText());
+        assertTrue(match.find());
+        return match.group();
+    }
+
+    private ResultActions signup(String code) throws Exception {
+        return api("signup", """
+                {"email":"tester@gmail.com","nickname":"tester","password":"password1",
+                 "confirm":"password1","code":"%s","agreed":true}
+                """.formatted(code));
+    }
+
+    @Test
+    void formsRenderWithCsrf() throws Exception {
+        for (String path : new String[]{"/signup", "/password-reset", "/login"}) {
+            var response = mvc.perform(get(path)).andExpect(status().isOk()).andReturn().getResponse();
+            assertTrue(response.getContentAsString().contains("name=\"_csrf\""));
+            assertTrue(response.getContentAsString().contains("id=\"auth\""));
+        }
+    }
+
+    @Test
+    void signupLoginRefreshLogoutAndReset() throws Exception {
+        String code = send("SIGNUP");
+        signup(code.equals("999999") ? "000000" : "999999").andExpect(status().isBadRequest());
+        var response = signup(code).andExpect(status().isOk()).andReturn().getResponse();
+        var refresh = response.getCookie("refreshToken");
+        var access = response.getCookie("accessToken");
+        assertTrue(refresh.isHttpOnly() && access.getSecure());
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM member_consents", Integer.class));
+        assertNotEquals("password1", db.queryForObject("SELECT password_hash FROM members", String.class));
+        signup(code).andExpect(status().isConflict());
+        api("refresh", "{}", refresh).andExpect(status().isOk()).andExpect(cookie().exists("accessToken"));
+        mvc.perform(get("/login").cookie(refresh)).andExpect(status().is3xxRedirection())
+                .andExpect(cookie().exists("accessToken"));
+        api("logout", "{}", refresh).andExpect(status().isOk()).andExpect(cookie().maxAge("accessToken", 0));
+        api("refresh", "{}", refresh).andExpect(status().isUnauthorized());
+        mvc.perform(get("/mypage").cookie(access)).andExpect(status().isUnauthorized());
+        var login = api("login", LOGIN).andExpect(status().isOk()).andReturn().getResponse();
+        assertTrue(login.getCookie("refreshToken").getMaxAge() > 0);
+        String reset = """
+                {"email":"tester@gmail.com","code":"%s","password":"newPassword","confirm":"newPassword"}
+                """.formatted(send("RESET"));
+        api("reset", reset).andExpect(status().isOk());
+        api("reset", reset).andExpect(status().isBadRequest());
+        api("refresh", "{}", login.getCookie("refreshToken")).andExpect(status().isUnauthorized());
+        api("login", LOGIN).andExpect(status().isUnauthorized());
+        api("login", LOGIN.replace("password1", "newPassword")).andExpect(status().isOk());
+    }
+
+    @Test
+    void realCsrfHeaderFromSignupPage() throws Exception {
+        var page = mvc.perform(get("/signup")).andReturn().getResponse();
+        var meta = Pattern.compile("name=\"_csrf\" content=\"([^\"]+)").matcher(page.getContentAsString());
+        assertTrue(meta.find());
+        mvc.perform(post("/api/auth/nickname").contentType("application/json")
+                        .cookie(page.getCookie("XSRF-TOKEN")).header("X-XSRF-TOKEN", meta.group(1))
+                        .content("{\"nickname\":\"tester\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void invalidAndExpiredCodes() throws Exception {
+        api("code", """
+                {"email":"test@example.org","purpose":"SIGNUP"}
+                """).andExpect(status().isBadRequest());
+        String code = send("SIGNUP");
+        db.update("UPDATE email_verifications SET expires_at = TIMESTAMP '2000-01-01 00:00:00'");
+        signup(code).andExpect(status().isBadRequest());
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
+    }
+
+    @Test
+    void publicSchoolSearchWithAndWithoutAccessToken(@Autowired SchoolService schools) throws Exception {
+        mvc.perform(get("/api/schools")).andExpect(status().isOk());
+        verify(schools).searchSchools(null, null, 0, null);
+        var response = signup(send("SIGNUP")).andExpect(status().isOk()).andReturn().getResponse();
+        mvc.perform(get("/api/schools").cookie(response.getCookie("accessToken"))).andExpect(status().isOk());
+        verify(schools).searchSchools(null, 1L, 0, null);
+    }
+
+    @Test
+    void idRecoveryRequiresOneTimeCode() throws Exception {
+        mvc.perform(get("/find-id")).andExpect(status().isOk());
+        signup(send("SIGNUP")).andExpect(status().isOk());
+        clearInvocations(mail);
+        String nickname = "{\"nickname\":\"tester\"}";
+        var unknown = api("id-codes", nickname.replace("tester", "unknown")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        verifyNoInteractions(mail);
+        var known = api("id-codes", nickname).andExpect(status().isOk()).andReturn().getResponse();
+        assertEquals(unknown, known.getContentAsString());
+        var captor = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail).send(captor.capture());
+        var match = Pattern.compile("[0-9]{6}").matcher(captor.getValue().getText());
+        assertTrue(match.find());
+        String body = """
+                {"nickname":"tester","code":"%s"}
+                """.formatted(match.group());
+        api("ids", body).andExpect(status().isOk()).andExpect(jsonPath("$.data").value("tester@gmail.com"));
+        api("ids", body).andExpect(status().isBadRequest());
+    }
+
+    private MockHttpSession googlePage(String audience, boolean verified) throws Exception {
+        var page = mvc.perform(get("/login")).andExpect(status().isOk()).andReturn();
+        var match = Pattern.compile("data-nonce=\"([^\"]+)").matcher(page.getResponse().getContentAsString());
+        assertTrue(match.find());
+        var jwt = Jwt.withTokenValue("test-credential").header("alg", "RS256")
+                .issuer("https://accounts.google.com").subject("google-id")
+                .audience(java.util.List.of(audience)).claim("email_verified", verified)
+                .claim("email", "tester@gmail.com").claim("nonce", match.group(1))
+                .expiresAt(Instant.now().plusSeconds(300)).build();
+        when(decoder.decode("test-credential")).thenReturn(jwt);
+        return (MockHttpSession) page.getRequest().getSession(false);
+    }
+
+    private ResultActions google(MockHttpSession session, boolean join) throws Exception {
+        String extra = join ? ",\"nickname\":\"tester\",\"terms\":true,\"privacy\":true" : "";
+        return mvc.perform(post("/api/auth/google").session(session).cookie(csrfCookie)
+                .header("X-XSRF-TOKEN", csrfHeader).contentType("application/json")
+                .content("{\"credential\":\"test-credential\"" + extra + "}"));
+    }
+
+    @Test
+    void googleSignupLoginAndReplay() throws Exception {
+        var session = googlePage("mock-client", true);
+        google(session, false).andExpect(status().isOk()).andExpect(jsonPath("$.data").value(false))
+                .andExpect(cookie().doesNotExist("accessToken"));
+        google(session, true).andExpect(status().isOk()).andExpect(cookie().exists("accessToken"));
+        google(session, false).andExpect(status().isUnauthorized());
+        google(googlePage("mock-client", true), false).andExpect(status().isOk())
+                .andExpect(cookie().exists("refreshToken"));
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
+        db.update("UPDATE members SET status='SUSPENDED'");
+        google(googlePage("mock-client", true), false).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void googleRejectsUnverifiedEmailAndWrongAudience() throws Exception {
+        google(googlePage("mock-client", false), true).andExpect(status().isUnauthorized());
+        google(googlePage("other-client", true), true).andExpect(status().isUnauthorized());
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
+    }
+
+    @Test
+    void resendAndGuessLimit() throws Exception {
+        String first = send("SIGNUP");
+        api("code", """
+                {"email":"tester@gmail.com","purpose":"SIGNUP"}
+                """).andExpect(status().isBadRequest());
+        db.update("UPDATE email_verifications SET created_at = TIMESTAMP '2000-01-01 00:00:00'");
+        String current = send("SIGNUP");
+        String wrong = current.equals(first) ? (current.equals("000000") ? "111111" : "000000") : first;
+        for (int i = 0; i < 5; i++) {
+            signup(wrong).andExpect(status().isBadRequest());
+        }
+        signup(current).andExpect(status().isBadRequest());
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
+    }
+
+    @Test
+    void suspendedAccountCannotLoginOrRefresh() throws Exception {
+        var response = signup(send("SIGNUP")).andExpect(status().isOk()).andReturn().getResponse();
+        db.update("UPDATE members SET status='SUSPENDED'");
+        api("login", LOGIN).andExpect(status().isForbidden());
+        api("refresh", "{}", response.getCookie("refreshToken")).andExpect(status().isUnauthorized());
+    }
+}

@@ -50,4 +50,27 @@
         FROM notice_ai_results
         WHERE notice_id = #{noticeId}
     </select>
+
+<!--    List<PendingNotice> findPendingNotices(int limit);-->
+    <select id="findPendingNotices" resultType="backend.spring.melinkbackend.ai.dto.PendingNotice">
+        SELECT notice_id, original_text, published_at
+        FROM notices
+        WHERE processing_status = 'TEXT_READY'
+        ORDER BY notice_id
+        LIMIT #{limit}
+    </select>
+
+<!--    int markProcessing(Long noticeId);-->
+    <update id="markProcessing">
+        UPDATE notices
+        SET processing_status = 'PROCESSING'
+        WHERE processing_status = 'TEXT_READY' AND notice_id = #{noticeId}
+    </update>
+
+<!--    void updateNoticeStatus(Long noticeId, String processingStatus);-->
+    <update id="updateNoticeStatus">
+        UPDATE notices
+        SET processing_status = #{processingStatus}
+        WHERE notice_id = #{noticeId} AND processing_status = 'PROCESSING'
+    </update>
 </mapper>

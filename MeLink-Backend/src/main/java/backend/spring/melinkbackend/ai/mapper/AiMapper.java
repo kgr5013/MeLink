@@ -2,6 +2,9 @@ package backend.spring.melinkbackend.ai.mapper;
 
 import backend.spring.melinkbackend.ai.domain.AiResult;
 import java.time.LocalDateTime;
+import java.util.List;
+
+import backend.spring.melinkbackend.ai.dto.PendingNotice;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -29,6 +32,13 @@ public interface AiMapper {
                      @Param("contentKo") String contentKo,
                      @Param("contentVi") String contentVi,
                      @Param("processingStatus") String processingStatus);
+
+    List<PendingNotice> findPendingNotices(@Param("limit") int limit);
+
+    int markProcessing(@Param("noticeId") Long noticeId);
+
+    void updateNoticeStatus(@Param("noticeId") Long noticeId,
+                            @Param("processingStatus") String processingStatus);
 
     AiResult findAiResultByNoticeId(@Param("noticeId") Long noticeId);
 }

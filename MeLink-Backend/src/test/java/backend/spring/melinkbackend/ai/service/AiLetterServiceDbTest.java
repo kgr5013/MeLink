@@ -9,6 +9,7 @@ import static org.mockito.BDDMockito.given;
 import backend.spring.melinkbackend.ai.client.GeminiClient;
 import backend.spring.melinkbackend.ai.domain.AiResult;
 import backend.spring.melinkbackend.ai.dto.LetterExtraction;
+import backend.spring.melinkbackend.ai.dto.LetterSummary;
 import backend.spring.melinkbackend.ai.mapper.AiMapper;
 import java.time.LocalDate;
 import java.util.List;
@@ -50,8 +51,8 @@ class AiLetterServiceDbTest {
                 + "ON DUPLICATE KEY UPDATE school_id = LAST_INSERT_ID(school_id)");
         Long schoolId = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
 
-        jdbcTemplate.update("INSERT INTO notices (school_id, notice_type, title, source_type, visibility, processing_status) "
-                + "VALUES (?, 'LETTER', '캠프 신청 안내', 'API', 'SCHOOL', 'PROCESSING')", schoolId);
+        jdbcTemplate.update("INSERT INTO notices (school_id, notice_type, title, visibility, processing_status) "
+                + "VALUES (?, 'LETTER', '캠프 신청 안내', 'SCHOOL', 'PROCESSING')", schoolId);
         noticeId = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 
@@ -84,5 +85,53 @@ class AiLetterServiceDbTest {
         AiResult result = aiMapper.findAiResultByNoticeId(noticeId);
         assertThat(result.getProcessingStatus()).isEqualTo("FAILED");
         assertThat(result.getErrorMessage()).contains("429");
+    }
+
+    @Test
+    void 요약_결과를_저장한다() {
+        // 순서 주의: summaryVi, contentVi, summaryKo, contentKo
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
+                .willReturn(new LetterSummary(
+                        "Thông báo đăng ký trại AI·SW.", "- Nội dung: Trại AI·SW",
+                        "AI·SW 캠프 신청 안내입니다.", "- 무엇: AI·SW 캠프"));
+
+        aiLetterService.summarizeAndSave(noticeId, "본문");
+
+        AiResult result = aiMapper.findAiResultByNoticeId(noticeId);
+        assertThat(result.getProcessingStatus()).isEqualTo("COMPLETED");
+        assertThat(result.getSummaryKo()).isEqualTo("AI·SW 캠프 신청 안내입니다.");
+        assertThat(result.getSummaryVi()).startsWith("Thông báo");
+        assertThat(result.getContentKo()).contains("무엇");
+        assertThat(result.getContentVi()).contains("Nội dung");
+    }
+
+    @Test
+    void 추출_다음_요약하면_두_결과가_모두_남는다() {
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
+                .willReturn(new LetterExtraction("신청", "2026-10-01", false,
+                        List.of("캠프 신청"), List.of(), "홈페이지 신청"));
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
+                .willReturn(new LetterSummary("vi", "vi 정리", "ko", "ko 정리"));
+
+        aiLetterService.analyzeAndSave(noticeId, "본문", PUBLISHED_DATE);
+        aiLetterService.summarizeAndSave(noticeId, "본문");
+
+        AiResult result = aiMapper.findAiResultByNoticeId(noticeId);
+        assertThat(result.getAnalysisData()).contains("캠프 신청");   // 추출 결과가 안 지워졌는지
+        assertThat(result.getSummaryKo()).isEqualTo("ko");
+        assertThat(result.getProcessingStatus()).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void 요약이_비어_있으면_실패로_저장한다() {
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
+                .willReturn(new LetterSummary("vi", "", "ko", "ko 정리"));
+
+        assertThatThrownBy(() -> aiLetterService.summarizeAndSave(noticeId, "본문"))
+                .isInstanceOf(RuntimeException.class);
+
+        AiResult result = aiMapper.findAiResultByNoticeId(noticeId);
+        assertThat(result.getProcessingStatus()).isEqualTo("FAILED");
+        assertThat(result.getErrorMessage()).contains("비어");
     }
 }

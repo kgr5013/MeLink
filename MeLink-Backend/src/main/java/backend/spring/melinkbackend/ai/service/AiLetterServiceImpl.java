@@ -52,7 +52,12 @@ public class AiLetterServiceImpl implements AiLetterService {
             - contentKo: 학부모용 정리문을 한국어로 쓴다.
               아래 항목 중 통신문에 있는 것만, 한 줄에 하나씩 "- 항목: 내용" 형식으로 쓴다.
               무엇, 대상, 일시, 장소, 해야 할 일, 마감일, 준비물, 신청 방법, 문의
-            - contentVi: contentKo와 같은 내용을 쉬운 베트남어로 쓴다. 항목 이름도 베트남어로 쓴다.
+            - contentVi: contentKo와 같은 내용을 쉬운 베트남어로 쓴다.
+              항목 이름은 반드시 아래 표현을 그대로 쓴다.
+              무엇=Nội dung, 대상=Đối tượng, 일시=Thời gian, 장소=Địa điểm,
+              해야 할 일=Việc cần làm, 마감일=Hạn chót, 준비물=Chuẩn bị,
+              신청 방법=Cách đăng ký, 문의=Liên hệ
+            - 원문에 없는 항목은 줄을 쓰지 않는다.
             - 마크다운 기호(**, #)는 쓰지 않는다.
             """;
 

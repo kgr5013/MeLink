@@ -73,8 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let total = 0;
             comments.forEach(comment => {
                 commentList.appendChild(makeComment(comment, false));
-                if (!comment.deleted) total++;
-                total += comment.replies.filter(reply => !reply.deleted).length;
+                total += 1 + comment.replies.length;
             });
             document.getElementById('commentCount').textContent = total;
             commentEmpty.classList.toggle('hidden', comments.length > 0);
@@ -83,42 +82,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // 댓글 한 개 (isReply가 true면 대댓글)
+    // 댓글 한 개 (isReply가 true면 대댓글). 삭제된 댓글은 서버가 아예 안 보내 준다.
     function makeComment(comment, isReply) {
         const li = MelinkApi.el('li', isReply ? 'comment reply' : 'comment');
 
-        if (comment.deleted) {
-            li.appendChild(MelinkApi.el('p', 'comment-deleted', '삭제된 댓글입니다.'));
-        } else {
-            const head = MelinkApi.el('div', 'comment-head');
-            head.appendChild(MelinkApi.el('strong', '', comment.authorNickname));
-            head.appendChild(MelinkApi.el('span', 'card-meta', MelinkApi.formatDate(comment.createdAt)));
-            li.appendChild(head);
+        const head = MelinkApi.el('div', 'comment-head');
+        head.appendChild(MelinkApi.el('strong', '', comment.authorNickname));
+        head.appendChild(MelinkApi.el('span', 'card-meta', MelinkApi.formatDate(comment.createdAt)));
+        li.appendChild(head);
 
-            const body = MelinkApi.el('p', 'comment-body', comment.content);
-            li.appendChild(body);
+        const body = MelinkApi.el('p', 'comment-body', comment.content);
+        li.appendChild(body);
 
-            const actions = MelinkApi.el('div', 'comment-actions');
-            // 답글은 원댓글에만 (대댓글의 답글도 원댓글 아래로 달린다)
-            if (!isReply) {
-                const replyButton = MelinkApi.el('button', 'text-button', '답글');
-                replyButton.type = 'button';
-                replyButton.addEventListener('click', () => toggleReplyForm(li, comment.commentId));
-                actions.appendChild(replyButton);
-            }
-            if (comment.mine) {
-                const editButton = MelinkApi.el('button', 'text-button', '수정');
-                editButton.type = 'button';
-                editButton.addEventListener('click', () => editComment(comment));
-                actions.appendChild(editButton);
-
-                const deleteButton = MelinkApi.el('button', 'text-button', '삭제');
-                deleteButton.type = 'button';
-                deleteButton.addEventListener('click', () => deleteComment(comment.commentId));
-                actions.appendChild(deleteButton);
-            }
-            li.appendChild(actions);
+        const actions = MelinkApi.el('div', 'comment-actions');
+        // 답글은 원댓글에만 (대댓글의 답글도 원댓글 아래로 달린다)
+        if (!isReply) {
+            const replyButton = MelinkApi.el('button', 'text-button', '답글');
+            replyButton.type = 'button';
+            replyButton.addEventListener('click', () => toggleReplyForm(li, comment.commentId));
+            actions.appendChild(replyButton);
         }
+        if (comment.mine) {
+            const editButton = MelinkApi.el('button', 'text-button', '수정');
+            editButton.type = 'button';
+            editButton.addEventListener('click', () => openEditForm(comment, body, actions));
+            actions.appendChild(editButton);
+
+            const deleteButton = MelinkApi.el('button', 'text-button', '삭제');
+            deleteButton.type = 'button';
+            deleteButton.addEventListener('click', () => deleteComment(comment.commentId, isReply));
+            actions.appendChild(deleteButton);
+        }
+        li.appendChild(actions);
 
         // 대댓글 목록
         if (!isReply && comment.replies && comment.replies.length > 0) {
@@ -175,23 +170,58 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function editComment(comment) {
-        const text = prompt('댓글 수정', comment.content);
-        if (text === null) return;          // 취소 누름
-        if (!text.trim()) {
-            alert('내용을 입력해 주세요.');
-            return;
-        }
-        try {
-            await MelinkApi.patch('/api/comments/' + comment.commentId, { content: text.trim() });
-            loadComments();
-        } catch (e) {
-            alert(e.message);
-        }
+    // 댓글 자리에서 바로 수정: 글자 → 입력칸 + 저장/취소 버튼
+    function openEditForm(comment, body, actions) {
+        const form = MelinkApi.el('form', 'comment-form edit-form');
+        const textarea = MelinkApi.el('textarea');
+        textarea.rows = 3;
+        textarea.maxLength = 1000;
+        textarea.value = comment.content;
+
+        const buttons = MelinkApi.el('div', 'edit-buttons');
+        const cancelButton = MelinkApi.el('button', 'btn btn-small', '취소');
+        cancelButton.type = 'button';
+        const saveButton = MelinkApi.el('button', 'btn btn-primary btn-small', '저장');
+        saveButton.type = 'submit';
+        buttons.appendChild(cancelButton);
+        buttons.appendChild(saveButton);
+
+        form.appendChild(textarea);
+        form.appendChild(buttons);
+
+        // 원래 글자와 버튼은 잠깐 숨긴다
+        body.classList.add('hidden');
+        actions.classList.add('hidden');
+        body.after(form);
+        textarea.focus();
+
+        cancelButton.addEventListener('click', () => {
+            form.remove();
+            body.classList.remove('hidden');
+            actions.classList.remove('hidden');
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const content = textarea.value.trim();
+            if (!content) {
+                alert('내용을 입력해 주세요.');
+                return;
+            }
+            saveButton.disabled = true;
+            try {
+                await MelinkApi.patch('/api/comments/' + comment.commentId, { content: content });
+                loadComments();
+            } catch (e) {
+                alert(e.message);
+                saveButton.disabled = false;
+            }
+        });
     }
 
-    async function deleteComment(commentId) {
-        if (!confirm('댓글을 삭제할까요?')) return;
+    async function deleteComment(commentId, isReply) {
+        const message = isReply ? '답글을 삭제할까요?' : '댓글을 삭제할까요? 달린 답글도 함께 삭제돼요.';
+        if (!confirm(message)) return;
         try {
             await MelinkApi.remove('/api/comments/' + commentId);
             loadComments();

@@ -131,3 +131,7 @@
 .text-button { background: none; border: none; padding: 0; color: var(--text-sub); font-family: inherit; font-size: 13px; cursor: pointer; }
 .text-button:hover { color: var(--orange); }
 .reply-form { margin: 10px 0 0; }
+
+/* 댓글 바로 수정 */
+.edit-form { flex-direction: column; align-items: stretch; margin: 8px 0 0; }
+.edit-buttons { display: flex; justify-content: flex-end; gap: 6px; }

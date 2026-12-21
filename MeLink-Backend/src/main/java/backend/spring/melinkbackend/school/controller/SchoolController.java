@@ -1,6 +1,7 @@
 package backend.spring.melinkbackend.school.controller;
 
 import backend.spring.melinkbackend.common.response.ApiResponse;
+import backend.spring.melinkbackend.member.security.JwtFilter;
 import backend.spring.melinkbackend.school.dto.SchoolResponse;
 import backend.spring.melinkbackend.school.service.SchoolService;
 import java.util.List;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 // 학교 검색·상세 (공개) + 관리자 학교 동기화
-// ※ @AuthenticationPrincipal(expression = "memberId")는 로그인 회원 객체에 getMemberId()가 있다고 가정. 비회원이면 null.
+// 공개 검색에서는 익명 사용자의 principal을 null로 받는다.
 @RestController
 @RequiredArgsConstructor
 public class SchoolController {
@@ -25,7 +26,8 @@ public class SchoolController {
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(required = false) Integer size,
-            @AuthenticationPrincipal(expression = "memberId") Long memberId) {
+            @AuthenticationPrincipal JwtFilter.Principal principal) {
+        Long memberId = principal == null ? null : principal.memberId();
         return ApiResponse.success("학교 검색 성공", schoolService.searchSchools(keyword, memberId, page, size));
     }
 

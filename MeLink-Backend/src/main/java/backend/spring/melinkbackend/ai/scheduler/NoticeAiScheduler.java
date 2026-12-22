@@ -1,16 +1,17 @@
 package backend.spring.melinkbackend.ai.scheduler;
 
 import backend.spring.melinkbackend.ai.domain.NoticeProcessingStatus;
+import backend.spring.melinkbackend.ai.dto.LetterAnalysis;
 import backend.spring.melinkbackend.ai.dto.PendingNotice;
 import backend.spring.melinkbackend.ai.mapper.AiMapper;
 import backend.spring.melinkbackend.ai.service.AiLetterService;
+import backend.spring.melinkbackend.ai.service.AiTaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
@@ -21,6 +22,7 @@ public class NoticeAiScheduler {
     private static final int BATCH_SIZE = 5;
     private final AiMapper aiMapper;
     private final AiLetterService aiLetterService;
+    private final AiTaskService aiTaskService;
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void processPendingNotices() {
@@ -35,8 +37,12 @@ public class NoticeAiScheduler {
             return;
         try {
             LocalDate publishedDate = notice.publishedAt() == null ? LocalDate.now() : notice.publishedAt().toLocalDate();
-            aiLetterService.analyzeAndSave(noticeId, originText, publishedDate);
+
+            LetterAnalysis letterAnalysis = aiLetterService.analyzeAndSave(noticeId, originText, publishedDate);
+
             aiLetterService.summarizeAndSave(noticeId, originText);
+            aiTaskService.createTasks(noticeId, letterAnalysis);
+
             aiMapper.updateNoticeStatus(noticeId, NoticeProcessingStatus.COMPLETED.name());
         } catch (Exception e) {
             aiMapper.updateNoticeStatus(noticeId, NoticeProcessingStatus.FAILED.name());

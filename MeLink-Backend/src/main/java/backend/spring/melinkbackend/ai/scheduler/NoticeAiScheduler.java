@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.ai.scheduler;
 
+import backend.spring.melinkbackend.ai.domain.NoticeProcessingStatus;
 import backend.spring.melinkbackend.ai.dto.PendingNotice;
 import backend.spring.melinkbackend.ai.mapper.AiMapper;
 import backend.spring.melinkbackend.ai.service.AiLetterService;
@@ -8,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Component
@@ -19,15 +22,25 @@ public class NoticeAiScheduler {
     private final AiMapper aiMapper;
     private final AiLetterService aiLetterService;
 
-    @Scheduled(fixedDelay = 60_000)
+    @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void processPendingNotices() {
         List<PendingNotice> pendingNotices = aiMapper.findPendingNotices(BATCH_SIZE);
         pendingNotices.forEach(this::processOne);
     }     // 목록을 가져와 한 건씩 processOne 호출
 
     private void processOne(PendingNotice notice) {
-        aiMapper.markProcessing(notice.noticeId());
-        aiLetterService.analyzeAndSave(notice.noticeId(), notice.originalText(), notice.publishedAt().toLocalDate());
-        aiLetterService.summarizeAndSave(notice.noticeId(), notice.originalText());
+        Long noticeId = notice.noticeId();
+        String originText = notice.originalText();
+        if (aiMapper.markProcessing(noticeId) == 0)
+            return;
+        try {
+            LocalDate publishedDate = notice.publishedAt() == null ? LocalDate.now() : notice.publishedAt().toLocalDate();
+            aiLetterService.analyzeAndSave(noticeId, originText, publishedDate);
+            aiLetterService.summarizeAndSave(noticeId, originText);
+            aiMapper.updateNoticeStatus(noticeId, NoticeProcessingStatus.COMPLETED.name());
+        } catch (Exception e) {
+            aiMapper.updateNoticeStatus(noticeId, NoticeProcessingStatus.FAILED.name());
+            log.error("가정통신문 AI 처리 실패. noticeId={}", noticeId, e);
+        }
     } // markProcessing → analyzeAndSave → summarizeAndSave → 상태 변경
 }

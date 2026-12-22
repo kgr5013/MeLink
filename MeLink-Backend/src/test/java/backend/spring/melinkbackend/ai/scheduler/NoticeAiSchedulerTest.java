@@ -1,0 +1,93 @@
+package backend.spring.melinkbackend.ai.scheduler;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import backend.spring.melinkbackend.ai.client.GeminiClient;
+import backend.spring.melinkbackend.ai.dto.LetterExtraction;
+import backend.spring.melinkbackend.ai.dto.LetterSummary;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest
+@Transactional
+class NoticeAiSchedulerTest {
+    @Autowired
+    private NoticeAiScheduler noticeAiScheduler;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @MockitoBean
+    private GeminiClient geminiClient;
+
+    @Test
+    void TEXT_READY_통신문을_처리하면_COMPLETED가_된다() {
+        Long noticeId = insertNotice("TEXT_READY");
+
+        // 1. 상황: Gemini가 이렇게 답한다고 정해 둔다
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
+                .willReturn(new LetterExtraction("신청", "2026-10-01", false,
+                        List.of("캠프 신청"), List.of(), "홈페이지 신청"));
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
+                .willReturn(new LetterSummary("vi", "vi 정리", "ko", "ko 정리"));
+
+        // 2. 실행: 1분 기다리는 대신 직접 부른다
+        noticeAiScheduler.processPendingNotices();
+
+        // 3. 확인: DB 상태가 바뀌었나
+        assertThat(findStatus(noticeId)).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    void AI가_실패하면_FAILED가_된다() {
+        Long noticeId = insertNotice("TEXT_READY");
+
+        // 1. 상황: 첫 번째 호출(추출)에서 바로 실패한다
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
+                .willThrow(new RuntimeException("429 Too Many Requests"));
+
+        // 2. 실행: 예외가 밖으로 나오면 이 테스트는 실패한다
+        noticeAiScheduler.processPendingNotices();
+
+        // 3. 확인
+        assertThat(findStatus(noticeId)).isEqualTo("FAILED");
+    }
+
+    @Test
+    void TEXT_READY가_아닌_통신문은_건너뛴다() {
+        Long noticeId = insertNotice("COMPLETED");
+
+        noticeAiScheduler.processPendingNotices();
+
+        // 상태가 그대로이고, Gemini를 한 번도 부르지 않았다
+        assertThat(findStatus(noticeId)).isEqualTo("COMPLETED");
+        verify(geminiClient, never()).ask(anyString(), anyString(), any());
+    }
+
+    private Long insertNotice(String status) {
+        jdbcTemplate.update("INSERT INTO schools (school_code, office_code, school_name) "
+                + "VALUES ('TEST-AI', 'J10', '테스트초등학교') "
+                + "ON DUPLICATE KEY UPDATE school_id = LAST_INSERT_ID(school_id)");
+        Long schoolId = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+
+        jdbcTemplate.update("INSERT INTO notices (school_id, notice_type, title, original_text, visibility, processing_status) "
+                + "VALUES (?, 'LETTER', '캠프 신청 안내', '본문', 'SCHOOL', ?)", schoolId, status);
+        return jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    private String findStatus(Long noticeId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT processing_status FROM notices WHERE notice_id = ?", String.class, noticeId);
+    }
+}

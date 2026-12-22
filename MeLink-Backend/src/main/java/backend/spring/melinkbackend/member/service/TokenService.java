@@ -1,5 +1,7 @@
 package backend.spring.melinkbackend.member.service;
 
+import backend.spring.melinkbackend.common.exception.BusinessException;
+import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.member.entity.Member;
 import backend.spring.melinkbackend.member.mapper.MemberMapper;
 import io.jsonwebtoken.Claims;
@@ -42,6 +44,18 @@ public class TokenService {
         this.refreshMillis = refreshMillis;
     }
 
+    Tokens login(Member member, boolean remember) {
+        if ("SUSPENDED".equals(member.getStatus())) {
+            String reason = mapper.suspensionReason(member.getMemberId());
+            throw new BusinessException(ErrorCode.FORBIDDEN,
+                    reason == null ? "이용이 정지된 계정입니다." : "이용 정지 사유: " + reason);
+        }
+        if (!"ACTIVE".equals(member.getStatus())) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "이용이 제한된 계정입니다.");
+        }
+        return issue(member.getMemberId(), remember);
+    }
+
     Tokens issue(long id, boolean remember) {
         Instant until = Instant.now().plusMillis(refreshMillis);
         String refresh = Jwts.builder().subject(Long.toString(id)).id(UUID.randomUUID().toString())
@@ -75,6 +89,10 @@ public class TokenService {
             return null;
         }
         return new Tokens(access(id, digest), null, Boolean.TRUE.equals(claims.get("remember")));
+    }
+
+    public void revokeAll(long memberId) {
+        mapper.revokeAll(memberId);
     }
 
     public void logout(String refresh) {

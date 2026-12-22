@@ -28,7 +28,7 @@ public class MemberViewController {
     public String form(HttpServletRequest request, Model model, Principal principal) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         if (principal != null && !path.equals("/password-reset")) {
-            return "redirect:/feed";
+            return "redirect:/";
         }
         if (path.equals("/login") && !google.clientId().isBlank()) {
             model.addAttribute("googleClientId", google.clientId());

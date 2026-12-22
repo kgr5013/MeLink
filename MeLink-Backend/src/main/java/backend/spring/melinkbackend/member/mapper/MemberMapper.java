@@ -10,6 +10,7 @@ public interface MemberMapper {
     record Verification(long id, String code, LocalDateTime expires, LocalDateTime created) {}
 
     Member byEmail(String email);
+    String suspensionReason(long memberId);
     String verifiedEmailByNickname(String nickname);
     Member lockMember(String email);
     boolean nicknameExists(String nickname);

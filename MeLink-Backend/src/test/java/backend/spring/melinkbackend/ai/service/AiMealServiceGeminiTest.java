@@ -3,6 +3,7 @@ package backend.spring.melinkbackend.ai.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +22,7 @@ class AiMealServiceGeminiTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
+    @DisplayName("TEST-MEAL-004 메뉴의 베트남어 이름과 재료 설명을 만든다")
     void 급식_메뉴를_번역한다() {
         jdbcTemplate.update("INSERT INTO schools (school_code, office_code, school_name) "
                 + "VALUES ('TEST-MEAL', 'J10', '테스트초등학교')");

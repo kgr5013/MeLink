@@ -15,6 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -57,6 +58,7 @@ class AiLetterServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-015 추출 결과를 정해진 형식으로 저장한다")
     void 추출_결과를_저장한다() {
         given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
                 .willReturn(new LetterExtraction("신청", "2026-10-01", false,
@@ -75,6 +77,7 @@ class AiLetterServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-023 AI 호출이 실패하면 실패 상태와 사유를 저장한다")
     void 실패하면_실패_상태와_사유를_저장한다() {
         given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
                 .willThrow(new RuntimeException("429 Too Many Requests"));
@@ -88,6 +91,7 @@ class AiLetterServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-022 요약과 정리문을 한국어·베트남어로 저장한다")
     void 요약_결과를_저장한다() {
         // 순서 주의: summaryVi, contentVi, summaryKo, contentKo
         given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
@@ -106,6 +110,7 @@ class AiLetterServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-036 추출 다음 요약하면 두 결과가 모두 남는다")
     void 추출_다음_요약하면_두_결과가_모두_남는다() {
         given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
                 .willReturn(new LetterExtraction("신청", "2026-10-01", false,
@@ -123,6 +128,7 @@ class AiLetterServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-035 정리문이 비어 있으면 실패로 저장한다")
     void 요약이_비어_있으면_실패로_저장한다() {
         given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
                 .willReturn(new LetterSummary("vi", "", "ko", "ko 정리"));

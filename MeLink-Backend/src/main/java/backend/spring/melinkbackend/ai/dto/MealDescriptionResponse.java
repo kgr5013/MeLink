@@ -1,4 +1,6 @@
 package backend.spring.melinkbackend.ai.dto;
 
-public class MealDescriptionResponse {
+import java.util.List;
+
+public record MealDescriptionResponse(List<MealMenu> menus) {
 }

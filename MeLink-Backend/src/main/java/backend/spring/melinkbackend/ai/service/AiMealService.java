@@ -1,4 +1,5 @@
 package backend.spring.melinkbackend.ai.service;
 
-public class AiMealService {
+public interface AiMealService {
+    int translatePendingMenus();
 }

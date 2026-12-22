@@ -2,6 +2,9 @@ package backend.spring.melinkbackend.ai.mapper;
 
 import backend.spring.melinkbackend.ai.domain.AiResult;
 import java.time.LocalDateTime;
+import java.util.List;
+
+import backend.spring.melinkbackend.ai.dto.PendingNotice;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -21,6 +24,21 @@ public interface AiMapper {
 
     void saveFailure(@Param("noticeId") Long noticeId,
                      @Param("errorMessage") String errorMessage);
+
+    // 요약·정리문 저장. 할 일 추출 결과가 있는 행에 이어서 채운다.
+    void saveSummary(@Param("noticeId") Long noticeId,
+                     @Param("summaryKo") String summaryKo,
+                     @Param("summaryVi") String summaryVi,
+                     @Param("contentKo") String contentKo,
+                     @Param("contentVi") String contentVi,
+                     @Param("processingStatus") String processingStatus);
+
+    List<PendingNotice> findPendingNotices(@Param("limit") int limit);
+
+    int markProcessing(@Param("noticeId") Long noticeId);
+
+    void updateNoticeStatus(@Param("noticeId") Long noticeId,
+                            @Param("processingStatus") String processingStatus);
 
     AiResult findAiResultByNoticeId(@Param("noticeId") Long noticeId);
 }

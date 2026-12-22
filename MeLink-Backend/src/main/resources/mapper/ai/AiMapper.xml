@@ -32,10 +32,45 @@
         retry_count = notice_ai_results.retry_count + 1
     </insert>
 
+    <insert id="saveSummary">
+        INSERT INTO notice_ai_results (notice_id, summary_ko, summary_vi, content_ko, content_vi, processing_status)
+        VALUES (#{noticeId}, #{summaryKo}, #{summaryVi}, #{contentKo}, #{contentVi}, #{processingStatus}) AS new
+        ON DUPLICATE KEY UPDATE
+        summary_ko = new.summary_ko,
+        summary_vi = new.summary_vi,
+        content_ko = new.content_ko,
+        content_vi = new.content_vi,
+        processing_status = new.processing_status,
+        error_message = NULL
+    </insert>
+
     <select id="findAiResultByNoticeId" resultType="backend.spring.melinkbackend.ai.domain.AiResult">
-        SELECT ai_result_id, notice_id, summary_vi, content_vi, translated_content, analysis_data,
+        SELECT ai_result_id, notice_id, summary_ko, summary_vi, content_ko, content_vi, translated_content, analysis_data,
         processing_status, retry_count, error_message, reviewed_by, reviewed_at, created_at
         FROM notice_ai_results
         WHERE notice_id = #{noticeId}
     </select>
+
+<!--    List<PendingNotice> findPendingNotices(int limit);-->
+    <select id="findPendingNotices" resultType="backend.spring.melinkbackend.ai.dto.PendingNotice">
+        SELECT notice_id, original_text, published_at
+        FROM notices
+        WHERE processing_status = 'TEXT_READY'
+        ORDER BY notice_id
+        LIMIT #{limit}
+    </select>
+
+<!--    int markProcessing(Long noticeId);-->
+    <update id="markProcessing">
+        UPDATE notices
+        SET processing_status = 'PROCESSING'
+        WHERE processing_status = 'TEXT_READY' AND notice_id = #{noticeId}
+    </update>
+
+<!--    void updateNoticeStatus(Long noticeId, String processingStatus);-->
+    <update id="updateNoticeStatus">
+        UPDATE notices
+        SET processing_status = #{processingStatus}
+        WHERE notice_id = #{noticeId} AND processing_status = 'PROCESSING'
+    </update>
 </mapper>

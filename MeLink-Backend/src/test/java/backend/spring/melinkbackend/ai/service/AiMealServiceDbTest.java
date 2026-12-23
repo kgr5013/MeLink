@@ -13,6 +13,7 @@ import backend.spring.melinkbackend.ai.dto.MealDescriptionResponse;
 import backend.spring.melinkbackend.ai.dto.MealMenu;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,6 +45,7 @@ class AiMealServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-MEAL-003 이름이 같은 메뉴를 한 번에 베트남어로 채운다")
     void 이름이_같은_메뉴를_한_번에_채운다() {
         Long first = insertMenu("테스트달걀찜", null);
         Long second = insertMenu("테스트달걀찜", null);
@@ -59,6 +61,7 @@ class AiMealServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-MEAL-015 이미 번역한 메뉴는 AI를 부르지 않고 복사한다")
     void 이미_번역한_메뉴는_AI를_부르지_않고_복사한다() {
         insertMenu("테스트김치", "Kim chi");
         Long newMenu = insertMenu("테스트김치", null);
@@ -70,6 +73,7 @@ class AiMealServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-MEAL-016 번역이 비어 있으면 저장하지 않는다")
     void 번역이_비어_있으면_저장하지_않는다() {
         Long menu = insertMenu("테스트쌀밥", null);
         given(geminiClient.ask(anyString(), anyString(), eq(MealDescriptionResponse.class)))

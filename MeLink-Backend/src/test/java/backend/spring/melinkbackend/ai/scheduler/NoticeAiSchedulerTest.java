@@ -12,6 +12,7 @@ import backend.spring.melinkbackend.ai.client.GeminiClient;
 import backend.spring.melinkbackend.ai.dto.LetterExtraction;
 import backend.spring.melinkbackend.ai.dto.LetterSummary;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,6 +33,7 @@ class NoticeAiSchedulerTest {
     private GeminiClient geminiClient;
 
     @Test
+    @DisplayName("TEST-LETTER-038 대기 중인 통신문을 처리하면 완료 상태가 된다")
     void TEXT_READY_통신문을_처리하면_COMPLETED가_된다() {
         Long noticeId = insertNotice("TEXT_READY");
 
@@ -50,6 +52,7 @@ class NoticeAiSchedulerTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-039 AI가 실패하면 실패 상태가 된다")
     void AI가_실패하면_FAILED가_된다() {
         Long noticeId = insertNotice("TEXT_READY");
 
@@ -65,6 +68,7 @@ class NoticeAiSchedulerTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-040 대기 상태가 아닌 통신문은 건너뛴다")
     void TEXT_READY가_아닌_통신문은_건너뛴다() {
         Long noticeId = insertNotice("COMPLETED");
 

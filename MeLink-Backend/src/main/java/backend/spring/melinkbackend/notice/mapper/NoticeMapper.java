@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.notice.mapper;
 
+import backend.spring.melinkbackend.notice.domain.Notices;
 import backend.spring.melinkbackend.notice.domain.Schools;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -8,10 +9,9 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface NoticeMapper {
 
-    List<Schools> findAllSchools();
+    List<Schools> findFollowedSchools();
 
-    String findSourceUrl(@Param("school_id") Long school_id);
+    boolean existsByExternalId(@Param("externalId") String externalId);
 
-    //not null 부분 해결해야 됨.
-    void postNotice(@Param("source_url") String source_url, @Param("school_id") Long school_id);
+    void postNotice(Notices notice);
 }

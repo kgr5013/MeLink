@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class TokenService {
-    public record Tokens(String access, String refresh, boolean remember) {
+    public record Tokens(String access, String refresh, boolean remember, String language) {
         @Override
         public String toString() {
             return "Tokens[redacted]";
@@ -53,17 +53,18 @@ public class TokenService {
         if (!"ACTIVE".equals(member.getStatus())) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "이용이 제한된 계정입니다.");
         }
-        return issue(member.getMemberId(), remember);
+        return issue(member, remember);
     }
 
-    Tokens issue(long id, boolean remember) {
+    Tokens issue(Member member, boolean remember) {
+        long id = member.getMemberId();
         Instant until = Instant.now().plusMillis(refreshMillis);
         String refresh = Jwts.builder().subject(Long.toString(id)).id(UUID.randomUUID().toString())
                 .claim("type", "refresh").claim("remember", remember)
                 .expiration(Date.from(until)).signWith(key).compact();
         String digest = digest(refresh);
         mapper.saveToken(id, digest, LocalDateTime.ofInstant(until, ZoneId.systemDefault()));
-        return new Tokens(access(id, digest), refresh, remember);
+        return new Tokens(access(id, digest), refresh, remember, member.getLanguage());
     }
 
     private String access(long id, String digest) {
@@ -88,7 +89,7 @@ public class TokenService {
         if (mapper.session(id, digest) == null) {
             return null;
         }
-        return new Tokens(access(id, digest), null, Boolean.TRUE.equals(claims.get("remember")));
+        return new Tokens(access(id, digest), null, Boolean.TRUE.equals(claims.get("remember")), null);
     }
 
     public void revokeAll(long memberId) {

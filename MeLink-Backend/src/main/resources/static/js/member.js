@@ -1,4 +1,5 @@
 (() => {
+    const text = document.querySelector('.auth-page').dataset;
     const form = document.querySelector('#credentials');
     const mode = form.dataset.mode;
     const fields = form.elements;
@@ -20,7 +21,7 @@
 
         async function googleLogin(extra = {}) {
             join.disabled = true;
-            message.textContent = 'Google 계정을 확인하고 있어요.';
+            message.textContent = text.googleChecking;
             try {
                 const signedIn = await MelinkApi.post('/api/auth/google', {
                     credential, remember: fields.remember.checked, ...extra
@@ -32,9 +33,9 @@
                 }
                 signup.hidden = signup.disabled = false;
                 document.querySelector('#google-name').focus();
-                message.textContent = '닉네임을 정하고 필수 약관에 동의해 주세요.';
+                message.textContent = text.googleConsent;
             } catch (error) {
-                message.textContent = error.message;
+                message.textContent = error.status === 401 ? text.googleFailed : authError(error, text);
             } finally {
                 join.disabled = false;
             }
@@ -57,7 +58,7 @@
         };
         const script = document.createElement('script');
         script.src = 'https://accounts.google.com/gsi/client';
-        script.onerror = () => { message.textContent = 'Google 로그인 버튼을 불러오지 못했어요. 새로고침해 주세요.'; };
+        script.onerror = () => { message.textContent = text.googleLoad; };
         script.onload = () => {
             google.accounts.id.initialize({
                 client_id: googleButton.dataset.client,
@@ -65,7 +66,7 @@
                 auto_select: false,
                 callback: response => {
                     if (!response.credential) {
-                        message.textContent = 'Google 인증을 완료하지 못했어요.';
+                        message.textContent = text.googleFailed;
                         return;
                     }
                     credential = response.credential;
@@ -77,18 +78,18 @@
                     googleLogin();
                 }
             });
-            google.accounts.id.renderButton(googleButton, {type: 'standard', theme: 'outline', size: 'large', locale: 'ko'});
+            google.accounts.id.renderButton(googleButton, {type: 'standard', theme: 'outline', size: 'large', locale: text.locale});
         };
         document.head.appendChild(script);
     }
 
-    if (mode === 'login' && params.has('reset')) result.textContent = '비밀번호가 변경되었습니다. 다시 로그인하세요.';
+    if (mode === 'login' && params.has('reset')) result.textContent = text.resetDone;
 
     function validate() {
         const password = fields.password.value;
         if (fields.confirm) {
-            fields.confirm.setCustomValidity(password === fields.confirm.value ? '' : '비밀번호가 일치하지 않습니다.');
-            fields.password.setCustomValidity(new TextEncoder().encode(password).length > 72 ? '72바이트 이하로 입력하세요.' : '');
+            fields.confirm.setCustomValidity(password === fields.confirm.value ? '' : text.mismatch);
+            fields.password.setCustomValidity(new TextEncoder().encode(password).length > 72 ? text.tooLong : '');
         }
         if (mode !== 'login') {
             submit.disabled = !form.checkValidity() || !sentTo || sentTo !== fields.email.value
@@ -111,15 +112,15 @@
             if (!fields.email.reportValidity()) return;
             const email = fields.email.value;
             send.disabled = true;
-            status.textContent = '메일을 요청하고 있어요.';
+            status.textContent = text.sending;
             try {
                 await MelinkApi.post('/api/auth/code', {email, purpose: mode.toUpperCase()});
                 if (fields.email.value !== email) return;
                 sentTo = email;
                 fields.code.value = '';
                 fields.code.focus();
-                status.textContent = mode === 'reset' ? '가입한 주소라면 인증 메일이 발송됩니다.' : '인증 메일을 보냈습니다.';
-                send.textContent = '재발송';
+                status.textContent = mode === 'reset' ? text.resetSent : text.sent;
+                send.textContent = text.resend;
                 const end = Date.now() + 300000;
                 clearInterval(timer);
                 timer = setInterval(() => {
@@ -129,12 +130,12 @@
                     if (!left) {
                         clearInterval(timer);
                         sentTo = '';
-                        status.textContent = '인증 코드를 다시 요청하세요.';
+                        status.textContent = text.expired;
                         validate();
                     }
                 }, 1000);
             } catch (error) {
-                status.textContent = error.message;
+                status.textContent = authError(error, text);
                 send.disabled = false;
             }
             validate();
@@ -151,9 +152,9 @@
                 const available = await MelinkApi.post('/api/auth/nickname', {nickname});
                 if (nickname !== fields.nickname.value) return;
                 checkedName = available ? nickname : '';
-                status.textContent = available ? '사용 가능한 닉네임입니다.' : '이미 사용 중인 닉네임입니다.';
+                status.textContent = available ? text.available : text.taken;
             } catch (error) {
-                status.textContent = error.message;
+                status.textContent = authError(error, text);
             }
             validate();
         };
@@ -174,7 +175,7 @@
             else if (mode === 'signup') location.replace('/schools');
             else location.replace('/');
         } catch (error) {
-            result.textContent = error.message;
+            result.textContent = authError(error, text, mode === 'login' ? text.badLogin : text.badCode);
             submit.disabled = false;
             validate();
         }

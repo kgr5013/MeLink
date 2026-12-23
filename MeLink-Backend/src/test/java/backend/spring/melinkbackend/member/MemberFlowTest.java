@@ -1,6 +1,7 @@
 package backend.spring.melinkbackend.member;
 
 import backend.spring.melinkbackend.common.config.GlobalModelAdvice;
+import backend.spring.melinkbackend.common.config.LocaleConfig;
 import backend.spring.melinkbackend.common.config.SecurityConfig;
 import backend.spring.melinkbackend.common.exception.GlobalExceptionHandler;
 import backend.spring.melinkbackend.member.mapper.MemberMapper;
@@ -23,6 +24,7 @@ import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.*;
+import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -62,8 +64,16 @@ class MemberFlowTest {
     @MapperScan(basePackageClasses = {MemberMapper.class, backend.spring.melinkbackend.admin.mapper.AdminMemberMapper.class})
     @ComponentScan({"backend.spring.melinkbackend.member.service", "backend.spring.melinkbackend.member.security",
             "backend.spring.melinkbackend.member.controller", "backend.spring.melinkbackend.admin"})
-    @Import({SecurityConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class, SchoolController.class})
+    @Import({SecurityConfig.class, LocaleConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class, SchoolController.class})
     static class Config {
+        @Bean
+        ResourceBundleMessageSource messageSource() {
+            var messages = new ResourceBundleMessageSource();
+            messages.setBasename("messages");
+            messages.setDefaultEncoding("UTF-8");
+            return messages;
+        }
+
         @Bean
         SchoolService schoolService() {
             return mock(SchoolService.class);
@@ -171,6 +181,43 @@ class MemberFlowTest {
                 {"email":"tester@gmail.com","nickname":"tester","password":"password1",
                  "confirm":"password1","code":"%s","agreed":true}
                 """.formatted(code));
+    }
+
+    @Test
+    void memberLanguageIsSavedAndSetsCookie() throws Exception {
+        String path = "/api/members/me/language";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        Cookie access = signup(send("SIGNUP")).andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("accessToken");
+        mvc.perform(get(path).cookie(access)).andExpect(jsonPath("$.data").value("ko"));
+        mvc.perform(patch(path).cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                        .contentType("application/json").content("{\"language\":\"vi\"}"))
+                .andExpect(status().isOk()).andExpect(cookie().value("language", "vi"));
+        mvc.perform(patch(path).cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                        .contentType("application/json").content("{\"language\":\"en\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path).cookie(access)).andExpect(jsonPath("$.data").value("vi"));
+        api("login", LOGIN, new Cookie("language", "ko")).andExpect(status().isOk())
+                .andExpect(cookie().value("language", "vi"));
+    }
+
+    @Test
+    void authPagesRenderBothLanguages() throws Exception {
+        String[][] pages = {
+                {"/login", "로그인", "Đăng nhập"},
+                {"/signup", "회원가입", "Đăng ký"},
+                {"/password-reset", "비밀번호 재설정", "Đặt lại mật khẩu"},
+                {"/find-id", "아이디 찾기", "Tìm email đăng nhập"}
+        };
+        for (String[] page : pages) {
+            for (String lang : new String[]{"ko", "vi"}) {
+                String html = mvc.perform(get(page[0]).cookie(new Cookie("language", lang)))
+                        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                assertTrue(html.contains("<h1>" + page[lang.equals("ko") ? 1 : 2] + "</h1>"), page[0]);
+                assertTrue(html.contains("data-resend=\"" + (lang.equals("ko") ? "재발송" : "Gửi lại") + "\""));
+                assertFalse(html.contains("??member."));
+            }
+        }
     }
 
     @Test
@@ -292,7 +339,9 @@ class MemberFlowTest {
                 .andExpect(cookie().doesNotExist("accessToken"));
         google(session, true).andExpect(status().isOk()).andExpect(cookie().exists("accessToken"));
         google(session, false).andExpect(status().isUnauthorized());
+        db.update("UPDATE members SET language = 'vi'");
         google(googlePage("mock-client", true), false).andExpect(status().isOk())
+                .andExpect(cookie().value("language", "vi"))
                 .andExpect(cookie().exists("refreshToken"));
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
         db.update("UPDATE members SET status='SUSPENDED'");

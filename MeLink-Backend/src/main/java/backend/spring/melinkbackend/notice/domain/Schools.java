@@ -19,5 +19,7 @@ public class  Schools {
     private String regionCode;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    // 현재 팔로워 중 가장 먼저 팔로우한 시각 (school_follows에서 조회)
+    private LocalDateTime firstFollowedAt;
 
 }

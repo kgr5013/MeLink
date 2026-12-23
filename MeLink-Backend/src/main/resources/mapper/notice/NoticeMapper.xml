@@ -12,9 +12,11 @@
 
     <!-- 여러 명이 팔로우해도 학교는 한 번만 조회한다. -->
     <select id="findFollowedSchools" resultType="Schools">
-        SELECT s.school_id, s.school_code, s.office_code, s.school_name
+        SELECT s.school_id, s.school_code, s.office_code, s.school_name,
+               MIN(f.followed_at) AS first_followed_at
         FROM schools s
-        WHERE EXISTS (SELECT 1 FROM school_follows f WHERE f.school_id = s.school_id)
+        JOIN school_follows f ON f.school_id = s.school_id
+        GROUP BY s.school_id, s.school_code, s.office_code, s.school_name
     </select>
 
     <select id="existsByExternalId" resultType="boolean">

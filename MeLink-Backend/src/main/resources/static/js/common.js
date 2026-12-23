@@ -1,16 +1,37 @@
 // ===== 언어 스위치 (KO / VI) =====
-document.addEventListener('click', function (e) {
+document.addEventListener('click', async function (e) {
     const link = e.target.closest('.lang-switch a');
     if (!link) return;
 
     e.preventDefault();
     const sw = link.closest('.lang-switch');
     const toVi = link.classList.contains('lang-vi');
+    const authenticated = sw.dataset.authenticated === 'true';
+    const language = toVi ? 'vi' : 'ko';
 
-    if (sw.classList.contains('is-vi') === toVi) return;
+    if (sw.dataset.pending || sw.classList.contains('is-vi') === toVi) return;
+    sw.dataset.pending = 'true';
+
+    if (authenticated) {
+        try {
+            const response = await fetch('/api/members/me/language', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ language })
+            });
+            if (!response.ok || response.redirected) throw new Error('Language update failed');
+        } catch {
+            delete sw.dataset.pending;
+            alert(sw.classList.contains('is-vi')
+                ? 'Không thể lưu cài đặt ngôn ngữ. Vui lòng thử lại.'
+                : '언어 설정을 저장하지 못했습니다. 다시 시도해 주세요.');
+            return;
+        }
+    }
 
     sw.classList.toggle('is-vi', toVi);   // 손잡이 이동
     setTimeout(function () {
+        delete sw.dataset.pending;
         location.href = link.href;        // 0.25초 뒤 이동
     }, 250);
 });

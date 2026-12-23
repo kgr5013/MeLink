@@ -42,8 +42,9 @@ public class MemberController {
     }
 
     @PostMapping("/login")
-    public ApiResponse<Void> login(@Valid @RequestBody Credentials request, HttpServletResponse response) {
-        cookies.write(response, members.login(request));
+    public ApiResponse<Void> login(@Valid @RequestBody Credentials request, HttpServletRequest httpRequest,
+                                   HttpServletResponse response) {
+        cookies.writeLogin(httpRequest, response, members.login(request));
         return ApiResponse.success("로그인했습니다.", null);
     }
 

@@ -11,6 +11,7 @@ import backend.spring.melinkbackend.ai.dto.LetterSummary;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -23,6 +24,7 @@ class AiLetterServiceGeminiTest {
     private AiLetterService aiLetterService;
 
     @Test
+    @DisplayName("TEST-LETTER-015 PDF 가정통신문에서 할 일·마감일·카테고리를 추출한다")
     void pdfAi() throws Exception {
         String text = readPdf("letters/digital-camp.pdf");
         String masked = maskPhoneNumbers(text);
@@ -38,6 +40,7 @@ class AiLetterServiceGeminiTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-021 PDF 가정통신문을 한 문장으로 요약한다")
     void PDF_가정통신문을_요약한다() throws Exception {
         String masked = maskPhoneNumbers(readPdf("letters/digital-camp.pdf"));
 

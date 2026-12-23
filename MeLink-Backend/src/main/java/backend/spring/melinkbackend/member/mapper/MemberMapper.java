@@ -17,6 +17,8 @@ public interface MemberMapper {
     void insert(@Param("member") Member member, @Param("notifications") boolean notifications);
     void consent(long memberId);
     void updatePassword(long memberId, String hash);
+    String findLanguage(long memberId);
+    int updateLanguage(long memberId, String language);
     Verification latest(String email, String purpose);
     void saveCode(String email, String purpose, String code, LocalDateTime expires);
     void failedAttempt(long id, String code);

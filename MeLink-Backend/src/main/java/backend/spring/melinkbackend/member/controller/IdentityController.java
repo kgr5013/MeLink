@@ -46,7 +46,7 @@ public class IdentityController {
             return ApiResponse.success("닉네임과 필수 약관 동의가 필요합니다.", false);
         }
         google.finish(request);
-        cookies.write(response, result.get());
+        cookies.writeLogin(request, response, result.get());
         return ApiResponse.success("로그인했습니다.", true);
     }
 }

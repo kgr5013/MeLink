@@ -72,6 +72,7 @@
 
 <!-- ===== 언어 스위치 (헤더, 관리자 화면에서 같이 사용) ===== -->
 <div th:fragment="langSwitch" class="lang-switch"
+     th:data-authenticated="${#authorization.expression('isAuthenticated()')}"
      th:with="isVi=${param.lang != null ? param.lang[0] == 'vi' : #locale.language == 'vi'}"
      th:classappend="${isVi} ? 'is-vi'">
     <span class="lang-thumb"></span>

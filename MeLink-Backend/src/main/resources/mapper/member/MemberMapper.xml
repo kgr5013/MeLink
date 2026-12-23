@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="backend.spring.melinkbackend.member.mapper.MemberMapper">
     <sql id="account">
-        SELECT member_id, email, nickname, password_hash, role, status, email_verified
+        SELECT member_id, email, nickname, password_hash, language, role, status, email_verified
         FROM members WHERE email = #{email}
     </sql>
     <select id="byEmail" resultType="backend.spring.melinkbackend.member.entity.Member">
@@ -24,7 +24,7 @@
     <insert id="insert" useGeneratedKeys="true" keyProperty="member.memberId" keyColumn="member_id">
         INSERT INTO members (email, nickname, password_hash, language, role, status,
                              email_verified, email_notification_enabled, created_at, updated_at)
-        VALUES (#{member.email}, #{member.nickname}, #{member.passwordHash}, 'ko', 'USER',
+        VALUES (#{member.email}, #{member.nickname}, #{member.passwordHash}, #{member.language}, 'USER',
                 'ACTIVE', TRUE, #{notifications}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     </insert>
     <insert id="consent">
@@ -34,6 +34,18 @@
     </insert>
     <update id="updatePassword">
         UPDATE members SET password_hash = #{hash}, updated_at = CURRENT_TIMESTAMP WHERE member_id = #{memberId}
+    </update>
+    <select id="findLanguage" resultType="string">
+        SELECT language
+        FROM members
+        WHERE member_id = #{memberId}
+    </select>
+
+    <update id="updateLanguage">
+        UPDATE members
+        SET language = #{language},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{memberId}
     </update>
     <select id="latest" resultType="backend.spring.melinkbackend.member.mapper.MemberMapper$Verification">
         SELECT verification_id AS id, CASE WHEN verified_at IS NULL THEN verification_code END AS code,

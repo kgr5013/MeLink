@@ -6,6 +6,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class Member {
+    private String language;
     private Long memberId;
     private String email;
     private String nickname;

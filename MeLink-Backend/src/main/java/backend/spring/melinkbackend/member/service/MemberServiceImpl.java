@@ -10,6 +10,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.i18n.LocaleContextHolder;
 
 import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 import static backend.spring.melinkbackend.member.dto.AuthRequest.normalize;
@@ -29,6 +30,21 @@ public class MemberServiceImpl implements MemberService {
         this.tokens = tokens;
         this.encoder = encoder;
         this.dummyHash = encoder.encode("unused");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String getLanguage(long memberId){
+        return mapper.findLanguage(memberId);
+    }
+
+    @Override
+    @Transactional
+    public void updateLanguage(long memberId, String language){
+        if (!"ko".equals(language) && !"vi".equals(language)) {
+            throw new BusinessException(INVALID_REQUEST);
+        }
+        mapper.updateLanguage(memberId, language);
     }
 
     @Override
@@ -66,6 +82,7 @@ public class MemberServiceImpl implements MemberService {
         Member member = new Member();
         member.setEmail(email);
         member.setNickname(nickname);
+        member.setLanguage("vi".equals(LocaleContextHolder.getLocale().getLanguage()) ? "vi" : "ko");
         member.setPasswordHash(encoder.encode(password));
         try {
             mapper.insert(member, notifications);
@@ -73,7 +90,7 @@ public class MemberServiceImpl implements MemberService {
             throw new BusinessException(DUPLICATED);
         }
         mapper.consent(member.getMemberId());
-        return tokens.issue(member.getMemberId(), remember);
+        return tokens.issue(member, remember);
     }
 
     @Override

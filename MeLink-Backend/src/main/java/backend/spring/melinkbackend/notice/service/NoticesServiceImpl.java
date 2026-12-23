@@ -77,6 +77,11 @@ public class NoticesServiceImpl implements NoticesService {
             return;
         }
 
+        LocalDateTime publishedAt = parseDate(item.date());
+        if (!isPublishedAfterFollow(school, publishedAt)) {
+            return;
+        }
+
         Optional<String> originalText = noticeOcrService.extract(item);
         if (originalText.isEmpty()) {
             log.warn("{} 가정통신문에 읽을 수 있는 내용이 없어 건너뜁니다. nttSn={}", school.getSchoolName(), item.nttSn());
@@ -94,8 +99,15 @@ public class NoticesServiceImpl implements NoticesService {
         notice.setPersonalInfoRemoved(true);
         notice.setVisibility("SCHOOL");
         notice.setProcessingStatus(NoticeProcessingStatus.TEXT_READY.name());
-        notice.setPublishedAt(parseDate(item.date()));
+        notice.setPublishedAt(publishedAt);
         noticeMapper.postNotice(notice);
+    }
+
+    // 게시일에는 시각이 없어 날짜로만 비교한다. 팔로우한 당일에 올라온 글은 포함한다.
+    // 게시일을 알 수 없는 글은 팔로우 이전 글일 수 있어 저장하지 않는다.
+    private boolean isPublishedAfterFollow(Schools school, LocalDateTime publishedAt) {
+        return publishedAt != null
+                && !publishedAt.toLocalDate().isBefore(school.getFirstFollowedAt().toLocalDate());
     }
 
     // 학교 홈페이지의 새 글 표시가 제목 끝에 붙어 오는 경우가 있다.
@@ -107,8 +119,12 @@ public class NoticesServiceImpl implements NoticesService {
     }
 
     private LocalDateTime parseDate(String date) {
+        if (date == null) {
+            log.warn("게시일이 없는 가정통신문입니다.");
+            return null;
+        }
         try {
-            return date == null ? null : LocalDate.parse(date.strip(), DATE_FORMAT).atStartOfDay();
+            return LocalDate.parse(date.strip(), DATE_FORMAT).atStartOfDay();
         } catch (DateTimeParseException e) {
             log.warn("게시일 형식이 올바르지 않습니다: {}", date);
             return null;

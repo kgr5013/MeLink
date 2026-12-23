@@ -1,20 +1,21 @@
 package backend.spring.melinkbackend.notice.client;
 
 import backend.spring.melinkbackend.notice.dto.NoticeResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 @Component
 public class OnulTimeClient {
 
-    // 해당 오늘시간표 api 키값을 properties에서 가져오게 하기
-//    private final apiKey = @Value("${.key}") String apiKey;
+    private final RestClient restClient;
 
-    private final RestClient restClient =
-            RestClient.builder()
-                    .baseUrl("https://api.onultime.com")
-                    .defaultHeader("X-API-Key", "5e24af746011257b233ce22e6c46ea010c66302f7e419884")
-                    .build();
+    public OnulTimeClient(@Value("${todaytimetable.api-key}") String apiKey) {
+        this.restClient = RestClient.builder()
+                .baseUrl("https://api.onultime.com")
+                .defaultHeader("X-API-Key", apiKey)
+                .build();
+    }
 
     //리턴형을 dto로 해서 json을 받는다.
     public NoticeResponse fetchNotice(String officeCode, String schoolCode) {

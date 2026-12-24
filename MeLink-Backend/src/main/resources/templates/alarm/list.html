@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
+<html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/default}">
 <head>
@@ -25,7 +25,10 @@
                       data-msg-type-meal=#{alarm.type.meal},
                       data-msg-type-comment=#{alarm.type.comment},
                       data-msg-type-message=#{alarm.type.message},
-                      data-msg-type-payment=#{alarm.type.payment}">
+                      data-msg-type-payment=#{alarm.type.payment},
+                      data-msg-setting-on=#{alarm.setting.email.on},
+                      data-msg-setting-off=#{alarm.setting.email.off},
+                      data-msg-setting-error=#{alarm.setting.error}">
 
         <p class="alarm-eyebrow" th:text="#{alarm.eyebrow}">알림</p>
         <h1 class="alarm-title" th:text="#{alarm.title}">알림함</h1>
@@ -60,9 +63,29 @@
                 </div>
             </article>
 
-            <!-- 오른쪽: 알림 안내 (수신 설정 토글은 ALARM-006에서 추가) -->
+            <!-- 오른쪽: 알림 수신 설정 -->
             <aside class="alarm-card">
                 <h2 class="alarm-card-title" th:text="#{alarm.setting.title}">알림 수신 설정</h2>
+
+                <!-- 실시간 알림: 항상 켜짐 -->
+                <div class="alarm-setting">
+                    <span class="alarm-setting-text">
+                        <strong th:text="#{alarm.setting.realtime}">실시간 알림</strong>
+                        <span th:text="#{alarm.setting.realtime.desc}">사이트에 접속해 있을 때 바로 알려 드려요.</span>
+                    </span>
+                    <span class="alarm-setting-always" th:text="#{alarm.setting.always}">항상 켜짐</span>
+                </div>
+
+                <!-- 이메일 알림: 켜기·끄기 -->
+                <label class="alarm-setting">
+                    <span class="alarm-setting-text">
+                        <strong th:text="#{alarm.setting.email}">이메일 알림</strong>
+                        <span th:text="#{alarm.setting.email.desc}">마감·급식 알레르기·새 가정통신문·결제 소식을 메일로도 보내 드려요.</span>
+                    </span>
+                    <input type="checkbox" class="alarm-switch" data-role="email-toggle" disabled>
+                </label>
+                <p class="alarm-setting-msg" data-role="setting-msg" aria-live="polite"></p>
+
                 <ul class="alarm-guide">
                     <li th:text="#{alarm.guide.free}">무료: 마감 D-1, 알레르기 급식 전날 알림</li>
                     <li th:text="#{alarm.guide.premium}">유료: 마감 D-3 알림까지</li>

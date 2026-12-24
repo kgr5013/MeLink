@@ -1,6 +1,7 @@
 package backend.spring.melinkbackend.alarm.mapper;
 
 import backend.spring.melinkbackend.alarm.domain.Alarm;
+import backend.spring.melinkbackend.alarm.dto.AlarmEmailTarget;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -26,4 +27,14 @@ public interface AlarmMapper {
                    @Param("notificationId") Long notificationId);
 
     int updateAllRead(@Param("memberId") Long memberId);
+
+    // 이메일 알림
+    AlarmEmailTarget findEmailTarget(@Param("memberId") Long memberId);
+
+    Boolean findEmailEnabled(@Param("memberId") Long memberId);
+
+    int updateEmailEnabled(@Param("memberId") Long memberId,
+                           @Param("enabled") boolean enabled);
+
+    int updateEmailSent(@Param("notificationId") Long notificationId);
 }

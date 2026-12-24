@@ -11,6 +11,8 @@
     const pinnedCard = root.querySelector('[data-role="pinned"]');
     const pinnedList = root.querySelector('[data-role="pinned-list"]');
     const readAllButton = root.querySelector('[data-role="read-all"]');
+    const emailToggle = root.querySelector('[data-role="email-toggle"]');
+    const settingMsg = root.querySelector('[data-role="setting-msg"]');
     const filters = root.querySelectorAll('[data-type]');
 
     let type = '';
@@ -235,6 +237,57 @@
         }
     }
 
+    // ----- 수신 설정 -----
+    function showSettingMsg(text, isError) {
+        settingMsg.textContent = text;
+        settingMsg.classList.toggle('is-error', isError);
+    }
+
+    async function loadSetting() {
+        try {
+            const res = await fetch('/api/alarms/settings', {
+                headers: { Accept: 'application/json' }
+            });
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            const data = await res.json();
+            emailToggle.checked = data.emailEnabled;
+            emailToggle.disabled = false;
+        } catch (e) {
+            console.error('[alarm] 수신 설정 불러오기 실패', e);
+            showSettingMsg(msg.msgSettingError, true);
+        }
+    }
+
+    async function saveEmailSetting() {
+        const wanted = emailToggle.checked;
+        emailToggle.disabled = true;
+
+        const headers = csrfHeaders();
+        headers['Content-Type'] = 'application/json';
+
+        try {
+            const res = await fetch('/api/alarms/settings', {
+                method: 'PATCH',
+                headers: headers,
+                body: JSON.stringify({ emailEnabled: wanted })
+            });
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            const data = await res.json();
+            emailToggle.checked = data.emailEnabled;
+            showSettingMsg(data.emailEnabled ? msg.msgSettingOn : msg.msgSettingOff, false);
+        } catch (e) {
+            console.error('[alarm] 수신 설정 저장 실패', e);
+            emailToggle.checked = !wanted;   // 실패하면 원래대로
+            showSettingMsg(msg.msgSettingError, true);
+        } finally {
+            emailToggle.disabled = false;
+        }
+    }
+
     // ----- 이벤트 -----
     for (let i = 0; i < filters.length; i++) {
         filters[i].addEventListener('click', function () {
@@ -258,7 +311,7 @@
                 headers: csrfHeaders()
             });
             if (!res.ok) {
-                throw new Error('HTTP ns' + res.status);
+                throw new Error('HTTP ' + res.status);
             }
             load(true);
         } catch (e) {
@@ -266,10 +319,13 @@
         }
     });
 
+    emailToggle.addEventListener('change', saveEmailSetting);
+
     // 실시간 알림이 오면 목록 새로고침 (alarm-sse.js가 보냄)
     window.addEventListener('melink:alarm', function () {
         load(true);
     });
 
     load(true);
+    loadSetting();
 })();

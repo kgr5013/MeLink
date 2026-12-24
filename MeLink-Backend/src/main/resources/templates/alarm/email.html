@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${title}">MẹLink 알림</title>
+</head>
+<body style="margin:0;padding:0;background:#F6F3EE;">
+<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#ffffff;">
+
+    <!-- 로고 -->
+    <p style="font-size:22px;font-weight:800;margin:0 0 20px;">
+        <span style="color:#E8601C;">Mẹ</span>Link
+    </p>
+
+    <!-- 알림 제목·내용 -->
+    <p style="font-size:17px;font-weight:700;margin:0 0 8px;color:#1B1B1B;"
+       th:text="${title}">알림 제목</p>
+    <p style="color:#555555;margin:0 0 20px;"
+       th:if="${content != null and !#strings.isEmpty(content)}"
+       th:text="${content}">알림 내용</p>
+
+    <!-- 바로가기 버튼 -->
+    <a th:href="${link}"
+       style="display:inline-block;background:#151515;color:#ffffff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:700;">
+        MẹLink에서 보기 · Xem trên MẹLink
+    </a>
+
+    <!-- 수신 거부 안내 -->
+    <p style="color:#999999;font-size:12px;margin-top:28px;">
+        알림함에서 이메일 알림을 끌 수 있어요.<br>
+        Bạn có thể tắt thông báo email trong hộp thông báo.
+    </p>
+</div>
+</body>
+</html>

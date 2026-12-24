@@ -4,6 +4,7 @@ import backend.spring.melinkbackend.alarm.domain.Alarm;
 import backend.spring.melinkbackend.alarm.domain.AlarmType;
 import backend.spring.melinkbackend.alarm.dto.AlarmPageResponse;
 import backend.spring.melinkbackend.alarm.dto.AlarmResponse;
+import backend.spring.melinkbackend.alarm.dto.AlarmSettingResponse;
 import backend.spring.melinkbackend.alarm.mapper.AlarmMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,8 +29,9 @@ public class AlarmService {
 
     private final AlarmMapper alarmMapper;
     private final AlarmSseService alarmSseService;
+    private final AlarmEmailService alarmEmailService;
 
-    // 알림 저장 + 실시간 전송 (다른 기능에서 이 메서드를 호출해 알림을 만듦)
+    // 알림 저장 + 실시간 전송 + 이메일 (다른 기능에서 이 메서드를 호출해 알림을 만듦)
     @Transactional
     public Long createAlarm(Long memberId, String notificationType, String title, String content,
                             String relatedType, Long relatedId) {
@@ -46,22 +48,29 @@ public class AlarmService {
         alarm.setIsRead(false);
         alarm.setCreatedAt(LocalDateTime.now(SEOUL));
 
-        sendAfterCommit(memberId, AlarmResponse.from(alarm));
+        deliverAfterCommit(memberId, AlarmResponse.from(alarm));
         return alarm.getNotificationId();
     }
 
     // DB 저장이 확정된 다음에 보냄 (중간에 실패해서 롤백되면 안 보냄)
-    private void sendAfterCommit(Long memberId, AlarmResponse response) {
+    private void deliverAfterCommit(Long memberId, AlarmResponse response) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            alarmSseService.send(memberId, response);
+            deliver(memberId, response);
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
-                alarmSseService.send(memberId, response);
+                deliver(memberId, response);
             }
         });
+    }
+
+    private void deliver(Long memberId, AlarmResponse response) {
+        alarmSseService.send(memberId, response);
+        if (alarmEmailService.isEmailType(response.notificationType())) {
+            alarmEmailService.sendAlarmEmail(memberId, response);   // 비동기
+        }
     }
 
     // 알림함 목록 (type이 없거나 잘못되면 전체)
@@ -109,5 +118,28 @@ public class AlarmService {
     @Transactional
     public int updateAllRead(Long memberId) {
         return alarmMapper.updateAllRead(memberId);
+    }
+
+    // 알림 수신 설정 조회
+    @Transactional(readOnly = true)
+    public AlarmSettingResponse findSetting(Long memberId) {
+        Boolean enabled = alarmMapper.findEmailEnabled(memberId);
+        if (enabled == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없어요.");
+        }
+        return new AlarmSettingResponse(enabled);
+    }
+
+    // 이메일 알림 켜기·끄기
+    @Transactional
+    public AlarmSettingResponse updateEmailEnabled(Long memberId, Boolean enabled) {
+        if (enabled == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "emailEnabled 값이 필요해요.");
+        }
+        int updated = alarmMapper.updateEmailEnabled(memberId, enabled);
+        if (updated == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없어요.");
+        }
+        return new AlarmSettingResponse(enabled);
     }
 }

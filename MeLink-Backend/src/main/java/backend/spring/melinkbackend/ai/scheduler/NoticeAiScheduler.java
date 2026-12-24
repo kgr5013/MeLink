@@ -20,12 +20,14 @@ import java.util.List;
 public class NoticeAiScheduler {
 
     private static final int BATCH_SIZE = 5;
+    private static final int MAX_RETRY = 2;
     private final AiMapper aiMapper;
     private final AiLetterService aiLetterService;
     private final AiTaskService aiTaskService;
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void processPendingNotices() {
+        aiMapper.requeueFailedNotices(MAX_RETRY);
         List<PendingNotice> pendingNotices = aiMapper.findPendingNotices(BATCH_SIZE);
         pendingNotices.forEach(this::processOne);
     }     // 목록을 가져와 한 건씩 processOne 호출

@@ -28,8 +28,7 @@
         VALUES (#{noticeId}, 'FAILED', #{errorMessage}) AS new
         ON DUPLICATE KEY UPDATE
         processing_status = new.processing_status,
-        error_message = new.error_message,
-        retry_count = notice_ai_results.retry_count + 1
+        error_message = new.error_message
     </insert>
 
     <insert id="saveSummary">
@@ -52,7 +51,6 @@
         WHERE notice_id = #{noticeId}
     </select>
 
-<!--    List<PendingNotice> findPendingNotices(int limit);-->
     <select id="findPendingNotices" resultType="backend.spring.melinkbackend.ai.dto.PendingNotice">
         SELECT notice_id, title, original_text, published_at
         FROM notices
@@ -61,14 +59,22 @@
         LIMIT #{limit}
     </select>
 
-<!--    int markProcessing(Long noticeId);-->
+    <!-- 횟수는 여기서만 올린다. 어느 단계에서 실패하든 maxRetry번에서 멈춘다. -->
+    <update id="requeueFailedNotices">
+        UPDATE notices n
+        JOIN notice_ai_results r ON r.notice_id = n.notice_id
+        SET n.processing_status = 'TEXT_READY',
+        r.retry_count = r.retry_count + 1
+        WHERE n.processing_status = 'FAILED'
+        AND r.retry_count &lt; #{maxRetry}
+    </update>
+
     <update id="markProcessing">
         UPDATE notices
         SET processing_status = 'PROCESSING'
         WHERE processing_status = 'TEXT_READY' AND notice_id = #{noticeId}
     </update>
 
-<!--    void updateNoticeStatus(Long noticeId, String processingStatus);-->
     <update id="updateNoticeStatus">
         UPDATE notices
         SET processing_status = #{processingStatus}

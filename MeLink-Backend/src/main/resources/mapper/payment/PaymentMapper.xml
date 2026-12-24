@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.payment.mapper.PaymentMapper">
+
+    <insert id="insertBillingKey" useGeneratedKeys="true" keyProperty="billingKeyId">
+        INSERT INTO billing_keys (member_id, billing_key, card_company, card_number_masked, is_active)
+        VALUES (#{memberId}, #{billingKey}, #{cardCompany}, #{cardNumberMasked}, #{active})
+    </insert>
+
+    <select id="findActiveBillingKeyByMemberId" resultType="backend.spring.melinkbackend.payment.domain.BillingKey">
+        SELECT billing_key_id, member_id, billing_key, card_company, card_number_masked,
+               is_active AS active, created_at, updated_at
+        FROM billing_keys
+        WHERE member_id = #{memberId} AND is_active = TRUE
+        LIMIT 1
+    </select>
+
+    <insert id="insertSubscription" useGeneratedKeys="true" keyProperty="subscriptionId">
+        INSERT INTO subscriptions (member_id, billing_key_id, plan_type, status, started_at, next_billing_at)
+        VALUES (#{memberId}, #{billingKeyId}, #{planType}, #{status}, #{startedAt}, #{nextBillingAt})
+    </insert>
+
+    <select id="findActiveSubscriptionByMemberId" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
+        SELECT subscription_id, member_id, billing_key_id, plan_type, status,
+               started_at, next_billing_at, cancelled_at, created_at, updated_at
+        FROM subscriptions
+        WHERE member_id = #{memberId} AND status = 'ACTIVE'
+        LIMIT 1
+    </select>
+
+    <select id="findDueSubscriptions" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
+        SELECT subscription_id, member_id, billing_key_id, plan_type, status,
+               started_at, next_billing_at, cancelled_at, created_at, updated_at
+        FROM subscriptions
+        WHERE status = 'ACTIVE' AND next_billing_at &lt;= #{now}
+    </select>
+
+    <update id="updateNextBillingAt">
+        UPDATE subscriptions
+        SET next_billing_at = #{nextBillingAt}
+        WHERE subscription_id = #{subscriptionId}
+    </update>
+
+    <update id="updateSubscriptionStatus">
+        UPDATE subscriptions
+        SET status = #{status}
+        WHERE subscription_id = #{subscriptionId}
+    </update>
+
+    <insert id="insertPayment" useGeneratedKeys="true" keyProperty="paymentId">
+        INSERT INTO payments (subscription_id, order_id, amount, status)
+        VALUES (#{subscriptionId}, #{orderId}, #{amount}, #{status})
+    </insert>
+
+    <update id="updatePaymentResult">
+        UPDATE payments
+        SET payment_key = #{paymentKey}, status = #{status}, approved_at = #{approvedAt}, fail_reason = #{failReason}
+        WHERE payment_id = #{paymentId}
+    </update>
+
+    <!-- 무료는 학교 1곳, 유료는 여러 곳 팔로우 가능 (기획서 요금제 기준) -->
+    <select id="isPremiumMember" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM subscriptions
+            WHERE member_id = #{memberId} AND plan_type = 'PAID' AND status = 'ACTIVE'
+        )
+    </select>
+
+</mapper>

@@ -92,6 +92,10 @@
         <if test="sort == 'POPULAR'">
             (like_count + comment_count) DESC,
         </if>
+        <if test="sort == 'DEADLINE'">
+            (due_date IS NULL OR due_date &lt; CURDATE()) ASC,
+            due_date ASC,
+        </if>
         created_at DESC, item_id DESC
         LIMIT #{limit} OFFSET #{offset}
     </select>

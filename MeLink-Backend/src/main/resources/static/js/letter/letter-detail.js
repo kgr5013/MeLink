@@ -96,6 +96,20 @@ document.addEventListener('DOMContentLoaded', () => {
         show('taskBox');
     }
 
+    // ===== 다시 시도 =====
+    find('retryButton').addEventListener('click', async () => {
+        const button = find('retryButton');
+        button.disabled = true;
+        try {
+            await MelinkApi.post('/api/letters/' + root.dataset.noticeId + '/retry');
+            find('failedBox').classList.add('hidden');
+            show('pendingBox');
+        } catch (e) {
+            alert(e.message);
+            button.disabled = false;
+        }
+    });
+
     // ===== 날짜 =====
     // "2026-10-01T23:59:00" → "2026-10-01"
     function formatDay(value) {

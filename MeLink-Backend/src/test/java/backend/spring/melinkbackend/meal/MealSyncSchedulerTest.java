@@ -15,7 +15,7 @@ class MealSyncSchedulerTest {
     MealSyncScheduler mealSyncScheduler;
 
     @Test
-    void 팔로우한_학교_급식_가져오기() {
+    void syncMealsForFollowedSchools() {
         // 새벽 5시에 자동으로 도는 메서드를 지금 직접 호출
         mealSyncScheduler.syncFollowedSchools();
         System.out.println("스케줄러 실행 끝");

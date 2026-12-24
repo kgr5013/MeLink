@@ -16,7 +16,7 @@ class MealSyncServiceTest {
     MealSyncService mealSyncService;
 
     @Test
-    void 나이스_급식_가져오기() {
+    void syncSchoolMealsFromNeis() {
         Long schoolId = 9003L;   // schools 테이블의 school_id
 
         int count = mealSyncService.syncSchoolMeals(

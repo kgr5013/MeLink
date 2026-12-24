@@ -22,22 +22,22 @@ public class MealApiController {
 
     private final MealViewService mealViewService;
 
-    // 오늘 급식: GET /api/meals/today
-    @GetMapping("/today")
-    public MealPageResponse today(@AuthenticationPrincipal JwtFilter.Principal principal) {
-        return mealViewService.getTodayMeals(memberId(principal));
+    @GetMapping({"/day", "/today"})
+    public MealPageResponse day(@AuthenticationPrincipal JwtFilter.Principal principal,
+                                @RequestParam(required = false) Long schoolId,
+                                @RequestParam(required = false)
+                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        return mealViewService.getDayMeals(memberId(principal), schoolId, date);
     }
 
-    // 주간 급식 (유료): GET /api/meals/week?date=2026-12-14
-    // date가 없으면 이번 주, 있으면 그 날짜가 속한 주의 월~금
     @GetMapping("/week")
     public MealPageResponse week(@AuthenticationPrincipal JwtFilter.Principal principal,
+                                 @RequestParam(required = false) Long schoolId,
                                  @RequestParam(required = false)
                                  @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return mealViewService.getWeekMeals(memberId(principal), date);
+        return mealViewService.getWeekMeals(memberId(principal), schoolId, date);
     }
 
-    // JwtFilter가 넣어 준 로그인 정보에서 회원 ID 꺼내기 (비로그인이면 principal이 null)
     private Long memberId(JwtFilter.Principal principal) {
         if (principal == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요해요.");

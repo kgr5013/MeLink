@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{meal.title}">급식</title>
+    <link rel="stylesheet" th:href="@{/css/meal.css}">
+</head>
+<body>
+<main layout:fragment="content">
+    <section id="meal-page" class="meal-page"
+             th:attr="data-lang=${#locale.language},
+                      data-msg-loading=#{meal.loading},
+                      data-msg-empty-day=#{meal.empty.day},
+                      data-msg-empty-day-hint=#{meal.empty.day.hint},
+                      data-msg-empty-day-hint=#{meal.empty.day.hint},
+                      data-msg-empty-week-hint=#{meal.empty.week.hint},
+                      data-msg-empty-school=#{meal.empty.school},
+                      data-msg-premium-week-title=#{meal.premium.week.title},
+                      data-msg-premium-week-desc=#{meal.premium.week.desc},
+                      data-msg-error=#{meal.error},
+                      data-msg-retry=#{meal.retry},
+                      data-msg-caution=#{meal.caution},
+                      data-msg-ingredient-pick=#{meal.ingredient.pick},
+                      data-msg-ingredient-none=#{meal.ingredient.none}">
+
+        <p class="meal-eyebrow" th:text="#{meal.title}">급식</p>
+        <h1 class="meal-title" th:text="#{meal.title}">급식</h1>
+
+        <!-- 학교 선택 · 날짜 선택 · 탭 -->
+        <div class="meal-controls">
+            <div class="meal-controls-left">
+                <label class="meal-school">
+                    <span class="sr-only" th:text="#{meal.school.select}">학교 선택</span>
+                    <select data-role="school"></select>
+                </label>
+
+                <div class="meal-date">
+                    <button type="button" class="meal-date-btn" data-role="prev"
+                            th:attr="aria-label=#{meal.date.prev}">◀</button>
+                    <span class="meal-date-label" data-role="date-label"></span>
+                    <button type="button" class="meal-date-btn" data-role="next"
+                            th:attr="aria-label=#{meal.date.next}">▶</button>
+                </div>
+            </div>
+
+            <div class="meal-tabs" role="tablist">
+                <button type="button" class="meal-tab is-active" data-tab="day"
+                        th:text="#{meal.tab.today}">오늘</button>
+                <button type="button" class="meal-tab" data-tab="week">
+                    <span th:text="#{meal.tab.week}">이번 주 (유료)</span>
+                    <span class="meal-lock" data-role="tab-lock" hidden>🔒</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="meal-grid">
+            <!-- 왼쪽: 메뉴 목록 + 고정 안내 -->
+            <div class="meal-left">
+                <article class="meal-card">
+                    <h2 class="meal-card-title" th:text="#{meal.menu.title}">메뉴 목록 (알레르기)</h2>
+                    <div class="meal-menu" data-role="menu"></div>
+                </article>
+
+                <p class="meal-guide" th:text="#{meal.guide}">정확한 정보는 영양교사에게 확인하세요.</p>
+            </div>
+
+            <!-- 오른쪽: 재료 설명 + 알레르기 기준 -->
+            <aside class="meal-right">
+                <article class="meal-card meal-ingredient">
+                    <h2 class="meal-card-title">
+                        <span th:text="#{meal.ingredient.title}">메뉴 재료 설명</span>
+                        <span class="meal-badge" th:text="#{meal.badge.premium}">유료</span>
+                    </h2>
+
+                    <!-- 유료: 선택한 메뉴의 재료 설명 -->
+                    <div class="meal-ingredient-body" data-role="ingredient"></div>
+
+                    <!-- 무료: 잠금 -->
+                    <div class="meal-ingredient-lock" data-role="ingredient-lock" hidden>
+                        <div class="meal-skeleton" aria-hidden="true">
+                            <span></span><span></span><span class="short"></span>
+                            <span></span><span></span><span></span><span class="short"></span>
+                        </div>
+                        <div class="meal-lock-box">
+                            <div class="meal-lock-icon" aria-hidden="true">🔒</div>
+                            <strong th:text="#{meal.premium.ingredient.title}">유료회원 전용이에요</strong>
+                            <p th:text="#{meal.premium.ingredient.desc}">선택 메뉴의 주요 재료를 베트남어로 설명</p>
+                            <a th:href="@{/subscriptions}" th:text="#{meal.premium.link}">구독하고 전체 보기 ›</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="meal-card">
+                    <h2 class="meal-card-title" th:text="#{meal.allergy.rule.title}">알레르기 표시 기준</h2>
+                    <p class="meal-rule" th:text="#{meal.allergy.rule.desc}">나이스 원본 번호를 고정 매핑표로 변환한 표기예요.</p>
+                </article>
+            </aside>
+        </div>
+    </section>
+
+    <script th:src="@{/js/meal/meal-list.js}"></script>
+</main>
+</body>
+</html>

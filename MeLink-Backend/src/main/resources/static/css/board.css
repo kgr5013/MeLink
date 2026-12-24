@@ -135,3 +135,65 @@
 /* 댓글 바로 수정 */
 .edit-form { flex-direction: column; align-items: stretch; margin: 8px 0 0; }
 .edit-buttons { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* ===== 홈 피드 ===== */
+.feed-eyebrow { display: flex; align-items: center; gap: 10px; color: var(--text-sub); font-weight: 700; margin-bottom: 12px; }
+.feed-eyebrow::before { content: ''; width: 28px; height: 3px; background: var(--orange); border-radius: 2px; }
+.feed-title { font-size: 40px; font-weight: 800; margin-bottom: 32px; }
+
+.feed-box { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 24px 28px; }
+.feed-box-title { font-size: 20px; font-weight: 800; margin-bottom: 14px; }
+.task-box { margin-bottom: 20px; }
+.task-list, .meal-list, .side-list, .feed-list { list-style: none; }
+.task-item { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 16px; }
+.task-item:hover { color: var(--orange); }
+
+.feed-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+.feed-tab, .feed-sort {
+    height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px;
+    background: #fff; color: var(--text-sub); font-family: inherit; font-size: 15px; cursor: pointer;
+}
+.feed-tab:hover { border-color: var(--text-sub); }
+.feed-tab.is-active { background: #1f1f1f; border-color: #1f1f1f; color: #fff; font-weight: 700; }
+.feed-sort:focus { outline: none; border-color: var(--orange); }
+
+.feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.feed-main { min-width: 0; }
+.feed-side { display: flex; flex-direction: column; gap: 24px; position: sticky; top: 24px; }
+@media (max-width: 960px) {
+    .feed-layout { grid-template-columns: 1fr; }
+    .feed-side { position: static; }
+}
+
+.feed-list { display: flex; flex-direction: column; gap: 20px; }
+.feed-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; transition: border-color .15s, box-shadow .15s; }
+.feed-card:hover { border-color: var(--orange); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06); }
+.feed-card a { display: block; padding: 26px 30px; }
+.feed-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.feed-card-title { font-size: 18px; font-weight: 700; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.feed-card-meta { color: var(--text-sub); font-size: 15px; padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.feed-card-row { padding: 14px 0; border-bottom: 1px solid var(--line); line-height: 1.6; word-break: break-word; }
+.feed-card-title.feed-card-row { padding-top: 0; }
+.feed-card-preview { color: var(--text-sub); font-size: 15px; padding: 12px 0; border-bottom: 1px solid var(--line);
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.feed-card-foot { color: var(--text-sub); font-size: 15px; padding-top: 14px; white-space: pre; }
+
+.fbadge { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.fbadge-orange { background: var(--orange); color: #fff; }
+.fbadge-yellow { background: #FFE58F; color: #5C4400; }
+.fbadge-soft { background: #FDEBE1; color: var(--orange); }
+.fbadge-line { border: 1px solid var(--line); color: var(--text-sub); font-weight: 600; }
+
+.meal-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.meal-name { font-weight: 700; }
+.meal-allergy { color: var(--orange); font-size: 12px; font-weight: 600; }
+.meal-vi { color: var(--text-sub); font-style: italic; font-size: 14px; margin-top: 2px; }
+.side-empty { color: var(--text-sub); font-size: 15px; padding: 8px 0 12px; }
+.side-link { display: inline-block; margin-top: 14px; font-weight: 600; }
+.side-link:hover { color: var(--orange); }
+.side-school { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.side-school:hover { color: var(--orange); }
+.plan-row { display: flex; align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.btn-write { display: flex; justify-content: center; align-items: center; height: 64px; border-radius: 16px;
+    background: #1f1f1f; color: #fff; font-size: 18px; font-weight: 700; }
+.btn-write:hover { background: #000; }

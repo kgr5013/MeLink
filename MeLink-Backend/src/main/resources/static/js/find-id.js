@@ -1,4 +1,5 @@
 (() => {
+    const text = document.querySelector('.auth-page').dataset;
     const form = document.querySelector('#auth');
     const nickname = document.querySelector('#nickname');
     const code = document.querySelector('#code');
@@ -25,14 +26,14 @@
         send.disabled = submit.disabled = true;
         clearInterval(interval);
         recovered.textContent = result.textContent = counter.textContent = code.value = '';
-        message.textContent = '인증 코드를 요청하고 있어요.';
+        message.textContent = text.requesting;
         try {
             await MelinkApi.post('/api/auth/id-codes', {nickname: nickname.value});
             if (current !== version) return;
-            message.textContent = '일치하는 계정이 있다면 가입한 이메일로 인증 코드를 보냈습니다.';
+            message.textContent = text.findSent;
             submit.disabled = false;
             code.focus();
-            send.textContent = '재발송';
+            send.textContent = text.resend;
             const end = Date.now() + 300000;
             const tick = () => {
                 const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
@@ -41,7 +42,7 @@
                 if (!left) {
                     clearInterval(interval);
                     submit.disabled = true;
-                    message.textContent = '인증 코드를 다시 요청하세요.';
+                    message.textContent = text.expired;
                 }
             };
             interval = setInterval(tick, 1000);
@@ -49,7 +50,7 @@
         } catch (error) {
             if (current !== version) return;
             send.disabled = false;
-            message.textContent = error.message;
+            message.textContent = authError(error, text);
         }
     };
 
@@ -64,11 +65,11 @@
             if (current !== version) return;
             clearInterval(interval);
             counter.textContent = code.value = message.textContent = '';
-            recovered.textContent = '가입한 아이디는 ' + email + '입니다.';
+            recovered.textContent = text.recovered.replace('{email}', () => email);
             send.disabled = false;
         } catch (error) {
             if (current !== version) return;
-            result.textContent = error.message;
+            result.textContent = authError(error, text, text.badCode);
             submit.disabled = false;
         }
     };

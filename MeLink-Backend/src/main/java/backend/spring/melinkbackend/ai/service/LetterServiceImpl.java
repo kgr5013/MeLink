@@ -1,0 +1,82 @@
+package backend.spring.melinkbackend.ai.service;
+
+import backend.spring.melinkbackend.ai.domain.NoticeProcessingStatus;
+import backend.spring.melinkbackend.ai.dto.LetterAnalysis;
+import backend.spring.melinkbackend.ai.dto.LetterCategory;
+import backend.spring.melinkbackend.ai.dto.LetterDetailResponse;
+import backend.spring.melinkbackend.ai.dto.LetterDetailRow;
+import backend.spring.melinkbackend.ai.dto.LetterListResponse;
+import backend.spring.melinkbackend.ai.dto.LetterSort;
+import backend.spring.melinkbackend.ai.mapper.LetterMapper;
+import backend.spring.melinkbackend.common.exception.BusinessException;
+import backend.spring.melinkbackend.common.exception.ErrorCode;
+import backend.spring.melinkbackend.school.mapper.SchoolMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class LetterServiceImpl implements LetterService {
+    private static final int PAGE_SIZE = 20;
+
+    private final LetterMapper letterMapper;
+    private final SchoolMapper schoolMapper;
+    private final JsonMapper jsonMapper;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<LetterListResponse> findLetters(Long memberId, LetterCategory category, LetterSort sort, int page) {
+        String categoryName = category == null ? null : category.name();
+        int offset = Math.max(page, 0) * PAGE_SIZE;
+
+        return letterMapper.findLetters(
+                memberId,
+                schoolMapper.isPremiumMember(memberId),
+                categoryName,
+                sort.name(),
+                PAGE_SIZE,
+                offset
+        );
+    }
+
+    // 유료 전용 내용은 화면에서 가리지 않고 여기서 빼고 보낸다.
+    @Override
+    @Transactional(readOnly = true)
+    public LetterDetailResponse findLetter(Long memberId, Long noticeId) {
+        LetterDetailRow row = letterMapper.findLetter(memberId, noticeId);
+        if (row == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "볼 수 없는 가정통신문입니다.");
+        }
+
+        boolean premium = schoolMapper.isPremiumMember(memberId);
+        boolean failed = NoticeProcessingStatus.FAILED.name().equals(row.processingStatus());
+        LetterAnalysis analysis = premium && row.analysisData() != null
+                ? jsonMapper.readValue(row.analysisData(), LetterAnalysis.class)
+                : null;
+
+        return new LetterDetailResponse(
+                row.noticeId(),
+                row.schoolId(),
+                row.schoolName(),
+                row.noticeType(),
+                row.title(),
+                row.category(),
+                row.dueDate(),
+                row.summaryKo(),
+                row.summaryVi(),
+                row.processingStatus(),
+                row.publishedAt(),
+                premium,
+                premium ? row.replyRequired() : null,
+                premium ? row.contentKo() : null,
+                premium ? row.contentVi() : null,
+                analysis == null ? null : analysis.tasks(),
+                analysis == null ? null : analysis.supplies(),
+                analysis == null ? null : analysis.applicationMethod(),
+                failed ? row.originalText() : null);
+    }
+}

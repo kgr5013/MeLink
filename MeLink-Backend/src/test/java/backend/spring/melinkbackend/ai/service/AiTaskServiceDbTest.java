@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -52,6 +53,7 @@ class AiTaskServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-019 팔로우한 유료 회원에게만 할 일을 만든다")
     void 팔로우한_유료_회원에게만_할_일을_만든다() {
         Long noticeId = insertNotice("LETTER", null);
 
@@ -70,6 +72,7 @@ class AiTaskServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-019 두 번 실행해도 할 일이 중복되지 않는다")
     void 두_번_실행해도_중복되지_않는다() {
         Long noticeId = insertNotice("LETTER", null);
         aiTaskService.createTasks(noticeId, analysis(null));
@@ -81,6 +84,7 @@ class AiTaskServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-020 알림장 할 일은 올린 본인에게만 만든다")
     void 알림장은_올린_본인에게만_만든다() {
         Long noticeId = insertNotice("MEMO", paidMember1); // 알림장 유형 값은 정해지면 바꾼다
 
@@ -91,6 +95,7 @@ class AiTaskServiceDbTest {
     }
 
     @Test
+    @DisplayName("TEST-LETTER-037 추출된 할 일이 없으면 아무것도 만들지 않는다")
     void 할_일이_없으면_아무것도_만들지_않는다() {
         Long noticeId = insertNotice("LETTER", null);
 

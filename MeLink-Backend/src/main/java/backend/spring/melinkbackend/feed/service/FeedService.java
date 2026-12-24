@@ -22,7 +22,7 @@ public class FeedService {
     private static final int MAX_PAGE_SIZE = 50;
     private static final int URGENT_TASK_SIZE = 3;
     private static final Set<String> TYPES = Set.of("ALL", "NOTICE", "DIARY", "MEAL", "POST");
-    private static final Set<String> SORTS = Set.of("LATEST", "POPULAR");
+    private static final Set<String> SORTS = Set.of("LATEST", "POPULAR", "DEADLINE");
 
     private final FeedMapper feedMapper;
     private final SchoolFollowService schoolFollowService;

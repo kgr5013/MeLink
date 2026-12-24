@@ -59,11 +59,19 @@
             <!-- 로그인 후 -->
             <th:block sec:authorize="isAuthenticated()">
                 <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users}">회원 관리</a>
-                <a th:href="@{/notifications}" th:text="#{gnb.notifications}">알림</a>
 
+                <!-- 알림: 안 읽은 알림이 있으면 점 표시 (alarm-badge.js) -->
+                <a th:href="@{/notifications}" class="gnb-alarm"
+                   th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/notifications')} ? 'active'">
+                    <span th:text="#{gnb.notifications}">알림</span>
+                    <span class="gnb-alarm-dot" data-role="alarm-badge" hidden></span>
+                </a>
+
+                <!-- 쪽지: 안 읽은 쪽지 개수 (message-badge.js) -->
                 <a th:href="@{/messages}"><th:block th:text="#{gnb.messages}">쪽지</th:block><span id="messageBadge" class="gnb-badge" hidden></span></a>
 
                 <script th:src="@{/js/message/message-badge.js}" defer></script>
+
                 <a th:href="@{/mypage}" th:text="#{gnb.mypage}">마이페이지</a>
                 <form th:action="@{/logout}" method="post">
                     <button type="submit" th:text="#{gnb.logout}">로그아웃</button>

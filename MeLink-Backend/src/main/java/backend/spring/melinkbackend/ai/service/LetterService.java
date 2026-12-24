@@ -11,4 +11,6 @@ public interface LetterService {
     List<LetterListResponse> findLetters(Long memberId, LetterCategory category, LetterSort sort, int page);
 
     LetterDetailResponse findLetter(Long memberId, Long noticeId);
+
+    void retryLetter(Long memberId, Long noticeId);
 }

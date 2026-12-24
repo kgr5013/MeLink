@@ -42,4 +42,11 @@
         WHERE f.school_id = n.school_id AND f.member_id = #{memberId}))
         OR (n.notice_type != 'LETTER' AND n.uploader_id = #{memberId}))
     </select>
+
+    <update id="retryLetter">
+        UPDATE notices
+        SET processing_status = 'TEXT_READY'
+        WHERE notice_id = #{noticeId}
+        AND processing_status = 'FAILED'
+    </update>
 </mapper>

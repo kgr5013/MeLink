@@ -42,7 +42,7 @@ public class AlarmSseService {
     public void send(Long memberId, AlarmResponse alarm) {
         List<SseEmitter> list = emitters.get(memberId);
         if (list == null) {
-            return;   // 지금 접속 안 한 회원 -> 알림함에서 확인
+            return;   // 지금 접속 안 한 회원 → 알림함에서 확인
         }
 
         List<SseEmitter> targets = new ArrayList<>(list);

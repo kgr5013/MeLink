@@ -1,6 +1,8 @@
 package backend.spring.melinkbackend.alarm.controller;
 
 import backend.spring.melinkbackend.alarm.dto.AlarmPageResponse;
+import backend.spring.melinkbackend.alarm.dto.AlarmSettingRequest;
+import backend.spring.melinkbackend.alarm.dto.AlarmSettingResponse;
 import backend.spring.melinkbackend.alarm.service.AlarmService;
 import backend.spring.melinkbackend.alarm.service.AlarmSseService;
 import backend.spring.melinkbackend.member.security.JwtFilter;
@@ -11,6 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,6 +55,18 @@ public class AlarmApiController {
     @PatchMapping("/read-all")
     public int updateAllRead(@AuthenticationPrincipal JwtFilter.Principal principal) {
         return alarmService.updateAllRead(memberId(principal));
+    }
+
+    // 알림 수신 설정
+    @GetMapping("/settings")
+    public AlarmSettingResponse findSetting(@AuthenticationPrincipal JwtFilter.Principal principal) {
+        return alarmService.findSetting(memberId(principal));
+    }
+
+    @PatchMapping("/settings")
+    public AlarmSettingResponse updateSetting(@AuthenticationPrincipal JwtFilter.Principal principal,
+                                              @RequestBody AlarmSettingRequest request) {
+        return alarmService.updateEmailEnabled(memberId(principal), request.emailEnabled());
     }
 
     private Long memberId(JwtFilter.Principal principal) {

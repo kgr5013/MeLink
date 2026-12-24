@@ -12,6 +12,7 @@
     const dateLabel = root.querySelector('[data-role="date-label"]');
     const tabLock = root.querySelector('[data-role="tab-lock"]');
     const menuEl = root.querySelector('[data-role="menu"]');
+    const allergyPrompt = root.querySelector('[data-role="allergy-prompt"]');
     const ingredientEl = root.querySelector('[data-role="ingredient"]');
     const ingredientLock = root.querySelector('[data-role="ingredient-lock"]');
     const tabs = root.querySelectorAll('[data-tab]');
@@ -89,15 +90,27 @@
         return item.menuNameKo;
     }
 
+    // 알레르기 목록: 자녀 알레르기는 따로 표시
     // 난류(1), 대두(5)
-    function allergyText(item) {
-        const parts = [];
+    function allergyNodes(item) {
+        const mine = current.childAllergyNumbers || [];
+        const nodes = [];
+
         for (let i = 0; i < item.allergies.length; i++) {
             const a = item.allergies[i];
             const name = (lang === 'vi' && a.nameVi) ? nfc(a.nameVi) : a.nameKo;
-            parts.push(name + '(' + a.number + ')');
+
+            if (i > 0) {
+                nodes.push(document.createTextNode(', '));
+            }
+
+            const span = el('span', null, name + '(' + a.number + ')');
+            if (mine.indexOf(a.number) !== -1) {
+                span.className = 'meal-allergy-hit';
+            }
+            nodes.push(span);
         }
-        return parts.join(', ');
+        return nodes;
     }
 
     // 자녀 알레르기가 들어간 메뉴인지
@@ -134,7 +147,6 @@
         row.type = 'button';
 
         if (isCaution(item)) {
-            row.classList.add('is-caution');
             row.appendChild(el('span', 'meal-caution', msg.msgCaution));
         }
         if (item.mealItemId === selectedItemId) {
@@ -144,7 +156,9 @@
         const text = el('span');
         text.appendChild(el('span', 'meal-row-name', mainName(item)));
         if (item.allergies.length > 0) {
-            text.appendChild(el('span', 'meal-row-sub', allergyText(item)));
+            const sub = el('span', 'meal-row-sub');
+            sub.append(...allergyNodes(item));
+            text.appendChild(sub);
         }
         row.appendChild(text);
 
@@ -307,6 +321,9 @@
     function render(data) {
         current = data;
         tabLock.hidden = data.premium;
+
+        // 학교는 있는데 자녀 알레르기가 없으면 등록 안내
+        allergyPrompt.hidden = !data.schoolId || data.allergyRegistered;
 
         if (mode === 'week') {
             weekDay = pickWeekDay(data);

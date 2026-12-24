@@ -50,4 +50,12 @@
         )
     </select>
 
+    <select id="findChildAllergyCodes" resultType="string">
+        SELECT allergy_codes_enc
+        FROM children
+        WHERE member_id = #{memberId}
+          AND school_id = #{schoolId}
+          AND allergy_codes_enc IS NOT NULL
+    </select>
+
 </mapper>

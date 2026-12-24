@@ -12,5 +12,6 @@ public record MealPageResponse(
         LocalDate to,
         boolean premium,
         List<Integer> childAllergyNumbers,
+        boolean allergyRegistered,
         List<MealDayResponse> days
 ) {}

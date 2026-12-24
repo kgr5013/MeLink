@@ -19,4 +19,8 @@ public interface MealQueryMapper {
     List<MealSchoolOption> findFollowedSchools(@Param("memberId") Long memberId);
 
     boolean existsActivePremium(@Param("memberId") Long memberId);
+
+    // 이 학교에 다니는 내 자녀들의 알레르기 값 (암호화된 그대로)
+    List<String> findChildAllergyCodes(@Param("memberId") Long memberId,
+                                       @Param("schoolId") Long schoolId);
 }

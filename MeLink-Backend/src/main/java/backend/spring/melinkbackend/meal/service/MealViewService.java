@@ -23,6 +23,7 @@ public class MealViewService {
 
     private final MealQueryMapper mealQueryMapper;
     private final MealQueryService mealQueryService;
+    private final MealAllergyCodeParser mealAllergyCodeParser;
 
     // 하루 급식 (date 없으면 오늘)
     @Transactional(readOnly = true)
@@ -50,17 +51,33 @@ public class MealViewService {
         List<MealSchoolOption> schools = mealQueryMapper.findFollowedSchools(memberId);
         MealSchoolOption school = pickSchool(schools, schoolId);
 
-        // TODO MEAL-006: 자녀 알레르기 번호 채우기
-        List<Integer> childAllergyNumbers = new ArrayList<>();
-
         if (school == null) {
             return new MealPageResponse(null, null, schools, from, to, premium,
-                    childAllergyNumbers, new ArrayList<>());
+                    new ArrayList<>(), false, new ArrayList<>());
         }
+
+        List<Integer> childAllergyNumbers = findChildAllergyNumbers(memberId, school.getSchoolId());
+        boolean allergyRegistered = !childAllergyNumbers.isEmpty();
 
         List<MealDayResponse> days = mealQueryService.getMeals(school.getSchoolId(), from, to, premium);
         return new MealPageResponse(school.getSchoolId(), school.getSchoolName(), schools,
-                from, to, premium, childAllergyNumbers, days);
+                from, to, premium, childAllergyNumbers, allergyRegistered, days);
+    }
+
+    // 이 학교에 다니는 자녀들의 알레르기 번호 (중복 없이)
+    private List<Integer> findChildAllergyNumbers(Long memberId, Long schoolId) {
+        List<Integer> result = new ArrayList<>();
+        List<String> codes = mealQueryMapper.findChildAllergyCodes(memberId, schoolId);
+
+        for (int i = 0; i < codes.size(); i++) {
+            List<Integer> numbers = mealAllergyCodeParser.parse(codes.get(i));
+            for (int k = 0; k < numbers.size(); k++) {
+                if (!result.contains(numbers.get(k))) {
+                    result.add(numbers.get(k));
+                }
+            }
+        }
+        return result;
     }
 
     // 요청한 학교가 팔로우 목록에 있으면 그 학교, 없으면 첫 번째(대표) 학교

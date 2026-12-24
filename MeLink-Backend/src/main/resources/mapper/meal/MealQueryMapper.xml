@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.meal.mapper.MealQueryMapper">
+
+    <!-- 급식 → 메뉴 → 알레르기 연결 → 알레르기 고정 매핑(allergy_items) -->
+    <!-- LEFT JOIN: 메뉴나 알레르기가 없어도 급식 줄은 나오게 -->
+    <select id="findMealsWithAllergies" resultType="backend.spring.melinkbackend.meal.dto.MealMenuAllergyRow">
+        SELECT sm.meal_id,
+               sm.meal_date,
+               sm.meal_type,
+               sm.calories,
+               sm.is_no_meal AS no_meal,
+               mi.meal_item_id,
+               mi.menu_name_ko,
+               mi.menu_name_vi,
+               a.allergy_number,
+               a.allergy_name_ko,
+               a.allergy_name_vi
+        FROM school_meals sm
+                 LEFT JOIN meal_items mi           ON mi.meal_id = sm.meal_id
+                 LEFT JOIN meal_item_allergies mia ON mia.meal_item_id = mi.meal_item_id
+                 LEFT JOIN allergy_items a         ON a.allergy_id = mia.allergy_id
+        WHERE sm.school_id = #{schoolId}
+          AND sm.meal_date BETWEEN #{from} AND #{to}
+        ORDER BY sm.meal_date, sm.meal_type, mi.meal_item_id, a.allergy_number
+    </select>
+
+</mapper>

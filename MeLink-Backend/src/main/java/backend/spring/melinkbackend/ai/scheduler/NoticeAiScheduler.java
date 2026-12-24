@@ -40,7 +40,7 @@ public class NoticeAiScheduler {
 
             LetterAnalysis letterAnalysis = aiLetterService.analyzeAndSave(noticeId, originText, publishedDate);
 
-            aiLetterService.summarizeAndSave(noticeId, originText);
+            aiLetterService.summarizeAndSave(noticeId, notice.title(), originText);
             aiTaskService.createTasks(noticeId, letterAnalysis);
 
             aiMapper.updateNoticeStatus(noticeId, NoticeProcessingStatus.COMPLETED.name());

@@ -64,6 +64,7 @@ public class LetterServiceImpl implements LetterService {
                 row.schoolName(),
                 row.noticeType(),
                 row.title(),
+                row.titleVi(),
                 row.category(),
                 row.dueDate(),
                 row.summaryKo(),
@@ -75,8 +76,11 @@ public class LetterServiceImpl implements LetterService {
                 premium ? row.contentKo() : null,
                 premium ? row.contentVi() : null,
                 analysis == null ? null : analysis.tasks(),
+                analysis == null ? null : analysis.tasksVi(),
                 analysis == null ? null : analysis.supplies(),
+                analysis == null ? null : analysis.suppliesVi(),
                 analysis == null ? null : analysis.applicationMethod(),
+                analysis == null ? null : analysis.applicationMethodVi(),
                 failed ? row.originalText() : null);
     }
 }

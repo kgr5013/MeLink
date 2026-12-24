@@ -65,10 +65,11 @@ class AiTaskServiceDbTest {
         assertThat(countTasks(noticeId, freeMember)).isZero();
 
         Map<String, Object> task = jdbcTemplate.queryForMap(
-                "SELECT category, DATE_FORMAT(due_date, '%Y-%m-%d %H:%i') AS due_date FROM tasks "
+                "SELECT category, task_title_vi, DATE_FORMAT(due_date, '%Y-%m-%d %H:%i') AS due_date FROM tasks "
                         + "WHERE notice_id = ? AND member_id = ? AND task_title = '캠프 신청'", noticeId, paidMember1);
         assertThat(task.get("category")).isEqualTo("APPLICATION");
         assertThat(task.get("due_date")).isEqualTo("2026-10-01 23:59");
+        assertThat(task.get("task_title_vi")).isEqualTo("Đăng ký trại");
     }
 
     @Test
@@ -100,7 +101,7 @@ class AiTaskServiceDbTest {
         Long noticeId = insertNotice("LETTER", null);
 
         int count = aiTaskService.createTasks(noticeId,
-                new LetterAnalysis(LetterCategory.NOTICE, null, false, List.of(), List.of(), null));
+                new LetterAnalysis(LetterCategory.NOTICE, null, false, List.of(), List.of(), List.of(), List.of(), null, null));
 
         assertThat(count).isZero();
         assertThat(countTasks(noticeId, paidMember1)).isZero();
@@ -108,7 +109,8 @@ class AiTaskServiceDbTest {
 
     private LetterAnalysis analysis(LocalDate dueDate) {
         return new LetterAnalysis(LetterCategory.APPLICATION, dueDate, false,
-                List.of("학생 회원가입", "캠프 신청"), List.of(), "홈페이지 신청");
+                List.of("학생 회원가입", "캠프 신청"), List.of("Đăng ký tài khoản", "Đăng ký trại"),
+                List.of(), List.of(), "홈페이지 신청", "Đăng ký trên trang web");
     }
 
     private Long insertMember(String name) {

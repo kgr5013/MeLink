@@ -1,0 +1,33 @@
+/* ===== 가정통신문 상세 (공통 모양은 board.css) ===== */
+.letter-page { max-width: 860px; }
+
+.letter-due { margin-top: 18px; }
+.letter-due strong { margin-left: 6px; }
+.letter-summary { margin-top: 18px; padding: 18px 20px; border-radius: 12px; background: #FDEBE1; line-height: 1.7; font-weight: 600; }
+
+/* 정리문: 항목 이름 + 내용 */
+.letter-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); line-height: 1.7; }
+.letter-row:first-child { padding-top: 0; }
+.letter-row:last-child { padding-bottom: 0; border-bottom: none; }
+.letter-row dt { color: var(--text-sub); font-weight: 700; }
+.letter-row dd { overflow-wrap: anywhere; }
+.letter-row dd:only-child { grid-column: 1 / -1; }
+
+/* 할 일 */
+.letter-list { padding-left: 20px; line-height: 1.9; }
+.letter-sub { margin-top: 14px; line-height: 1.7; }
+.letter-sub strong { margin-right: 8px; }
+
+/* 상태 안내, 잠금 */
+.letter-state { margin-top: 20px; padding: 24px; border: 1px dashed var(--line); border-radius: 16px; color: var(--text-sub); text-align: center; }
+.letter-original { line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.letter-locked { margin-top: 20px; padding: 36px 24px; border: 1px solid var(--line); border-radius: 16px; background: #fff; color: var(--text-sub); text-align: center; }
+.letter-locked-title { margin-bottom: 8px; color: var(--text); font-size: 18px; font-weight: 700; }
+.letter-locked .btn { margin-top: 20px; }
+
+.letter-notice { margin-top: 28px; color: var(--text-sub); font-size: 14px; line-height: 1.6; }
+
+@media (max-width: 600px) {
+    .letter-page .info-box { padding: 22px; }
+    .letter-row { grid-template-columns: 1fr; gap: 4px; }
+}

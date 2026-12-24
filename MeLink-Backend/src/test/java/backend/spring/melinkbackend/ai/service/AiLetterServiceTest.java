@@ -32,8 +32,18 @@ class AiLetterServiceTest {
         assertThat(convert("기타", null).category()).isEqualTo(LetterCategory.NOTICE);
     }
 
+    @Test
+    @DisplayName("TEST-LETTER-044 번역한 할 일의 개수가 다르면 번역을 쓰지 않는다")
+    void differentTaskCount() {
+        LetterAnalysis analysis = service.toAnalysis(new LetterExtraction("신청", null, false,
+                List.of("회원가입", "캠프 신청"), List.of("Đăng ký trại"), List.of(), List.of(), null, null));
+
+        assertThat(analysis.tasks()).hasSize(2);
+        assertThat(analysis.tasksVi()).isEmpty();
+    }
+
     private LetterAnalysis convert(String category, String dueDate) {
         return service.toAnalysis(
-                new LetterExtraction(category, dueDate, false, List.of(), List.of(), null));
+                new LetterExtraction(category, dueDate, false, List.of(), List.of(), List.of(), List.of(), null, null));
     }
 }

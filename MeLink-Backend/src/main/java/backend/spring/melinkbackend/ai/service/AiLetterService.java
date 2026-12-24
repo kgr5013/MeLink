@@ -14,8 +14,8 @@ public interface AiLetterService {
     LetterAnalysis analyzeAndSave(Long noticeId, String maskedText, LocalDate publishedDate);
 
     /** 한국어·베트남어 한 줄 요약과 정리문을 만든다. (FUNC-LETTER-023~025) */
-    LetterSummary summarize(String maskedText);
+    LetterSummary summarize(String title, String maskedText);
 
     /** 요약·정리문을 notice_ai_results에 저장한다. 실패하면 실패 상태와 사유를 남긴다. */
-    LetterSummary summarizeAndSave(Long noticeId, String maskedText);
+    LetterSummary summarizeAndSave(Long noticeId, String title, String maskedText);
 }

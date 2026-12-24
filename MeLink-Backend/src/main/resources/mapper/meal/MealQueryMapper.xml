@@ -26,4 +26,31 @@
         ORDER BY sm.meal_date, sm.meal_type, mi.meal_item_id, a.allergy_number
     </select>
 
+    <!-- 대표 학교 먼저(TRUE가 위로), 없으면 먼저 팔로우한 학교 -->
+    <select id="findMealSchoolId" resultType="java.lang.Long">
+        SELECT school_id
+        FROM school_follows
+        WHERE member_id = #{memberId}
+        ORDER BY is_representative DESC, followed_at ASC
+            LIMIT 1
+    </select>
+
+    <select id="findSchoolName" resultType="java.lang.String">
+        SELECT school_name FROM schools WHERE school_id = #{schoolId}
+    </select>
+
+    <!-- 유료 회원 정의 (스키마 주석 기준): 유료 요금제(price > 0) 구독이 ACTIVE이고 종료일이 안 지남 -->
+    <!-- XML에서는 > 를 &gt; 로 써야 함 -->
+    <select id="existsActivePremium" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM subscriptions s
+                     JOIN subscription_plans p ON p.plan_id = s.plan_id
+            WHERE s.member_id = #{memberId}
+              AND s.status = 'ACTIVE'
+              AND s.end_date &gt; NOW()
+              AND p.price &gt; 0
+        )
+    </select>
+
 </mapper>

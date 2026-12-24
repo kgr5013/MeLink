@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="_csrf" th:content="${_csrf.token}">
@@ -16,5 +17,7 @@
 <footer th:replace="~{fragments/footer :: footer}"></footer>
 
 <script th:src="@{/js/common.js}"></script>
+<!-- 로그인한 회원만 알림 배지 조회 -->
+<script sec:authorize="isAuthenticated()" th:src="@{/js/alarm/alarm-badge.js}"></script>
 </body>
 </html>

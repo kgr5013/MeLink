@@ -3,7 +3,7 @@
 <mapper namespace="backend.spring.melinkbackend.ai.mapper.LetterMapper">
     <select id="findLetters" resultType="backend.spring.melinkbackend.ai.dto.LetterListResponse">
         SELECT n.notice_id, n.school_id, s.school_name, n.notice_type,
-        n.title, n.category, n.due_date,
+        n.title, r.title_vi, n.category, n.due_date,
         CASE WHEN #{premium} THEN n.is_reply_required END AS reply_required,
         r.summary_ko, r.summary_vi, n.processing_status, n.published_at
         FROM notices n
@@ -30,7 +30,7 @@
     <!-- 볼 수 있는 통신문만 나온다: 가정통신문은 팔로우한 학교, 알림장은 본인이 올린 것 -->
     <select id="findLetter" resultType="backend.spring.melinkbackend.ai.dto.LetterDetailRow">
         SELECT n.notice_id, n.school_id, s.school_name, n.notice_type,
-        n.title, n.category, n.due_date, n.is_reply_required AS reply_required,
+        n.title, r.title_vi, n.category, n.due_date, n.is_reply_required AS reply_required,
         r.summary_ko, r.summary_vi, r.content_ko, r.content_vi,
         r.analysis_data, n.original_text, n.processing_status, n.published_at
         FROM notices n

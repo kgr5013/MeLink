@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.ai.mapper;
 
+import backend.spring.melinkbackend.ai.dto.TaskTitle;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -15,5 +16,5 @@ public interface AiTaskMapper {
                     @Param("category") String category,
                     @Param("dueDate") LocalDateTime dueDate,
                     @Param("replyRequired") boolean replyRequired,
-                    @Param("titles") List<String> titles);
+                    @Param("titles") List<TaskTitle> titles);
 }

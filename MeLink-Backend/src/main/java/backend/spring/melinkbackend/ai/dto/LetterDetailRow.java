@@ -9,6 +9,7 @@ public record LetterDetailRow(
         String schoolName,
         String noticeType,
         String title,
+        String titleVi,
         String category,
         LocalDateTime dueDate,
         boolean replyRequired,

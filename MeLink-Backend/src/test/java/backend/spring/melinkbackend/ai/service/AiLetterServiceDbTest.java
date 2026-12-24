@@ -62,13 +62,15 @@ class AiLetterServiceDbTest {
     void 추출_결과를_저장한다() {
         given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
                 .willReturn(new LetterExtraction("신청", "2026-10-01", false,
-                        List.of("홈페이지에서 학생 회원가입", "캠프 신청"), List.of(), "홈페이지 선착순 신청"));
+                        List.of("홈페이지에서 학생 회원가입", "캠프 신청"),
+                        List.of("Đăng ký tài khoản học sinh", "Đăng ký trại"),
+                        List.of(), List.of(), "홈페이지 선착순 신청", "Đăng ký trên trang web"));
 
         aiLetterService.analyzeAndSave(noticeId, "본문", PUBLISHED_DATE);
 
         AiResult result = aiMapper.findAiResultByNoticeId(noticeId);
         assertThat(result.getProcessingStatus()).isEqualTo("ANALYZED");
-        assertThat(result.getAnalysisData()).contains("캠프 신청");
+        assertThat(result.getAnalysisData()).contains("캠프 신청", "Đăng ký trại");
 
         Map<String, Object> notice = jdbcTemplate.queryForMap(
                 "SELECT category, DATE(due_date) AS due_date FROM notices WHERE notice_id = ?", noticeId);
@@ -93,16 +95,17 @@ class AiLetterServiceDbTest {
     @Test
     @DisplayName("TEST-LETTER-022 요약과 정리문을 한국어·베트남어로 저장한다")
     void 요약_결과를_저장한다() {
-        // 순서 주의: summaryVi, contentVi, summaryKo, contentKo
+        // 순서 주의: titleVi, summaryVi, contentVi, summaryKo, contentKo
         given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
                 .willReturn(new LetterSummary(
-                        "Thông báo đăng ký trại AI·SW.", "- Nội dung: Trại AI·SW",
+                        "Đăng ký trại AI·SW", "Thông báo đăng ký trại AI·SW.", "- Nội dung: Trại AI·SW",
                         "AI·SW 캠프 신청 안내입니다.", "- 무엇: AI·SW 캠프"));
 
-        aiLetterService.summarizeAndSave(noticeId, "본문");
+        aiLetterService.summarizeAndSave(noticeId, "제목", "본문");
 
         AiResult result = aiMapper.findAiResultByNoticeId(noticeId);
         assertThat(result.getProcessingStatus()).isEqualTo("COMPLETED");
+        assertThat(result.getTitleVi()).isEqualTo("Đăng ký trại AI·SW");
         assertThat(result.getSummaryKo()).isEqualTo("AI·SW 캠프 신청 안내입니다.");
         assertThat(result.getSummaryVi()).startsWith("Thông báo");
         assertThat(result.getContentKo()).contains("무엇");
@@ -114,12 +117,12 @@ class AiLetterServiceDbTest {
     void 추출_다음_요약하면_두_결과가_모두_남는다() {
         given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
                 .willReturn(new LetterExtraction("신청", "2026-10-01", false,
-                        List.of("캠프 신청"), List.of(), "홈페이지 신청"));
+                        List.of("캠프 신청"), List.of("Đăng ký trại"), List.of(), List.of(), "홈페이지 신청", null));
         given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
-                .willReturn(new LetterSummary("vi", "vi 정리", "ko", "ko 정리"));
+                .willReturn(new LetterSummary("title", "vi", "vi 정리", "ko", "ko 정리"));
 
         aiLetterService.analyzeAndSave(noticeId, "본문", PUBLISHED_DATE);
-        aiLetterService.summarizeAndSave(noticeId, "본문");
+        aiLetterService.summarizeAndSave(noticeId, "제목", "본문");
 
         AiResult result = aiMapper.findAiResultByNoticeId(noticeId);
         assertThat(result.getAnalysisData()).contains("캠프 신청");   // 추출 결과가 안 지워졌는지
@@ -131,9 +134,9 @@ class AiLetterServiceDbTest {
     @DisplayName("TEST-LETTER-035 정리문이 비어 있으면 실패로 저장한다")
     void 요약이_비어_있으면_실패로_저장한다() {
         given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
-                .willReturn(new LetterSummary("vi", "", "ko", "ko 정리"));
+                .willReturn(new LetterSummary("title", "vi", "", "ko", "ko 정리"));
 
-        assertThatThrownBy(() -> aiLetterService.summarizeAndSave(noticeId, "본문"))
+        assertThatThrownBy(() -> aiLetterService.summarizeAndSave(noticeId, "제목", "본문"))
                 .isInstanceOf(RuntimeException.class);
 
         AiResult result = aiMapper.findAiResultByNoticeId(noticeId);

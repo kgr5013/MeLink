@@ -10,6 +10,7 @@ public record LetterDetailResponse(
         String schoolName,
         String noticeType,
         String title,
+        String titleVi,
         String category,
         LocalDateTime dueDate,
         String summaryKo,
@@ -22,8 +23,11 @@ public record LetterDetailResponse(
         String contentKo,
         String contentVi,
         List<String> tasks,
+        List<String> tasksVi,
         List<String> supplies,
+        List<String> suppliesVi,
         String applicationMethod,
+        String applicationMethodVi,
         // AI 처리에 실패했을 때만 요금제와 관계없이 보낸다
         String originalText
 ) {

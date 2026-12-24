@@ -19,10 +19,10 @@
     </select>
 
     <insert id="insertTasks">
-        INSERT INTO tasks (member_id, notice_id, task_title, category, due_date, is_reply_required)
+        INSERT INTO tasks (member_id, notice_id, task_title, task_title_vi, category, due_date, is_reply_required)
         VALUES
         <foreach collection="titles" item="title" separator=",">
-            (#{memberId}, #{noticeId}, #{title}, #{category}, #{dueDate}, #{replyRequired})
+            (#{memberId}, #{noticeId}, #{title.ko}, #{title.vi}, #{category}, #{dueDate}, #{replyRequired})
         </foreach>
     </insert>
 </mapper>

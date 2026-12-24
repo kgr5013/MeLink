@@ -40,9 +40,9 @@ class NoticeAiSchedulerTest {
         // 1. 상황: Gemini가 이렇게 답한다고 정해 둔다
         given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
                 .willReturn(new LetterExtraction("신청", "2026-10-01", false,
-                        List.of("캠프 신청"), List.of(), "홈페이지 신청"));
+                        List.of("캠프 신청"), List.of("Đăng ký trại"), List.of(), List.of(), "홈페이지 신청", null));
         given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
-                .willReturn(new LetterSummary("vi", "vi 정리", "ko", "ko 정리"));
+                .willReturn(new LetterSummary("title", "vi", "vi 정리", "ko", "ko 정리"));
 
         // 2. 실행: 1분 기다리는 대신 직접 부른다
         noticeAiScheduler.processPendingNotices();

@@ -40,6 +40,7 @@ class LetterDetailDbTest extends DbTestSupport {
         assertThat(letter.title()).isEqualTo("캠프 신청 안내");
         assertThat(letter.category()).isEqualTo("APPLICATION");
         assertThat(letter.dueDate()).isNotNull();
+        assertThat(letter.titleVi()).isEqualTo("Đăng ký trại");
         assertThat(letter.summaryVi()).isEqualTo("tóm tắt");
         assertThat(letter.premium()).isFalse();
         assertThat(letter.replyRequired()).isNull();
@@ -59,6 +60,7 @@ class LetterDetailDbTest extends DbTestSupport {
         assertThat(letter.contentKo()).isEqualTo("정리문");
         assertThat(letter.contentVi()).isEqualTo("nội dung");
         assertThat(letter.tasks()).containsExactly("회원가입", "캠프 신청");
+        assertThat(letter.tasksVi()).containsExactly("Đăng ký tài khoản", "Đăng ký trại");
         assertThat(letter.supplies()).containsExactly("필기구");
         assertThat(letter.applicationMethod()).isEqualTo("홈페이지 신청");
     }
@@ -90,11 +92,13 @@ class LetterDetailDbTest extends DbTestSupport {
 
     private Long insertCompletedLetter() {
         Long noticeId = insertNotice("LETTER", null, "COMPLETED");
-        insert("INSERT INTO notice_ai_results (notice_id, summary_ko, summary_vi, content_ko, content_vi, "
-                + "analysis_data, processing_status) VALUES (?, '요약', 'tóm tắt', '정리문', 'nội dung', ?, 'COMPLETED')",
+        insert("INSERT INTO notice_ai_results (notice_id, title_vi, summary_ko, summary_vi, content_ko, content_vi, "
+                + "analysis_data, processing_status) VALUES (?, 'Đăng ký trại', '요약', 'tóm tắt', '정리문', 'nội dung', ?, 'COMPLETED')",
                 noticeId, """
                         {"category":"APPLICATION","dueDate":"2026-10-01","replyRequired":true,
-                         "tasks":["회원가입","캠프 신청"],"supplies":["필기구"],"applicationMethod":"홈페이지 신청"}
+                         "tasks":["회원가입","캠프 신청"],"tasksVi":["Đăng ký tài khoản","Đăng ký trại"],
+                         "supplies":["필기구"],"suppliesVi":["Bút"],
+                         "applicationMethod":"홈페이지 신청","applicationMethodVi":"Đăng ký trên trang web"}
                         """);
         return noticeId;
     }

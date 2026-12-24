@@ -11,6 +11,7 @@ public class AiResult {
 
     private Long aiResultId;
     private Long noticeId;
+    private String titleVi;
     private String summaryKo;
     private String summaryVi;
     private String contentKo;

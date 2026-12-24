@@ -1,4 +1,4 @@
-// 게시글 상세 화면: 글 + 좋아요 + 댓글·대댓글
+// 게시글 상세 화면: 글 + 좋아요 + 댓글·대댓글 + 쪽지 보내기
 document.addEventListener('DOMContentLoaded', () => {
     const postId = document.getElementById('postDetail').dataset.postId;
     const likeButton = document.getElementById('likeButton');
@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const commentInput = document.getElementById('commentInput');
 
     let liked = false;
+    let schoolId = null;   // 쪽지 보낼 때 같은 학교인지 확인용
 
     // ===== 글 =====
     async function loadPost() {
@@ -22,16 +23,26 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('postContent').textContent = post.content;
             document.getElementById('backLink').href = '/posts?schoolId=' + post.schoolId;
 
+            schoolId = post.schoolId;
             liked = post.liked;
             showLike(post.likeCount);
 
             if (post.mine) {
                 document.getElementById('ownerMenu').classList.remove('hidden');
                 document.getElementById('editLink').href = '/posts/' + postId + '/edit';
+            } else {
+                const messageButton = document.getElementById('messageButton');
+                messageButton.classList.remove('hidden');
+                messageButton.addEventListener('click', () => openMessage(post.authorId, post.authorNickname));
             }
         } catch (e) {
             alert(e.status === 401 ? '로그인이 필요해요.' : e.message);
         }
+    }
+
+    // 글·댓글 작성자에게 쪽지 보내기 창 열기 (message-compose.js)
+    function openMessage(receiverId, receiverName) {
+        MessageCompose.open({ receiverId: receiverId, receiverName: receiverName, schoolId: schoolId });
     }
 
     document.getElementById('deleteButton').addEventListener('click', async () => {
@@ -112,6 +123,11 @@ document.addEventListener('DOMContentLoaded', () => {
             deleteButton.type = 'button';
             deleteButton.addEventListener('click', () => deleteComment(comment.commentId, isReply));
             actions.appendChild(deleteButton);
+        } else {
+            const messageButton = MelinkApi.el('button', 'text-button', '쪽지');
+            messageButton.type = 'button';
+            messageButton.addEventListener('click', () => openMessage(comment.authorId, comment.authorNickname));
+            actions.appendChild(messageButton);
         }
         li.appendChild(actions);
 
@@ -236,6 +252,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ok) commentInput.value = '';
     });
 
-    loadPost();
-    loadComments();
+    // 댓글의 쪽지 버튼이 학교 ID를 쓰므로 글을 먼저 불러온다
+    loadPost().then(loadComments);
 });

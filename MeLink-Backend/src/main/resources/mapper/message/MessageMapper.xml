@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.message.mapper.MessageMapper">
+
+    <insert id="saveMessage" useGeneratedKeys="true" keyProperty="messageId">
+        INSERT INTO messages (school_id, sender_id, receiver_id, content)
+        VALUES (#{schoolId}, #{senderId}, #{receiverId}, #{content})
+    </insert>
+
+    <select id="existsActiveMember" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM members WHERE member_id = #{memberId} AND status = 'ACTIVE')
+    </select>
+
+    <!-- 내 쪽지함에 보이는 쪽지: 내가 받았거나 보냈고, 내가 지우지 않은 것 -->
+    <sql id="visibleToMe">
+        ((msg.receiver_id = #{memberId} AND msg.receiver_deleted = FALSE)
+        OR (msg.sender_id = #{memberId} AND msg.sender_deleted = FALSE))
+    </sql>
+
+    <!-- 상대 회원별로 묶은 뒤, 마지막 쪽지 한 개를 붙인다 (N+1 방지) -->
+    <sql id="conversationSelect">
+        SELECT c.partner_id,
+        m.nickname AS partner_nickname,
+        last_msg.school_id,
+        s.school_name,
+        LEFT(last_msg.content, 100) AS last_content,
+        last_msg.created_at AS last_created_at,
+        c.unread_count
+        FROM (
+        SELECT IF(msg.sender_id = #{memberId}, msg.receiver_id, msg.sender_id) AS partner_id,
+        MAX(msg.message_id) AS last_message_id,
+        SUM(msg.receiver_id = #{memberId} AND msg.is_read = FALSE) AS unread_count
+        FROM messages msg
+        WHERE <include refid="visibleToMe"/>
+        GROUP BY partner_id
+        ) c
+        JOIN messages last_msg ON last_msg.message_id = c.last_message_id
+        JOIN members m ON m.member_id = c.partner_id
+        JOIN schools s ON s.school_id = last_msg.school_id
+    </sql>
+
+    <select id="findAllConversations" resultType="backend.spring.melinkbackend.message.dto.MessageConversationResponse">
+        <include refid="conversationSelect"/>
+        ORDER BY c.last_message_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findConversation" resultType="backend.spring.melinkbackend.message.dto.MessageConversationResponse">
+        <include refid="conversationSelect"/>
+        WHERE c.partner_id = #{partnerId}
+    </select>
+
+    <select id="findMessages" resultType="backend.spring.melinkbackend.message.dto.MessageItemResponse">
+        SELECT msg.message_id,
+        msg.content,
+        (msg.sender_id = #{memberId}) AS mine,
+        msg.is_read,
+        msg.created_at
+        FROM messages msg
+        WHERE <include refid="visibleToMe"/>
+        AND (msg.sender_id = #{partnerId} OR msg.receiver_id = #{partnerId})
+        <if test="beforeId != null">
+            AND msg.message_id &lt; #{beforeId}
+        </if>
+        ORDER BY msg.message_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*)
+        FROM messages
+        WHERE receiver_id = #{memberId}
+        AND receiver_deleted = FALSE
+        AND is_read = FALSE
+    </select>
+
+    <update id="updateRead">
+        UPDATE messages
+        SET is_read = TRUE,
+        read_at = NOW()
+        WHERE receiver_id = #{memberId}
+        AND sender_id = #{partnerId}
+        AND message_id &lt;= #{lastMessageId}
+        AND is_read = FALSE
+    </update>
+
+    <!-- 삭제는 숨김 처리: 받은 쪽지는 receiver_deleted, 보낸 쪽지는 sender_deleted만 바꾼다 -->
+    <update id="deleteReceived">
+        UPDATE messages
+        SET receiver_deleted = TRUE
+        WHERE receiver_id = #{memberId}
+        AND sender_id = #{partnerId}
+        AND message_id &lt;= #{lastMessageId}
+        AND receiver_deleted = FALSE
+    </update>
+
+    <update id="deleteSent">
+        UPDATE messages
+        SET sender_deleted = TRUE
+        WHERE sender_id = #{memberId}
+        AND receiver_id = #{partnerId}
+        AND message_id &lt;= #{lastMessageId}
+        AND sender_deleted = FALSE
+    </update>
+</mapper>

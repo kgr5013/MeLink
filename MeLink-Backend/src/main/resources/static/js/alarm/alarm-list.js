@@ -1,4 +1,3 @@
-// 알림함 (SCR-16): 유형 필터, 읽음 처리, 더 보기
 (function () {
     const root = document.getElementById('alarm-page');
     if (!root) {
@@ -53,7 +52,6 @@
     }
 
     // ----- CSRF (PATCH 요청용) -----
-    // 팀 다른 화면(게시글 등)에서 쓰는 방식과 같은지 확인하기
     function csrfHeaders() {
         const headers = { Accept: 'application/json' };
 
@@ -260,12 +258,17 @@
                 headers: csrfHeaders()
             });
             if (!res.ok) {
-                throw new Error('HTTP ' + res.status);
+                throw new Error('HTTP ns' + res.status);
             }
             load(true);
         } catch (e) {
             console.error('[alarm] 모두 읽음 실패', e);
         }
+    });
+
+    // 실시간 알림이 오면 목록 새로고침 (alarm-sse.js가 보냄)
+    window.addEventListener('melink:alarm', function () {
+        load(true);
     });
 
     load(true);

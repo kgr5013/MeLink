@@ -9,8 +9,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,10 +24,12 @@ public class AlarmService {
 
     private static final int PAGE_SIZE = 20;
     private static final int PINNED_SIZE = 3;
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     private final AlarmMapper alarmMapper;
+    private final AlarmSseService alarmSseService;
 
-    // 알림 저장 (다른 기능에서 이 메서드를 호출해 알림을 만듦)
+    // 알림 저장 + 실시간 전송 (다른 기능에서 이 메서드를 호출해 알림을 만듦)
     @Transactional
     public Long createAlarm(Long memberId, String notificationType, String title, String content,
                             String relatedType, Long relatedId) {
@@ -36,8 +42,26 @@ public class AlarmService {
         alarm.setRelatedId(relatedId);
         alarmMapper.insertAlarm(alarm);
 
-        // TODO ALARM-003: 저장 후 SSE로 실시간 전송
+        // 화면에 보낼 값 (DB 기본값과 같게 채움)
+        alarm.setIsRead(false);
+        alarm.setCreatedAt(LocalDateTime.now(SEOUL));
+
+        sendAfterCommit(memberId, AlarmResponse.from(alarm));
         return alarm.getNotificationId();
+    }
+
+    // DB 저장이 확정된 다음에 보냄 (중간에 실패해서 롤백되면 안 보냄)
+    private void sendAfterCommit(Long memberId, AlarmResponse response) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            alarmSseService.send(memberId, response);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                alarmSseService.send(memberId, response);
+            }
+        });
     }
 
     // 알림함 목록 (type이 없거나 잘못되면 전체)

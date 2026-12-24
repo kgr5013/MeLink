@@ -67,7 +67,11 @@
                     <span class="gnb-alarm-dot" data-role="alarm-badge" hidden></span>
                 </a>
 
-                <a th:href="@{/messages}" th:text="#{gnb.messages}">쪽지</a>
+                <!-- 쪽지: 안 읽은 쪽지 개수 (message-badge.js) -->
+                <a th:href="@{/messages}"><th:block th:text="#{gnb.messages}">쪽지</th:block><span id="messageBadge" class="gnb-badge" hidden></span></a>
+
+                <script th:src="@{/js/message/message-badge.js}" defer></script>
+
                 <a th:href="@{/mypage}" th:text="#{gnb.mypage}">마이페이지</a>
                 <form th:action="@{/logout}" method="post">
                     <button type="submit" th:text="#{gnb.logout}">로그아웃</button>

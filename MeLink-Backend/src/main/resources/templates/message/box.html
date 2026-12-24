@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{message.title}">쪽지함</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/message/message-box.js')}"></th:block>
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <p class="feed-eyebrow" th:text="#{message.eyebrow}">쪽지</p>
+    <h2 class="feed-title" th:text="#{message.title}">쪽지함</h2>
+
+    <!-- 쪽지가 하나도 없을 때 -->
+    <div id="emptyGuide" class="info-box hidden">
+        <div class="card-title" th:text="#{message.empty.title}">아직 주고받은 쪽지가 없어요</div>
+        <div class="card-meta" th:text="#{message.empty.sub}">같은 학교 학부모의 글이나 댓글에서 쪽지를 보낼 수 있어요.</div>
+        <div class="info-actions">
+            <a class="btn btn-primary" th:href="@{/posts}" th:text="#{message.empty.button}">학부모 게시판 보기</a>
+        </div>
+    </div>
+
+    <div id="messageLayout" class="message-layout hidden">
+        <!-- 왼쪽: 상대별 쪽지 목록 -->
+        <section class="feed-box message-side">
+            <h3 class="feed-box-title" th:text="#{message.list.title}">쪽지 목록</h3>
+            <ul id="conversationList" class="conversation-list"></ul>
+            <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
+        </section>
+
+        <!-- 오른쪽: 대화 -->
+        <section class="message-main">
+            <p id="selectGuide" class="feed-box empty" th:text="#{message.select}">왼쪽에서 쪽지를 골라 주세요.</p>
+
+            <div id="conversation" class="hidden">
+                <div class="feed-box">
+                    <div class="message-head">
+                        <span id="partnerInitial" class="message-avatar"></span>
+                        <div>
+                            <strong id="partnerName"></strong>
+                            <p id="partnerSchool" class="card-meta"></p>
+                        </div>
+                    </div>
+                    <div id="messageScroll" class="message-scroll">
+                        <button type="button" id="olderButton" class="btn btn-small message-older hidden"
+                                th:text="#{message.older}">이전 쪽지 보기</button>
+                        <ul id="messageList" class="message-list"
+                            th:data-sent-text="#{message.status.sent}" th:data-read-text="#{message.status.read}"></ul>
+                    </div>
+                </div>
+
+                <form id="replyForm" class="comment-form message-reply">
+                    <textarea id="replyInput" rows="2" maxlength="1000" th:placeholder="#{message.reply.placeholder}"
+                              placeholder="답장을 입력하세요 (같은 학교 팔로워에게만 발송)"></textarea>
+                    <button type="submit" id="replyButton" class="btn btn-primary" th:text="#{message.send}">보내기</button>
+                </form>
+                <p id="replyError" class="message-error hidden"></p>
+
+                <button type="button" id="deleteButton" class="btn message-delete" th:text="#{message.delete}">대화 삭제</button>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

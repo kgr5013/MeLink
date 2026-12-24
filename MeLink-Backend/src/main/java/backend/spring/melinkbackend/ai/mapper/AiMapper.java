@@ -36,6 +36,9 @@ public interface AiMapper {
 
     List<PendingNotice> findPendingNotices(@Param("limit") int limit);
 
+    // 실패한 건을 다시 대기 상태로 돌린다. 한 건당 maxRetry번까지만
+    int requeueFailedNotices(@Param("maxRetry") int maxRetry);
+
     int markProcessing(@Param("noticeId") Long noticeId);
 
     void updateNoticeStatus(@Param("noticeId") Long noticeId,

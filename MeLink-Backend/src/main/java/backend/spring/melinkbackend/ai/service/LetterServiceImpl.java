@@ -83,4 +83,16 @@ public class LetterServiceImpl implements LetterService {
                 analysis == null ? null : analysis.applicationMethodVi(),
                 failed ? row.originalText() : null);
     }
+
+    @Override
+    @Transactional
+    public void retryLetter(Long memberId, Long noticeId) {
+        if (letterMapper.findLetter(memberId, noticeId) == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "볼 수 없는 가정통신문입니다.");
+        }
+
+        if (letterMapper.retryLetter(noticeId) == 0) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "다시 시도할 수 없는 상태입니다.");
+        }
+    }
 }

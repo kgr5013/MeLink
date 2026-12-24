@@ -17,4 +17,6 @@ public interface LetterMapper {
                                          @Param("offset") int offset);
 
     LetterDetailRow findLetter(@Param("memberId") Long memberId, @Param("noticeId") Long noticeId);
+
+    int retryLetter(@Param("noticeId") Long noticeId);
 }

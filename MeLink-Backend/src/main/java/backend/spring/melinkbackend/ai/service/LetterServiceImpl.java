@@ -3,6 +3,7 @@ package backend.spring.melinkbackend.ai.service;
 import backend.spring.melinkbackend.ai.domain.NoticeProcessingStatus;
 import backend.spring.melinkbackend.ai.dto.LetterAnalysis;
 import backend.spring.melinkbackend.ai.dto.LetterCategory;
+import backend.spring.melinkbackend.ai.dto.LetterCompareResponse;
 import backend.spring.melinkbackend.ai.dto.LetterDetailResponse;
 import backend.spring.melinkbackend.ai.dto.LetterDetailRow;
 import backend.spring.melinkbackend.ai.dto.LetterListResponse;
@@ -82,6 +83,24 @@ public class LetterServiceImpl implements LetterService {
                 analysis == null ? null : analysis.applicationMethod(),
                 analysis == null ? null : analysis.applicationMethodVi(),
                 failed ? row.originalText() : null);
+    }
+
+    // 원문·정리문 비교 (유료 전용). 정리가 끝난 통신문만 비교할 수 있다.
+    @Override
+    @Transactional(readOnly = true)
+    public LetterCompareResponse compareLetter(Long memberId, Long noticeId) {
+        LetterDetailRow row = letterMapper.findLetter(memberId, noticeId);
+        if (row == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "볼 수 없는 가정통신문입니다.");
+        }
+        if (!schoolMapper.isPremiumMember(memberId)) {
+            throw new BusinessException(ErrorCode.PAID_ONLY, "원문 비교는 유료 회원만 이용할 수 있습니다.");
+        }
+        if (!NoticeProcessingStatus.COMPLETED.name().equals(row.processingStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "아직 정리가 끝나지 않은 가정통신문입니다.");
+        }
+
+        return new LetterCompareResponse(row.noticeId(), row.originalText(), row.contentKo(), row.contentVi());
     }
 
     @Override

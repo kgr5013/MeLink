@@ -1,6 +1,7 @@
 package backend.spring.melinkbackend.ai.controller;
 
 import backend.spring.melinkbackend.ai.dto.LetterCategory;
+import backend.spring.melinkbackend.ai.dto.LetterCompareResponse;
 import backend.spring.melinkbackend.ai.dto.LetterDetailResponse;
 import backend.spring.melinkbackend.ai.dto.LetterListResponse;
 import backend.spring.melinkbackend.ai.dto.LetterSort;
@@ -32,6 +33,13 @@ public class LetterController {
             @PathVariable Long noticeId,
             @AuthenticationPrincipal(expression = "memberId") Long memberId) {
         return ApiResponse.success("가정통신문 조회 성공", letterService.findLetter(memberId, noticeId));
+    }
+
+    @GetMapping("/api/letters/{noticeId}/compare")
+    public ApiResponse<LetterCompareResponse> compareLetter(
+            @PathVariable Long noticeId,
+            @AuthenticationPrincipal(expression = "memberId") Long memberId) {
+        return ApiResponse.success("원문·정리문 조회 성공", letterService.compareLetter(memberId, noticeId));
     }
 
     @PostMapping("/api/letters/{noticeId}/retry")

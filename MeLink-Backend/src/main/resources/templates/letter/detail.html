@@ -62,8 +62,26 @@
 
             <!-- 정리문 (유료) -->
             <section id="contentBox" class="hidden">
-                <h3 class="section-title" th:text="#{letter.content}">정리문</h3>
+                <div class="letter-content-head">
+                    <h3 class="section-title" th:text="#{letter.content}">정리문</h3>
+                    <button type="button" class="btn btn-small" id="compareButton"
+                            aria-expanded="false" aria-controls="compareBox"
+                            th:data-open="#{letter.compare.open}" th:data-close="#{letter.compare.close}"
+                            th:text="#{letter.compare.open}">원문과 비교하기</button>
+                </div>
                 <dl class="info-box letter-content" id="contentRows"></dl>
+
+                <!-- 원문·정리문 비교: 버튼을 누르면 /api/letters/{noticeId}/compare를 불러 채운다. -->
+                <div id="compareBox" class="letter-compare hidden">
+                    <div class="info-box">
+                        <h4 class="letter-compare-title" th:text="#{letter.original}">원문</h4>
+                        <div class="letter-original" id="compareOriginal" lang="ko"></div>
+                    </div>
+                    <div class="info-box">
+                        <h4 class="letter-compare-title" th:text="#{letter.content}">정리문</h4>
+                        <dl id="compareRows"></dl>
+                    </div>
+                </div>
             </section>
 
             <!-- 할 일·준비물·신청 방법 (유료) -->

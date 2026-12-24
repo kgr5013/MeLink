@@ -1,4 +1,3 @@
-// 급식 화면 (SCR-09): 학교·날짜·탭에 따라 급식을 불러와서 그림
 (function () {
     const root = document.getElementById('meal-page');
     if (!root) {

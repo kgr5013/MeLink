@@ -5,6 +5,7 @@
 <head>
     <title th:text="#{post.list.title}">학부모 게시판</title>
     <th:block th:replace="~{fragments/board-head :: assets('/js/post/post-detail.js')}"></th:block>
+    <script th:src="@{/js/message/message-compose.js}" defer></script>
 </head>
 <body>
 <main class="page" layout:fragment="content">
@@ -26,9 +27,13 @@
             <p class="card-meta" id="postMeta"></p>
             <div class="post-content" id="postContent"></div>
 
-            <button type="button" id="likeButton" class="like-button">
-                <span class="like-heart">♥</span> <span id="likeCount">0</span>
-            </button>
+            <div class="post-actions">
+                <button type="button" id="likeButton" class="like-button">
+                    <span class="like-heart">♥</span> <span id="likeCount">0</span>
+                </button>
+                <!-- 남의 글일 때만 보임 -->
+                <button type="button" id="messageButton" class="btn btn-message hidden" th:text="#{message.compose.toAuthor}">작성자에게 쪽지</button>
+            </div>
         </article>
 
         <!-- 댓글 -->
@@ -42,6 +47,8 @@
         <ul id="commentList" class="comment-list"></ul>
         <p id="commentEmpty" class="empty hidden" th:text="#{comment.empty}">첫 댓글을 남겨 보세요.</p>
     </section>
+
+    <dialog th:replace="~{fragments/message-compose :: dialog}"></dialog>
 </main>
 </body>
 </html>

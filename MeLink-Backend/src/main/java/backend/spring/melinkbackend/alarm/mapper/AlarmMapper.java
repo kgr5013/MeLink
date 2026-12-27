@@ -10,7 +10,7 @@ import java.util.List;
 @Mapper
 public interface AlarmMapper {
 
-    void insertAlarm(Alarm alarm);
+    int insertAlarm(Alarm alarm);
 
     List<Alarm> findAlarms(@Param("memberId") Long memberId,
                            @Param("type") String type,
@@ -28,7 +28,9 @@ public interface AlarmMapper {
 
     int updateAllRead(@Param("memberId") Long memberId);
 
-    // 이메일 알림
+    int deleteAlarm(@Param("memberId") Long memberId,
+                    @Param("notificationId") Long notificationId);
+
     AlarmEmailTarget findEmailTarget(@Param("memberId") Long memberId);
 
     Boolean findEmailEnabled(@Param("memberId") Long memberId);

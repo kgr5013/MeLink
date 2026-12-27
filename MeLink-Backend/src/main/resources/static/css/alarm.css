@@ -361,3 +361,48 @@ label.alarm-setting {
         margin-left: auto;
     }
 }
+
+/* ===== 알림 하나씩 삭제 ===== */
+.alarm-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.alarm-item .alarm-row {
+    flex: 1;
+    min-width: 0;
+}
+
+.alarm-delete {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin-right: 8px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #999;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.alarm-delete:hover,
+.alarm-delete:focus-visible {
+    background: #f2f2f2;
+    color: #333;
+}
+
+.alarm-delete:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.alarm-delete-error {
+    margin: 0 0 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #fdecea;
+    color: #c0392b;
+    font-size: 14px;
+}

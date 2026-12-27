@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -55,6 +56,13 @@ public class AlarmApiController {
     @PatchMapping("/read-all")
     public int updateAllRead(@AuthenticationPrincipal JwtFilter.Principal principal) {
         return alarmService.updateAllRead(memberId(principal));
+    }
+
+    // 알림 1개 삭제 (응답: 남은 미읽음 개수)
+    @DeleteMapping("/{notificationId}")
+    public int deleteAlarm(@AuthenticationPrincipal JwtFilter.Principal principal,
+                           @PathVariable Long notificationId) {
+        return alarmService.deleteAlarm(memberId(principal), notificationId);
     }
 
     // 알림 수신 설정

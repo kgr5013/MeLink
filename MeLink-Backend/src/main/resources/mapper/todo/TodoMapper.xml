@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.todo.mapper.TodoMapper">
+
+    <!-- 안 끝낸 할 일은 마감일순(마감 없는 것은 뒤로), 끝낸 할 일은 맨 아래에 최근 완료순 -->
+    <!-- 컬럼 순서는 TodoResponse 순서와 같게 유지 -->
+    <select id="findAllTodos" resultType="backend.spring.melinkbackend.todo.dto.TodoResponse">
+        SELECT t.task_id,
+               t.task_title,
+               t.task_description,
+               DATE(t.due_date) AS due_date,
+               t.is_reply_required AS reply_required,
+               t.is_completed AS completed,
+               n.notice_id,
+               n.title AS notice_title
+        FROM tasks t
+        LEFT JOIN notices n ON n.notice_id = t.notice_id
+        WHERE t.member_id = #{memberId}
+        ORDER BY t.is_completed ASC,
+                 t.completed_at DESC,
+                 t.due_date IS NULL ASC,
+                 t.due_date ASC,
+                 t.task_id ASC
+    </select>
+
+    <!-- 날짜만 바꾸고, 원래 마감 시각이 있으면 그대로 둔다 -->
+    <update id="updateTodo">
+        UPDATE tasks
+        SET task_title = #{taskTitle},
+            due_date = TIMESTAMP(#{dueDate}, COALESCE(TIME(due_date), '00:00:00'))
+        WHERE task_id = #{taskId}
+          AND member_id = #{memberId}
+    </update>
+
+    <update id="updateCompleted">
+        UPDATE tasks
+        SET is_completed = #{completed},
+            completed_at = IF(#{completed}, COALESCE(completed_at, NOW()), NULL)
+        WHERE task_id = #{taskId}
+          AND member_id = #{memberId}
+    </update>
+
+    <delete id="deleteTodo">
+        DELETE FROM tasks
+        WHERE task_id = #{taskId}
+          AND member_id = #{memberId}
+    </delete>
+
+    <!-- 유료 회원: 유료 요금제 구독이 ACTIVE이고 아직 안 끝남 (피드·스키마 트리거와 같은 기준) -->
+    <select id="isPremiumMember" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM subscriptions sub
+            JOIN subscription_plans pl ON pl.plan_id = sub.plan_id
+            WHERE sub.member_id = #{memberId}
+              AND sub.status = 'ACTIVE'
+              AND sub.end_date &gt; NOW()
+              AND pl.price &gt; 0
+        )
+    </select>
+</mapper>

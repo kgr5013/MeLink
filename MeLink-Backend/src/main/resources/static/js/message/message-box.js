@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
         li.appendChild(MelinkApi.el('p', 'message-bubble', message.content));
 
         const info = MelinkApi.el('span', 'message-time', MelinkApi.formatDate(message.createdAt));
-        if (message.mine) info.appendChild(makeCheck(message.isRead));
+        info.appendChild(message.mine ? makeCheck(message.isRead) : makeReportButton(message.messageId));
         li.appendChild(info);
         return li;
     }
@@ -138,6 +138,14 @@ document.addEventListener('DOMContentLoaded', () => {
         check.setAttribute('role', 'img');
         check.setAttribute('aria-label', text);
         return check;
+    }
+
+    // 받은 쪽지 옆의 신고 버튼
+    function makeReportButton(messageId) {
+        const button = MelinkApi.el('button', 'text-button message-report', messageList.dataset.reportText);
+        button.type = 'button';
+        button.addEventListener('click', () => ReportDialog.open('MESSAGE', messageId));
+        return button;
     }
 
     olderButton.addEventListener('click', async () => {

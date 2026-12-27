@@ -3,6 +3,7 @@ package backend.spring.melinkbackend.common.config;
 import backend.spring.melinkbackend.member.security.AuthCookies;
 import backend.spring.melinkbackend.member.security.JwtFilter;
 import backend.spring.melinkbackend.member.service.TokenService;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -40,6 +41,9 @@ public class SecurityConfig {
                 // JWT 복원을 새 세션 로그인으로 처리해 매 요청마다 CSRF 쿠키를 지우지 않도록 한다.
                 .addFilterBefore(new JwtFilter(tokens, cookies), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
+                        // SSE(실시간 알림) 연결이 끝날 때 생기는 내부 재처리 요청과 에러 페이지 요청은 통과
+                        // 처음 요청에서 이미 인증을 거쳤기 때문에 다시 막을 필요 없음
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/logout", "/api/auth/login", "/api/auth/signup",
                                 "/api/auth/code", "/api/auth/nickname", "/api/auth/reset",

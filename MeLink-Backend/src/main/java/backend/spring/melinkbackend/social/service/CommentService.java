@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.social.service;
 
+import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
 import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.post.service.PostService;
@@ -25,6 +26,7 @@ public class CommentService {
 
     private final SocialMapper socialMapper;
     private final PostService postService;
+    private final AlarmNotifyService alarmNotifyService;
 
     @Transactional(readOnly = true)
     public List<CommentResponse> findComments(Long memberId, Long postId) {
@@ -58,9 +60,11 @@ public class CommentService {
     public Long createComment(Long memberId, Long postId, CommentCreateRequest request) {
         postService.findAccessiblePost(memberId, postId);
         Long parentCommentId = resolveParentCommentId(postId, request.parentCommentId());
-        Comment comment = new Comment(postId, memberId, parentCommentId, request.content().trim());
+        String content = request.content().trim();
+        Comment comment = new Comment(postId, memberId, parentCommentId, content);
         socialMapper.saveComment(comment);
-        // TODO(알림 담당 강민하): 대댓글이면 원댓글 작성자에게 활동 알림 (본인 답글은 제외, FUNC-ALARM-018)
+        // 원댓글 작성자·글쓴이에게 활동 알림 (본인 제외, FUNC-ALARM-018, 커밋 후 생성)
+        alarmNotifyService.notifyComment(postId, comment.getCommentId(), parentCommentId, memberId, content);
         return comment.getCommentId();
     }
 

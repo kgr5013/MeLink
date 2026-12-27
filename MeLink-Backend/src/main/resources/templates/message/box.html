@@ -5,6 +5,7 @@
 <head>
     <title th:text="#{message.title}">쪽지함</title>
     <th:block th:replace="~{fragments/board-head :: assets('/js/message/message-box.js')}"></th:block>
+    <script th:src="@{/js/report/report-dialog.js}" defer></script>
 </head>
 <body>
 <main class="page" layout:fragment="content">
@@ -45,7 +46,8 @@
                         <button type="button" id="olderButton" class="btn btn-small message-older hidden"
                                 th:text="#{message.older}">이전 쪽지 보기</button>
                         <ul id="messageList" class="message-list"
-                            th:data-sent-text="#{message.status.sent}" th:data-read-text="#{message.status.read}"></ul>
+                            th:data-sent-text="#{message.status.sent}" th:data-read-text="#{message.status.read}"
+                            th:data-report-text="#{report.button}"></ul>
                     </div>
                 </div>
 
@@ -60,6 +62,8 @@
             </div>
         </section>
     </div>
+
+    <dialog th:replace="~{fragments/report-dialog :: dialog}"></dialog>
 </main>
 </body>
 </html>

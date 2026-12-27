@@ -1,4 +1,4 @@
-// 게시글 상세 화면: 글 + 좋아요 + 댓글·대댓글 + 쪽지 보내기
+// 게시글 상세 화면: 글 + 좋아요 + 댓글·대댓글 + 쪽지 보내기 + 신고
 document.addEventListener('DOMContentLoaded', () => {
     const postId = document.getElementById('postDetail').dataset.postId;
     const likeButton = document.getElementById('likeButton');
@@ -34,6 +34,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const messageButton = document.getElementById('messageButton');
                 messageButton.classList.remove('hidden');
                 messageButton.addEventListener('click', () => openMessage(post.authorId, post.authorNickname));
+
+                const reportButton = document.getElementById('reportButton');
+                reportButton.classList.remove('hidden');
+                reportButton.addEventListener('click', () => ReportDialog.open('POST', post.postId));
             }
         } catch (e) {
             alert(e.status === 401 ? '로그인이 필요해요.' : e.message);
@@ -128,6 +132,11 @@ document.addEventListener('DOMContentLoaded', () => {
             messageButton.type = 'button';
             messageButton.addEventListener('click', () => openMessage(comment.authorId, comment.authorNickname));
             actions.appendChild(messageButton);
+
+            const reportButton = MelinkApi.el('button', 'text-button', '신고');
+            reportButton.type = 'button';
+            reportButton.addEventListener('click', () => ReportDialog.open('COMMENT', comment.commentId));
+            actions.appendChild(reportButton);
         }
         li.appendChild(actions);
 

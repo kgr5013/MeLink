@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.message.service;
 
+import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
 import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.message.domain.Message;
@@ -25,6 +26,7 @@ public class MessageService {
 
     private final MessageMapper messageMapper;
     private final SchoolFollowService schoolFollowService;
+    private final AlarmNotifyService alarmNotifyService;
 
     // 무료·유료 회원 모두 보낼 수 있다. 두 사람이 같은 학교를 팔로우할 때만 저장한다.
     @Transactional
@@ -41,9 +43,11 @@ public class MessageService {
         if (!schoolFollowService.isFollowing(request.receiverId(), request.schoolId())) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "상대가 이 학교를 더 이상 팔로우하지 않아 쪽지를 보낼 수 없습니다.");
         }
-        Message message = new Message(request.schoolId(), memberId, request.receiverId(), request.content().trim());
+        String content = request.content().trim();
+        Message message = new Message(request.schoolId(), memberId, request.receiverId(), content);
         messageMapper.saveMessage(message);
-        // TODO(알림 담당): alarm 패키지에 쪽지 알림 메서드가 생기면 여기서 호출 (FUNC-ALARM-018)
+        // 받는 사람에게 쪽지 알림 (FUNC-ALARM-018, 커밋 후 생성)
+        alarmNotifyService.notifyMessage(message.getMessageId(), memberId, request.receiverId(), content);
         return message.getMessageId();
     }
 

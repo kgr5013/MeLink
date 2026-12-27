@@ -13,8 +13,10 @@ import java.util.List;
 @Mapper
 public interface AlarmScheduleMapper {
 
+    // premiumOnly가 true면 유료 구독 중인 회원의 할 일만 조회
     List<AlarmDeadlineTask> findDeadlineTasks(@Param("from") LocalDateTime from,
-                                              @Param("to") LocalDateTime to);
+                                              @Param("to") LocalDateTime to,
+                                              @Param("premiumOnly") boolean premiumOnly);
 
     List<AlarmChildAllergy> findChildAllergies();
 

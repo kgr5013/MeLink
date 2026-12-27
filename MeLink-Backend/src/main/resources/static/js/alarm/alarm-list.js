@@ -18,6 +18,7 @@
     let type = '';
     let page = 0;
     let items = [];
+    let hasNext = false;
 
     // 유형별 배지 글자
     const TYPE_LABELS = {
@@ -53,7 +54,7 @@
         return box;
     }
 
-    // ----- CSRF (PATCH 요청용) -----
+    // ----- CSRF (PATCH·DELETE 요청용) -----
     function csrfHeaders() {
         const headers = { Accept: 'application/json' };
 
@@ -140,8 +141,68 @@
         renderList();
     }
 
+    // ----- GNB 빨간 점 갱신 -----
+    function updateBadge(unreadCount) {
+        const badges = document.querySelectorAll('[data-role="alarm-badge"]');
+        for (let i = 0; i < badges.length; i++) {
+            badges[i].hidden = unreadCount === 0;
+        }
+    }
+
+    // ----- 삭제 실패 안내 (3초 뒤 사라짐) -----
+    function showDeleteError() {
+        const old = root.querySelector('.alarm-delete-error');
+        if (old) {
+            old.remove();
+        }
+        const notice = el('p', 'alarm-delete-error', msg.msgDeleteError);
+        notice.setAttribute('role', 'alert');
+        listEl.parentNode.insertBefore(notice, listEl);
+        setTimeout(function () {
+            notice.remove();
+        }, 3000);
+    }
+
+    // 알림 1개 삭제
+    async function deleteAlarm(alarm, button) {
+        button.disabled = true;
+        try {
+            const res = await fetch('/api/alarms/' + alarm.notificationId, {
+                method: 'DELETE',
+                headers: csrfHeaders()
+            });
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            const unreadCount = await res.json();
+            updateBadge(unreadCount);
+
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].notificationId === alarm.notificationId) {
+                    items.splice(i, 1);
+                    break;
+                }
+            }
+
+            // 안 읽은 마감 알림이면 상단 고정 카드도 바뀌어야 하고,
+            // 이 페이지를 다 지웠는데 다음 페이지가 있으면 다시 불러옴
+            if ((alarm.notificationType === 'DEADLINE' && !alarm.read) || (items.length === 0 && hasNext)) {
+                load(true);
+                return;
+            }
+            renderList();
+        } catch (e) {
+            console.error('[alarm] 알림 삭제 실패', e);
+            button.disabled = false;
+            showDeleteError();
+        }
+    }
+
     // ----- 그리기 -----
+    // 카드 버튼 안에 삭제 버튼을 넣을 수 없어서 div로 감싸고 나란히 둠
     function alarmRow(alarm) {
+        const item = el('div', 'alarm-item');
+
         const row = el('button', 'alarm-row');
         row.type = 'button';
         if (!alarm.read) {
@@ -163,7 +224,18 @@
         row.addEventListener('click', function () {
             openAlarm(alarm);
         });
-        return row;
+
+        const deleteButton = el('button', 'alarm-delete', '✕');
+        deleteButton.type = 'button';
+        deleteButton.setAttribute('aria-label', msg.msgDelete);
+        deleteButton.title = msg.msgDelete;
+        deleteButton.addEventListener('click', function () {
+            deleteAlarm(alarm, deleteButton);
+        });
+
+        item.appendChild(row);
+        item.appendChild(deleteButton);
+        return item;
     }
 
     function renderList() {
@@ -222,7 +294,9 @@
             for (let i = 0; i < data.items.length; i++) {
                 items.push(data.items[i]);
             }
+            hasNext = data.hasNext;
             moreButton.hidden = !data.hasNext;
+            updateBadge(data.unreadCount);
             renderPinned(data.pinned);
             renderList();
         } catch (e) {

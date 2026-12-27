@@ -35,17 +35,17 @@ public class AlarmScheduleService {
     private final MealAllergyCodeParser mealAllergyCodeParser;
     private final MessageSource messageSource;
 
-    // ===== 마감 알림 =====
+    // ===== 마감 알림 (ALARM-009) =====
 
-    // today 기준 D-1, D-3 할 일 알림. 만든 알림 수를 돌려줌
+    // today 기준 마감 알림. D-1은 모든 회원, D-3은 유료 회원만. 만든 알림 수를 돌려줌
     public int sendDeadlineAlarms(LocalDate today) {
-        return sendDeadlineAlarms(today, 1) + sendDeadlineAlarms(today, 3);
+        return sendDeadlineAlarms(today, 1, false) + sendDeadlineAlarms(today, 3, true);
     }
 
-    private int sendDeadlineAlarms(LocalDate today, int daysLeft) {
+    private int sendDeadlineAlarms(LocalDate today, int daysLeft, boolean premiumOnly) {
         LocalDate dueDay = today.plusDays(daysLeft);
         List<AlarmDeadlineTask> tasks = alarmScheduleMapper.findDeadlineTasks(
-                dueDay.atStartOfDay(), dueDay.plusDays(1).atStartOfDay());
+                dueDay.atStartOfDay(), dueDay.plusDays(1).atStartOfDay(), premiumOnly);
 
         // 같은 회원 + 같은 가정통신문에서 나온 할 일은 알림 1개로 묶음
         Map<String, List<AlarmDeadlineTask>> groups = new LinkedHashMap<>();

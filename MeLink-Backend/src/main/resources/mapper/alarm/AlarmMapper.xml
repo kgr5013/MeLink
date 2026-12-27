@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="backend.spring.melinkbackend.alarm.mapper.AlarmMapper">
 
     <insert id="insertAlarm" useGeneratedKeys="true" keyProperty="notificationId">
@@ -53,6 +54,13 @@
         WHERE member_id = #{memberId}
         AND is_read = FALSE
     </update>
+
+    <!-- 내 알림만 지워지도록 member_id 조건을 같이 검 -->
+    <delete id="deleteAlarm">
+        DELETE FROM notifications
+        WHERE member_id = #{memberId}
+        AND notification_id = #{notificationId}
+    </delete>
 
     <!-- 이메일 알림 -->
     <select id="findEmailTarget" resultType="backend.spring.melinkbackend.alarm.dto.AlarmEmailTarget">

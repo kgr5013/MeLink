@@ -120,6 +120,16 @@ public class AlarmService {
         return alarmMapper.updateAllRead(memberId);
     }
 
+    // 알림 1개 삭제 후 남은 미읽음 개수를 돌려줌 (내 알림이 아니면 없는 알림으로 처리)
+    @Transactional
+    public int deleteAlarm(Long memberId, Long notificationId) {
+        int deleted = alarmMapper.deleteAlarm(memberId, notificationId);
+        if (deleted == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "알림을 찾을 수 없어요.");
+        }
+        return alarmMapper.countUnread(memberId);
+    }
+
     // 알림 수신 설정 조회
     @Transactional(readOnly = true)
     public AlarmSettingResponse findSetting(Long memberId) {

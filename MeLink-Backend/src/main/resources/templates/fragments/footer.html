@@ -9,11 +9,64 @@
     <div class="footer-inner">
         <div class="footer-links">
             <a th:href="@{/}">MẹLink</a>
-            <a th:href="@{/terms}" th:text="#{footer.terms}">이용약관</a>
-            <a th:href="@{/privacy}" th:text="#{footer.privacy}">개인정보처리방침</a>
-            <a th:href="@{/contact}" th:text="#{footer.contact}">문의</a>
+            <button type="button" class="footer-link" data-footer-open="terms" th:text="#{footer.terms}">이용약관</button>
+            <button type="button" class="footer-link" data-footer-open="privacy" th:text="#{footer.privacy}">개인정보처리방침</button>
+            <button type="button" class="footer-link" data-footer-open="contact" th:text="#{footer.contact}">문의</button>
         </div>
+        <p class="footer-copy" th:text="#{footer.copy}">© 2026 MẹLink · 팀 일단머지</p>
     </div>
+
+    <!-- 이용약관 -->
+    <dialog id="footer-dialog-terms" class="footer-dialog" aria-labelledby="footer-terms-title">
+        <div class="footer-dialog-panel">
+            <div class="footer-dialog-head">
+                <h2 id="footer-terms-title" th:text="#{footer.terms}">이용약관</h2>
+                <button type="button" class="footer-dialog-close" data-footer-close th:aria-label="#{footer.close}">✕</button>
+            </div>
+            <ol class="footer-dialog-list">
+                <li th:text="#{footer.terms.1}"></li>
+                <li th:text="#{footer.terms.2}"></li>
+                <li th:text="#{footer.terms.3}"></li>
+                <li th:text="#{footer.terms.4}"></li>
+                <li th:text="#{footer.terms.5}"></li>
+            </ol>
+            <p class="footer-dialog-note" th:text="#{footer.demo}"></p>
+        </div>
+    </dialog>
+
+    <!-- 개인정보처리방침 -->
+    <dialog id="footer-dialog-privacy" class="footer-dialog" aria-labelledby="footer-privacy-title">
+        <div class="footer-dialog-panel">
+            <div class="footer-dialog-head">
+                <h2 id="footer-privacy-title" th:text="#{footer.privacy}">개인정보처리방침</h2>
+                <button type="button" class="footer-dialog-close" data-footer-close th:aria-label="#{footer.close}">✕</button>
+            </div>
+            <ul class="footer-dialog-list">
+                <li th:text="#{footer.privacy.1}"></li>
+                <li th:text="#{footer.privacy.2}"></li>
+                <li th:text="#{footer.privacy.3}"></li>
+                <li th:text="#{footer.privacy.4}"></li>
+                <li th:text="#{footer.privacy.5}"></li>
+            </ul>
+            <p class="footer-dialog-note" th:text="#{footer.demo}"></p>
+        </div>
+    </dialog>
+
+    <!-- 문의 -->
+    <dialog id="footer-dialog-contact" class="footer-dialog" aria-labelledby="footer-contact-title">
+        <div class="footer-dialog-panel">
+            <div class="footer-dialog-head">
+                <h2 id="footer-contact-title" th:text="#{footer.contact}">문의</h2>
+                <button type="button" class="footer-dialog-close" data-footer-close th:aria-label="#{footer.close}">✕</button>
+            </div>
+            <p class="footer-dialog-text" th:text="#{footer.contact.desc}"></p>
+            <a class="footer-dialog-mail"
+               th:href="'mailto:' + #{footer.contact.email}"
+               th:text="#{footer.contact.email}">melink.help@example.com</a>
+        </div>
+    </dialog>
+
+    <script th:src="@{/js/common/footer.js}" defer></script>
 </footer>
 </body>
 </html>

@@ -49,6 +49,9 @@
 #family #child-status { color: #954520; }
 #family .child-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 #family #children li { flex-wrap: wrap; }
+#family .child-follow { width: 100%; }
+#family .follow-child { background: var(--dark); color: white; max-width: 100%; }
+#family .child-follow a { text-decoration: underline; text-underline-offset: 3px; }
 #allergies { margin: auto; border: none; border-radius: 18px; width: min(580px, 94vw); max-height: 90vh; padding: 0; }
 #allergies::backdrop { background: #18151180; }
 #family #allergies label { display: flex; gap: 8px; align-items: center; margin: 0; padding: 7px 0; }

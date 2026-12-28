@@ -2,6 +2,7 @@ package backend.spring.melinkbackend.school.service;
 
 import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
+import backend.spring.melinkbackend.payment.service.PaymentService;
 import backend.spring.melinkbackend.school.dto.SchoolFollowResponse;
 import backend.spring.melinkbackend.school.dto.SchoolFollowerResponse;
 import backend.spring.melinkbackend.school.mapper.SchoolMapper;
@@ -19,6 +20,7 @@ public class SchoolFollowService {
     private static final int DEFAULT_PAGE_SIZE = 20;
 
     private final SchoolMapper schoolMapper;
+    private final PaymentService paymentService;
 
     @Transactional(readOnly = true)
     public List<SchoolFollowResponse> findAllFollows(Long memberId) {
@@ -55,7 +57,7 @@ public class SchoolFollowService {
             throw new BusinessException(ErrorCode.DUPLICATED, "이미 팔로우한 학교입니다.");
         }
         int followCount = schoolMapper.countFollowsByMemberId(memberId);
-        if (followCount >= FREE_MAX_FOLLOW_COUNT && !schoolMapper.isPremiumMember(memberId)) {
+        if (followCount >= FREE_MAX_FOLLOW_COUNT && !paymentService.isPremiumMember(memberId)) {
             // 접근 제한 안내(REQ-PAY-010): 화면에서 이 코드를 보고 구독 안내(SCR-18)를 띄운다.
             throw new BusinessException(ErrorCode.PAID_ONLY, "무료 회원은 학교 1곳만 팔로우할 수 있습니다.");
         }

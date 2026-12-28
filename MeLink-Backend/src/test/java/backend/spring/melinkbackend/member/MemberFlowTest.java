@@ -1,6 +1,15 @@
 package backend.spring.melinkbackend.member;
 
 import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
+import backend.spring.melinkbackend.common.crypto.AllergyCipher;
+import backend.spring.melinkbackend.meal.service.MealAllergyCodeParser;
+import backend.spring.melinkbackend.meal.mapper.MealQueryMapper;
+import backend.spring.melinkbackend.alarm.mapper.AlarmScheduleMapper;
+import backend.spring.melinkbackend.alarm.dto.AlarmMealMenu;
+import backend.spring.melinkbackend.alarm.service.AlarmScheduleService;
+import backend.spring.melinkbackend.alarm.service.AlarmService;
+import java.util.List;
+import java.time.LocalDate;
 import backend.spring.melinkbackend.common.config.GlobalModelAdvice;
 import backend.spring.melinkbackend.common.config.LocaleConfig;
 import backend.spring.melinkbackend.common.config.SecurityConfig;
@@ -59,7 +68,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringJUnitWebConfig(MemberFlowTest.Config.class)
-@TestPropertySource(properties = {"jwt.secret=only-for-local-tests-01234567890123456789",
+@TestPropertySource(properties = {"app.allergy-key=only-for-h2-allergy-tests-1234567890", "jwt.secret=only-for-local-tests-01234567890123456789",
         "jwt.access-expiration=1800000", "jwt.refresh-expiration=1209600000",
         "google.client-id=mock-client", "spring.mail.username=test@example.org"})
 @Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql"})
@@ -72,7 +81,7 @@ class MemberFlowTest {
             SocialMapper.class, backend.spring.melinkbackend.admin.mapper.AdminMemberMapper.class})
     @ComponentScan({"backend.spring.melinkbackend.member.service", "backend.spring.melinkbackend.member.security",
             "backend.spring.melinkbackend.member.controller", "backend.spring.melinkbackend.admin"})
-    @Import({SecurityConfig.class, LocaleConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class,
+    @Import({AllergyCipher.class, MealAllergyCodeParser.class, SecurityConfig.class, LocaleConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class,
             SchoolController.class, SchoolFollowService.class, PostService.class, CommentService.class})
     static class Config {
         @Bean
@@ -109,6 +118,9 @@ class MemberFlowTest {
             factory.setDataSource(db);
             factory.setMapperLocations(new ClassPathResource("mapper/member/MemberMapper.xml"),
                     new ClassPathResource("mapper/member/ChildMapper.xml"),
+                    new ClassPathResource("mapper/member/AllergyMapper.xml"),
+                    new ClassPathResource("mapper/meal/MealQueryMapper.xml"),
+                    new ClassPathResource("mapper/alarm/AlarmScheduleMapper.xml"),
                     new ClassPathResource("mapper/member/ProfileMapper.xml"),
                     new ClassPathResource("mapper/school/SchoolMapper.xml"),
                     new ClassPathResource("mapper/post/PostMapper.xml"),
@@ -563,6 +575,76 @@ class MemberFlowTest {
         } finally {
             db.execute("DROP TABLE billing_keys");
         }
+    }
+
+    private static final String ALLERGIES = CHILDREN + "/1/allergies";
+
+    private ResultActions allergies(Cookie access, boolean agreed, String numbers) throws Exception {
+        return mvc.perform(patch(ALLERGIES).cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                .contentType("application/json").content("{\"agreed\":" + agreed + ",\"numbers\":" + numbers + "}"));
+    }
+
+    @Test
+    @Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql", "/child-fixture.sql", "/allergy-fixture.sql"})
+    void allergyConsentAndOwnership() throws Exception {
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        saveChild(access, null, 1, 1).andExpect(status().isOk());
+        mvc.perform(get(ME + "/allergy-items").cookie(access)).andExpect(jsonPath("$.data.length()").value(19));
+        mvc.perform(get(ALLERGIES).cookie(access)).andExpect(jsonPath("$.data.agreed").value(false));
+        allergies(access, false, "[1]").andExpect(status().isBadRequest());
+        for (String invalid : List.of("[]", "[1,1]", "[0]", "[20]", "[null]")) {
+            allergies(access, true, invalid).andExpect(status().isBadRequest());
+        }
+        assertNull(db.queryForObject("SELECT allergy_codes_enc FROM children", String.class));
+        db.update("UPDATE children SET member_id=999");
+        mvc.perform(get(ALLERGIES).cookie(access)).andExpect(status().isNotFound());
+        allergies(access, true, "[1]").andExpect(status().isNotFound());
+        mvc.perform(delete(ALLERGIES).cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql", "/child-fixture.sql", "/allergy-fixture.sql"})
+    void encryptedAllergiesReachMealsAndAlarms(@Autowired SqlSessionFactory sessions,
+                                               @Autowired MealAllergyCodeParser parser,
+                                               @Autowired WebApplicationContext context) throws Exception {
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        db.update("INSERT INTO subscriptions VALUES (1,1,'ACTIVE',DATEADD('DAY', 1, CURRENT_TIMESTAMP))");
+        saveChild(access, null, 1, 1).andExpect(status().isOk());
+        saveChild(access, null, 1, 3).andExpect(status().isOk());
+        allergies(access, true, "[1,5,19]").andExpect(status().isOk());
+        String encrypted = db.queryForObject("SELECT allergy_codes_enc FROM children WHERE child_id=1", String.class);
+        assertTrue(encrypted.startsWith("v1:"));
+        assertFalse(encrypted.contains("1,5,19"));
+        assertThrows(backend.spring.melinkbackend.common.exception.BusinessException.class, () -> parser.parse(999L, encrypted));
+        mvc.perform(get(CHILDREN + "/2/allergies").cookie(access)).andExpect(jsonPath("$.data.numbers").isEmpty());
+        allergies(access, true, "[5,6]").andExpect(status().isOk());
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM member_consents WHERE consent_type='ALLERGY:1' AND is_agreed AND agreed_at IS NOT NULL", Integer.class));
+        mvc.perform(get(ALLERGIES).cookie(access)).andExpect(jsonPath("$.data.numbers[0]").value(5));
+        try (var session = sessions.openSession()) {
+            var meals = session.getMapper(MealQueryMapper.class);
+            var codes = meals.findChildAllergyCodes(1L, 1L);
+            assertEquals(List.of(5, 6), parser.parse(1L, codes.getFirst()));
+            var children = session.getMapper(AlarmScheduleMapper.class).findChildAllergies();
+            assertEquals(1, children.size());
+            var alarms = mock(AlarmScheduleMapper.class);
+            var sender = mock(AlarmService.class);
+            var menu = new AlarmMealMenu();
+            menu.setAllergyNumber(5);
+            menu.setMealId(77L);
+            var today = LocalDate.now();
+            when(alarms.findChildAllergies()).thenReturn(children);
+            when(alarms.findMealMenus(1L, today.plusDays(1))).thenReturn(List.of(menu));
+            var scheduler = new AlarmScheduleService(sender, alarms, parser, context);
+            assertEquals(1, scheduler.sendAllergyMealAlarms(today));
+            menu.setAllergyNumber(7);
+            assertEquals(0, scheduler.sendAllergyMealAlarms(today));
+        }
+        mvc.perform(delete(ALLERGIES).cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader))
+                .andExpect(status().isOk());
+        assertNull(db.queryForObject("SELECT allergy_codes_enc FROM children WHERE child_id=1", String.class));
+        mvc.perform(get(ALLERGIES).cookie(access)).andExpect(jsonPath("$.data.agreed").value(false));
+        allergies(access, true, "[19]").andExpect(status().isOk());
     }
 
     @Test

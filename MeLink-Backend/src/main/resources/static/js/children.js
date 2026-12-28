@@ -52,7 +52,12 @@
             const edit = MelinkApi.el('button', '', text.edit);
             edit.onclick = () => openForm(child);
             const level = grade.querySelector('[value="' + child.grade + '"]').textContent;
-            row.append(MelinkApi.el('span', '', [child.childName, child.schoolName, level].join(' · ')), edit);
+            const actions = MelinkApi.el('div', 'child-actions');
+            const allergy = MelinkApi.el('button', '', root.querySelector('#allergies').dataset.label);
+            allergy.dataset.child = child.childId;
+            allergy.dataset.name = child.childName;
+            actions.append(edit, allergy);
+            row.append(MelinkApi.el('span', '', [child.childName, child.schoolName, level].join(' · ')), actions);
             list.append(row);
         }
         if (skip) {

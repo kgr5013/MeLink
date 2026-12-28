@@ -93,7 +93,6 @@ public class NoticesServiceImpl implements NoticesService {
         notice.setSchoolId(school.getSchoolId());
         notice.setNoticeType("LETTER");
         notice.setTitle(masker.mask(cleanTitle(item.title())));
-        notice.setSourceType("API");
         notice.setSourceUrl(item.detailUrl());
         notice.setOriginalText(originalText.get());
         notice.setPersonalInfoRemoved(true);

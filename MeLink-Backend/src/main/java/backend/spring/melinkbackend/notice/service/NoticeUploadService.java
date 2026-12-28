@@ -48,7 +48,6 @@ public class NoticeUploadService {
     private static final int MAX_TITLE_LENGTH = 100;
     private static final int MAX_LOG_LENGTH = 300;
     private static final String UNREADABLE_MARK = "[판독불가]";
-    private static final String SOURCE_TYPE = "UPLOAD";
     private static final Duration KEEP_TIME = Duration.ofHours(1);
     private static final DateTimeFormatter TITLE_DATE = DateTimeFormatter.ofPattern("M월 d일");
 
@@ -216,7 +215,6 @@ public class NoticeUploadService {
         notice.setNoticeType(job.noticeType.name());
         notice.setTitle(title != null ? title
                 : now.format(TITLE_DATE) + " " + job.noticeType.getLabel());
-        notice.setSourceType(SOURCE_TYPE);
         notice.setOriginalText(text);
         notice.setPersonalInfoRemoved(true);
         notice.setVisibility(job.noticeType.getVisibility());
@@ -248,13 +246,13 @@ public class NoticeUploadService {
     // 구독이 끝난 뒤에도 내가 올린 것은 지울 수 있게 유료 확인은 하지 않는다.
 
     public boolean isMyUpload(Long memberId, Long noticeId) {
-        return noticeUploadMapper.existsMyUpload(memberId, noticeId, SOURCE_TYPE);
+        return noticeUploadMapper.existsMyUpload(memberId, noticeId);
     }
 
     // 통신문에서 만든 할 일과 정리 결과도 함께 지운다. 캘린더에 등록된 일정은 다음 동기화 때 지워진다.
     @Transactional
     public void deleteUpload(Long memberId, Long noticeId) {
-        String status = noticeUploadMapper.findMyUploadStatusForUpdate(memberId, noticeId, SOURCE_TYPE);
+        String status = noticeUploadMapper.findMyUploadStatusForUpdate(memberId, noticeId);
         if (status == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "삭제할 통신문을 찾을 수 없습니다.");
         }

@@ -20,7 +20,6 @@ public class Notices {
     private String category;
     private LocalDateTime dueDate;
     private boolean isReplyRequired;
-    private String sourceType;
     private String sourceUrl;
     private String originalText;
     private String ocrText;

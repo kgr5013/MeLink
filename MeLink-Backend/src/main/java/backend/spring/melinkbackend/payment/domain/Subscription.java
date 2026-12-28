@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// subscriptions 테이블과 1:1
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -20,17 +19,17 @@ public class Subscription {
     private Long subscriptionId;
     private Long memberId;
     private Long billingKeyId;
-    private String planType;      // FREE, PAID
-    private String status;        // ACTIVE, CANCELLED, EXPIRED
+    private String planType;
+    private String status;
     private LocalDateTime startedAt;
     private LocalDateTime nextBillingAt;
+    private int failedPaymentCount;
     private LocalDateTime cancelledAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    // 유료 구독 시작 (ID·일시는 DB가 채움)
     public static Subscription startPaid(Long memberId, Long billingKeyId, LocalDateTime startedAt, LocalDateTime nextBillingAt) {
-        return new Subscription(null, memberId, billingKeyId, PLAN_PAID, STATUS_ACTIVE, startedAt, nextBillingAt, null, null, null);
+        return new Subscription(null, memberId, billingKeyId, PLAN_PAID, STATUS_ACTIVE, startedAt, nextBillingAt, 0, null, null, null);
     }
 
     public boolean isPaidActive() {

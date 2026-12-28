@@ -22,16 +22,14 @@
 
     <select id="findActiveSubscriptionByMemberId" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
         SELECT subscription_id, member_id, billing_key_id, plan_type, status,
-               started_at, next_billing_at, cancelled_at, created_at, updated_at
+               started_at, next_billing_at, failed_payment_count, cancelled_at, created_at, updated_at
         FROM subscriptions
         WHERE member_id = #{memberId} AND status = 'ACTIVE'
         LIMIT 1
     </select>
-
-    <!-- 상태 상관없이 가장 최근 구독 1건 (구독 관리 화면용) -->
     <select id="findLatestSubscriptionByMemberId" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
         SELECT subscription_id, member_id, billing_key_id, plan_type, status,
-               started_at, next_billing_at, cancelled_at, created_at, updated_at
+               started_at, next_billing_at, failed_payment_count, cancelled_at, created_at, updated_at
         FROM subscriptions
         WHERE member_id = #{memberId}
         ORDER BY created_at DESC
@@ -40,7 +38,7 @@
 
     <select id="findDueSubscriptions" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
         SELECT subscription_id, member_id, billing_key_id, plan_type, status,
-               started_at, next_billing_at, cancelled_at, created_at, updated_at
+               started_at, next_billing_at, failed_payment_count, cancelled_at, created_at, updated_at
         FROM subscriptions
         WHERE status = 'ACTIVE' AND next_billing_at &lt;= #{now}
     </select>
@@ -56,10 +54,11 @@
         SET status = #{status}
         WHERE subscription_id = #{subscriptionId}
     </update>
-
-    <!-- 회원이 직접 해지: 상태는 ACTIVE로 그대로 두고 해지 시각만 기록.
-         다음 결제일(next_billing_at)까지는 계속 유료 혜택 유지하고(알림 문구와 일치),
-         실제로 유료 권한을 끊는 건 만료 스케줄러(WBS-PAYMENT-010)의 몫이다. -->
+    <update id="updateFailedPaymentCount">
+        UPDATE subscriptions
+        SET failed_payment_count = #{failedPaymentCount}
+        WHERE subscription_id = #{subscriptionId}
+    </update>
     <update id="cancelSubscription">
         UPDATE subscriptions
         SET cancelled_at = #{cancelledAt}
@@ -76,8 +75,6 @@
         SET payment_key = #{paymentKey}, status = #{status}, approved_at = #{approvedAt}, fail_reason = #{failReason}
         WHERE payment_id = #{paymentId}
     </update>
-
-    <!-- 결제 이력 조회: 이 회원의 구독에 딸린 결제 내역을 최신순으로 -->
     <select id="findPaymentsByMemberId" resultType="backend.spring.melinkbackend.payment.domain.Payment">
         SELECT p.payment_id, p.subscription_id, p.payment_key, p.order_id, p.amount, p.status,
                p.approved_at, p.fail_reason, p.created_at, p.updated_at
@@ -86,8 +83,6 @@
         WHERE s.member_id = #{memberId}
         ORDER BY p.created_at DESC
     </select>
-
-    <!-- 무료는 학교 1곳, 유료는 여러 곳 팔로우 가능 (기획서 요금제 기준) -->
     <select id="isPremiumMember" resultType="boolean">
         SELECT EXISTS (
             SELECT 1 FROM subscriptions

@@ -35,21 +35,18 @@ public class PaymentController {
         return ApiResponse.success("빌링 처리 완료", paymentService.confirmBillingAndSubscribe(memberId, request));
     }
 
-    // WBS-PAYMENT-012: 구독 관리 화면 - 현재 상태 조회
     @GetMapping("/subscription")
     public ApiResponse<SubscriptionStatusResponse> getSubscriptionStatus(
             @AuthenticationPrincipal(expression = "memberId") Long memberId) {
         return ApiResponse.success("구독 상태 조회 성공", paymentService.getStatus(memberId));
     }
 
-    // WBS-PAYMENT-012: 구독 해지
     @PostMapping("/subscription/cancel")
     public ApiResponse<Void> cancelSubscription(@AuthenticationPrincipal(expression = "memberId") Long memberId) {
         paymentService.cancelSubscription(memberId);
         return ApiResponse.success("구독이 해지되었습니다.", null);
     }
 
-    // WBS-PAYMENT-012: 결제 이력 조회
     @GetMapping("/history")
     public ApiResponse<List<PaymentHistoryResponse>> getPaymentHistory(
             @AuthenticationPrincipal(expression = "memberId") Long memberId) {

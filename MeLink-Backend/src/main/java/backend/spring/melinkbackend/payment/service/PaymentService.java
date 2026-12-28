@@ -31,9 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PaymentService {
 
-    // TODO: WBS-PAYMENT-015 (요금제 공식 정의) 끝나면 이 값 실제 가격으로 교체
-    private static final int PAID_PLAN_MONTHLY_PRICE = 9900;
+    private static final int PAID_PLAN_MONTHLY_PRICE = 4500;
     private static final String ORDER_NAME = "MeLink 유료 구독";
+    private static final int MAX_PAYMENT_RETRY = 3;
 
     private final PaymentMapper paymentMapper;
     private final TossPaymentClient tossPaymentClient;
@@ -44,7 +44,6 @@ public class PaymentService {
         return paymentMapper.isPremiumMember(memberId);
     }
 
-    // WBS-PAYMENT-002
     @Transactional(readOnly = true)
     public OrderResponse createOrder(Long memberId) {
         Subscription existing = paymentMapper.findActiveSubscriptionByMemberId(memberId);
@@ -57,7 +56,6 @@ public class PaymentService {
         return new OrderResponse(customerKey, orderId, PAID_PLAN_MONTHLY_PRICE, ORDER_NAME);
     }
 
-    // WBS-PAYMENT-004·005·007·008
     @Transactional
     public SubscribeResult confirmBillingAndSubscribe(Long memberId, BillingConfirmRequest request) {
         String expectedCustomerKey = buildCustomerKey(memberId);
@@ -70,8 +68,6 @@ public class PaymentService {
             throw new BusinessException(ErrorCode.ALREADY_SUBSCRIBED);
         }
 
-        // 빌링키 발급 단계에서 실패하는 경우: 아직 아무것도 DB에 안 쓴 상태라
-        // 그냥 실패 결과를 돌려주면 된다 (롤백할 것도 없음, 카드 등록 자체가 안 된 것)
         TossBillingKeyResponse billing;
         try {
             billing = tossPaymentClient.issueBillingKey(request.authKey(), request.customerKey());
@@ -107,13 +103,10 @@ public class PaymentService {
             paymentMapper.updatePaymentResult(payment.getPaymentId(), null, Payment.STATUS_FAILED, null, e.getMessage());
             paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_CANCELLED);
 
-            // 여기서 예외를 다시 던지지 않는 이유는 위 두 업데이트(실패 기록)가 롤백되면 안 되기 때문.
-            // billing_keys row는 그대로 둬서, 재시도할 때 카드를 다시 등록 안 해도 되게 한다.
             return new SubscribeResult(false, null, "결제 실패: " + e.getMessage());
         }
     }
 
-    // WBS-PAYMENT-012: 구독 관리 화면에 보여줄 현재 상태
     @Transactional(readOnly = true)
     public SubscriptionStatusResponse getStatus(Long memberId) {
         Subscription subscription = paymentMapper.findLatestSubscriptionByMemberId(memberId);
@@ -126,10 +119,6 @@ public class PaymentService {
         return SubscriptionStatusResponse.from(subscription, billingKey);
     }
 
-    // WBS-PAYMENT-012: 구독 해지. 해지해도 바로 유료 혜택이 끊기는 게 아니라
-    // 이미 낸 돈만큼(다음 결제일까지)은 계속 이용 가능하고, 그 이후부터 끊긴다
-    // (알림 문구 "{0}까지 프리미엄 기능을 이용할 수 있어요"와 동일한 정책).
-    // 실제로 유료 권한을 회수하는 건 만료 스케줄러(WBS-PAYMENT-010, 아직 미구현)의 몫.
     @Transactional
     public void cancelSubscription(Long memberId) {
         Subscription subscription = paymentMapper.findActiveSubscriptionByMemberId(memberId);
@@ -142,12 +131,58 @@ public class PaymentService {
         paymentMapper.cancelSubscription(subscription.getSubscriptionId(), LocalDateTime.now());
     }
 
-    // WBS-PAYMENT-012: 결제 이력 조회
     @Transactional(readOnly = true)
     public List<PaymentHistoryResponse> getPaymentHistory(Long memberId) {
         return paymentMapper.findPaymentsByMemberId(memberId).stream()
                 .map(PaymentHistoryResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Subscription> findDueSubscriptions() {
+        return paymentMapper.findDueSubscriptions(LocalDateTime.now());
+    }
+
+    @Transactional
+    public void chargeSubscription(Subscription subscription) {
+        BillingKey billingKey = paymentMapper.findActiveBillingKeyByMemberId(subscription.getMemberId());
+        if (billingKey == null) {
+            log.warn("정기결제 대상인데 활성 빌링키가 없음. subscriptionId={}", subscription.getSubscriptionId());
+            paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+            return;
+        }
+
+        String orderId = "ORDER-" + UUID.randomUUID();
+        Payment payment = Payment.ready(subscription.getSubscriptionId(), orderId, PAID_PLAN_MONTHLY_PRICE);
+        paymentMapper.insertPayment(payment);
+
+        String customerKey = buildCustomerKey(subscription.getMemberId());
+        String decryptedBillingKey = aesEncryptor.decrypt(billingKey.getBillingKey());
+
+        try {
+            TossPaymentResponse result = tossPaymentClient.approveBillingPayment(
+                    decryptedBillingKey, customerKey, PAID_PLAN_MONTHLY_PRICE, orderId, ORDER_NAME);
+
+            LocalDateTime approvedAt = LocalDateTime.parse(result.approvedAt(), DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+            paymentMapper.updatePaymentResult(payment.getPaymentId(), result.paymentKey(), Payment.STATUS_SUCCESS, approvedAt, null);
+            paymentMapper.updateFailedPaymentCount(subscription.getSubscriptionId(), 0);
+            paymentMapper.updateNextBillingAt(subscription.getSubscriptionId(), subscription.getNextBillingAt().plusMonths(1));
+        } catch (TossApiException e) {
+            int failedCount = subscription.getFailedPaymentCount() + 1;
+            log.warn("정기결제 실패({}/{}번째). subscriptionId={}, tossCode={}, message={}",
+                    failedCount, MAX_PAYMENT_RETRY, subscription.getSubscriptionId(), e.getTossCode(), e.getMessage());
+            paymentMapper.updatePaymentResult(payment.getPaymentId(), null, Payment.STATUS_FAILED, null, e.getMessage());
+            paymentMapper.updateFailedPaymentCount(subscription.getSubscriptionId(), failedCount);
+
+            if (failedCount >= MAX_PAYMENT_RETRY) {
+                paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+            }
+        }
+    }
+
+    @Transactional
+    public void expireCancelledSubscription(Subscription subscription) {
+        paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
     }
 
     private String buildCustomerKey(Long memberId) {

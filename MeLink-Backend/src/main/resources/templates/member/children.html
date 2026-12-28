@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}" th:lang="${#locale.language}">
+<head>
+    <title th:text="#{child.title}"></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/children.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/children.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" id="family" th:data-edit="#{child.edit}" th:data-add="#{child.add}"
+      th:data-save="#{child.save}" th:data-saved="#{child.saved}" th:data-fail="#{child.fail}"
+      th:data-invalid="#{child.invalid}" th:data-empty="#{child.empty}" th:data-none="#{child.none}"
+      th:data-free="#{child.free}" th:data-paid="#{child.paid}" th:data-select="#{child.select}">
+    <strong th:text="${onboarding} ? #{child.setup} : #{child.page}"></strong>
+    <h1 th:text="#{child.title}"></h1>
+    <p th:if="${onboarding}" th:text="#{child.intro}"></p>
+    <p id="plan"></p>
+    <ul id="children"></ul>
+    <form id="child-form" hidden>
+        <label for="child-name" th:text="#{child.name}"></label>
+        <input id="child-name" name="childName" maxlength="50" required autocomplete="off">
+        <label for="keyword" th:text="#{child.search}"></label>
+        <input id="keyword" type="search" autocomplete="off" maxlength="80" th:placeholder="#{child.search}">
+        <label for="school" th:text="#{child.school}"></label>
+        <select id="school" name="schoolId" required></select>
+        <label for="grade" th:text="#{child.grade}"></label>
+        <select id="grade" name="grade" required>
+            <option value="" th:text="#{child.select}"></option>
+            <option th:each="n : ${#numbers.sequence(1,6)}" th:value="${n}" th:text="#{child.level(${n})}"></option>
+        </select>
+        <div>
+            <button type="submit" th:text="#{child.add}"></button>
+            <button type="button" id="cancel" hidden th:text="#{child.cancel}"></button>
+        </div>
+    </form>
+    <p role="status" id="child-status"></p>
+    <button id="retry" type="button" hidden th:text="#{child.retry}"></button>
+    <a th:href="@{/schools}" id="child-next" th:text="#{child.next}"></a>
+    <a th:if="${onboarding}" th:href="@{/schools}" id="skip" th:text="#{child.skip}"></a>
+</main>
+</body>
+</html>

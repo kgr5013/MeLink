@@ -19,6 +19,12 @@ public class MemberViewController {
     private final AuthCookies cookies;
     private final GoogleIdentity google;
 
+    @GetMapping({"/onboarding", "/mypage"})
+    public String children(HttpServletRequest request, Model model) {
+        model.addAttribute("onboarding", request.getRequestURI().endsWith("/onboarding"));
+        return "member/children";
+    }
+
     @GetMapping("/find-id")
     public String findId() {
         return "member/find-id";

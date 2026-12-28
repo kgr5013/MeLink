@@ -1,0 +1,101 @@
+package backend.spring.melinkbackend.admin.service;
+
+import backend.spring.melinkbackend.admin.dto.ModerationDto.*;
+import backend.spring.melinkbackend.admin.mapper.ModerationMapper;
+import backend.spring.melinkbackend.common.exception.BusinessException;
+import backend.spring.melinkbackend.post.service.PostService;
+import backend.spring.melinkbackend.social.service.CommentService;
+import java.util.List;
+import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class ModerationService {
+    private static final Set<String> PUBLIC_TYPES = Set.of("POST", "COMMENT");
+    private static final Set<String> REVIEW_TYPES = Set.of("NOTICE", "MEAL_ITEM");
+    private static final int SIZE = 20;
+    private final ModerationMapper mapper;
+    private final PostService posts;
+    private final CommentService comments;
+
+    public List<School> schools() {
+        return mapper.schools();
+    }
+
+    private int offset(int page) {
+        if (page < 0 || page > Integer.MAX_VALUE / SIZE) throw new BusinessException(INVALID_REQUEST);
+        return page * SIZE;
+    }
+
+    private <T> Page<T> page(List<T> rows) {
+        return new Page<>(rows.stream().limit(SIZE).toList(), rows.size() > SIZE);
+    }
+
+    public Page<Content> search(String type, String keyword, Long schoolId, int page) {
+        if (!PUBLIC_TYPES.contains(type) || keyword.length() > 100 || schoolId != null && schoolId < 1) {
+            throw new BusinessException(INVALID_REQUEST);
+        }
+        return page(mapper.search(type, keyword.strip(), schoolId, offset(page)));
+    }
+
+    public Page<Report> reports(String type, String status, int page) {
+        if (type.length() > 30 || status.length() > 30) throw new BusinessException(INVALID_REQUEST);
+        return page(mapper.reports(type, status, offset(page)));
+    }
+
+    private Report requireReport(long id, boolean lock) {
+        Report report = mapper.report(id, lock);
+        if (report == null) throw new BusinessException(NOT_FOUND);
+        return report;
+    }
+
+    public Detail detail(long id) {
+        Report report = requireReport(id, false);
+        String type = report.targetType();
+        boolean review = REVIEW_TYPES.contains(type);
+        Content original = mapper.original(type, report.targetId(), false);
+        boolean canHide = !review && original != null && !original.hidden() && report.processedAt() == null;
+        return new Detail(report, original, canHide, review);
+    }
+
+    @Transactional
+    public void remove(long adminId, String type, long id) {
+        if (!PUBLIC_TYPES.contains(type)) throw new BusinessException(INVALID_REQUEST);
+        hide(type, id);
+        mapper.log(adminId, type, id, null, "HIDE");
+    }
+
+    @Transactional
+    public void resolve(long adminId, long reportId, boolean hide) {
+        // 요청 본문으로 대상 ID를 받지 않는다. 신고에 연결된 원본만 처리한다.
+        Report report = requireReport(reportId, true);
+        if (report.processedAt() != null || "RESOLVED".equals(report.status())) {
+            throw new BusinessException(DUPLICATED, "이미 처리된 신고입니다.");
+        }
+        if (hide) hide(report.targetType(), report.targetId());
+        if (mapper.resolve(reportId, adminId) != 1) throw new BusinessException(DUPLICATED);
+        mapper.log(adminId, report.targetType(), report.targetId(), reportId, hide ? "HIDE" : "RESOLVE");
+    }
+
+    private void hide(String type, long id) {
+        if (!PUBLIC_TYPES.contains(type) && !"MESSAGE".equals(type)) throw new BusinessException(INVALID_REQUEST);
+        Content target = mapper.original(type, id, true);
+        if (target == null || target.hidden()) {
+            throw new BusinessException(NOT_FOUND, "이미 삭제되었거나 없는 대상입니다.");
+        }
+        switch (type) {
+            case "POST" -> posts.deletePostByAdmin(id);
+            case "COMMENT" -> comments.deleteCommentByAdmin(id);
+            case "MESSAGE" -> {
+                if (mapper.hideMessage(id) != 1) throw new BusinessException(NOT_FOUND);
+            }
+            default -> throw new BusinessException(INVALID_REQUEST);
+        }
+    }
+}

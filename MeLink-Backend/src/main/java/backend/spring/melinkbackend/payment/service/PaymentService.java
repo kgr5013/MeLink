@@ -144,12 +144,12 @@ public class PaymentService {
     }
 
     @Transactional
-    public void chargeSubscription(Subscription subscription) {
+    public boolean chargeSubscription(Subscription subscription) {
         BillingKey billingKey = paymentMapper.findActiveBillingKeyByMemberId(subscription.getMemberId());
         if (billingKey == null) {
             log.warn("정기결제 대상인데 활성 빌링키가 없음. subscriptionId={}", subscription.getSubscriptionId());
             paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
-            return;
+            return true;
         }
 
         String orderId = "ORDER-" + UUID.randomUUID();
@@ -167,6 +167,7 @@ public class PaymentService {
             paymentMapper.updatePaymentResult(payment.getPaymentId(), result.paymentKey(), Payment.STATUS_SUCCESS, approvedAt, null);
             paymentMapper.updateFailedPaymentCount(subscription.getSubscriptionId(), 0);
             paymentMapper.updateNextBillingAt(subscription.getSubscriptionId(), subscription.getNextBillingAt().plusMonths(1));
+            return false;
         } catch (TossApiException e) {
             int failedCount = subscription.getFailedPaymentCount() + 1;
             log.warn("정기결제 실패({}/{}번째). subscriptionId={}, tossCode={}, message={}",
@@ -176,7 +177,9 @@ public class PaymentService {
 
             if (failedCount >= MAX_PAYMENT_RETRY) {
                 paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+                return true;
             }
+            return false;
         }
     }
 

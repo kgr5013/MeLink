@@ -3,9 +3,9 @@
 <mapper namespace="backend.spring.melinkbackend.notice.mapper.NoticeUploadMapper">
 
     <insert id="saveUploadedNotice" useGeneratedKeys="true" keyProperty="noticeId">
-        INSERT INTO notices (school_id, uploader_id, notice_type, title, source_type, original_text,
+        INSERT INTO notices (school_id, uploader_id, notice_type, title, original_text,
         is_personal_info_removed, visibility, processing_status, published_at)
-        VALUES (#{schoolId}, #{uploaderId}, #{noticeType}, #{title}, #{sourceType}, #{originalText},
+        VALUES (#{schoolId}, #{uploaderId}, #{noticeType}, #{title}, #{originalText},
         #{personalInfoRemoved}, #{visibility}, #{processingStatus}, #{publishedAt})
     </insert>
 
@@ -21,7 +21,6 @@
             FROM notices
             WHERE notice_id = #{noticeId}
               AND uploader_id = #{memberId}
-              AND source_type = #{sourceType}
         )
     </select>
 
@@ -31,7 +30,6 @@
         FROM notices
         WHERE notice_id = #{noticeId}
           AND uploader_id = #{memberId}
-          AND source_type = #{sourceType}
         FOR UPDATE
     </select>
 

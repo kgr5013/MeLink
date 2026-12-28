@@ -11,11 +11,9 @@ public interface NoticeUploadMapper {
 
     String findProcessingStatus(@Param("noticeId") Long noticeId);
 
-    boolean existsMyUpload(@Param("memberId") Long memberId, @Param("noticeId") Long noticeId,
-                           @Param("sourceType") String sourceType);
+    boolean existsMyUpload(@Param("memberId") Long memberId, @Param("noticeId") Long noticeId);
 
-    String findMyUploadStatusForUpdate(@Param("memberId") Long memberId, @Param("noticeId") Long noticeId,
-                                       @Param("sourceType") String sourceType);
+    String findMyUploadStatusForUpdate(@Param("memberId") Long memberId, @Param("noticeId") Long noticeId);
 
     void detachCalendarEvents(@Param("noticeId") Long noticeId);
 

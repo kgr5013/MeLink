@@ -28,9 +28,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.content.Media;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.core.JacksonException;
 
 // 가정통신문·알림장 사진 업로드 (FUNC-LETTER-006 ~ 015)
 // 사진은 디스크나 DB에 저장하지 않는다. 메모리에만 두고 글자를 읽자마자 버린다.
@@ -44,6 +46,7 @@ public class NoticeUploadService {
     private static final long MAX_TOTAL_BYTES = 14L * 1024 * 1024;
     private static final int MIN_TEXT_LENGTH = 30;
     private static final int MAX_TITLE_LENGTH = 100;
+    private static final int MAX_LOG_LENGTH = 300;
     private static final String UNREADABLE_MARK = "[판독불가]";
     private static final String SOURCE_TYPE = "UPLOAD";
     private static final Duration KEEP_TIME = Duration.ofHours(1);
@@ -166,9 +169,20 @@ public class NoticeUploadService {
         } catch (Exception e) {
             // 읽은 글자에 개인정보가 있을 수 있어 내용은 로그에 남기지 않는다.
             log.error("통신문 사진 처리 실패. memberId={}, stage={}, 원인={}",
-                    job.memberId, job.stage, e.getClass().getSimpleName());
+                    job.memberId, job.stage, describe(e));
             job.stage = UploadStage.FAILED;
         }
+    }
+
+    // 원인을 안쪽까지 한 줄로 적는다. JSON 오류 메시지에는 읽은 글자가 들어 있을 수 있어 이름만 남긴다.
+    private String describe(Throwable error) {
+        StringBuilder text = new StringBuilder();
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            String message = cause instanceof JacksonException || cause.getMessage() == null ? "" : cause.getMessage();
+            text.append(cause.getClass().getSimpleName()).append(": ")
+                    .append(message, 0, Math.min(message.length(), MAX_LOG_LENGTH)).append(" / ");
+        }
+        return text.toString();
     }
 
     // 성공하든 실패하든 글자 인식이 끝나면 사진을 바로 버린다.
@@ -228,6 +242,29 @@ public class NoticeUploadService {
                 completed ? UploadStage.COMPLETED : UploadStage.SUMMARY,
                 job.noticeId,
                 NoticeProcessingStatus.FAILED.name().equals(status));
+    }
+
+    // ===== 내가 올린 통신문 삭제 =====
+    // 구독이 끝난 뒤에도 내가 올린 것은 지울 수 있게 유료 확인은 하지 않는다.
+
+    public boolean isMyUpload(Long memberId, Long noticeId) {
+        return noticeUploadMapper.existsMyUpload(memberId, noticeId, SOURCE_TYPE);
+    }
+
+    // 통신문에서 만든 할 일과 정리 결과도 함께 지운다. 캘린더에 등록된 일정은 다음 동기화 때 지워진다.
+    @Transactional
+    public void deleteUpload(Long memberId, Long noticeId) {
+        String status = noticeUploadMapper.findMyUploadStatusForUpdate(memberId, noticeId, SOURCE_TYPE);
+        if (status == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "삭제할 통신문을 찾을 수 없습니다.");
+        }
+        if (NoticeProcessingStatus.PROCESSING.name().equals(status)) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "지금 정리하고 있는 통신문입니다. 잠시 후 다시 삭제해 주세요.");
+        }
+        noticeUploadMapper.detachCalendarEvents(noticeId);
+        noticeUploadMapper.deleteTasks(noticeId);
+        noticeUploadMapper.deleteAiResult(noticeId);
+        noticeUploadMapper.deleteNotice(noticeId);
     }
 
     @PreDestroy

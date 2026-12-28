@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -44,5 +45,22 @@ public class NoticeUploadController {
             @AuthenticationPrincipal(expression = "memberId") Long memberId) {
         return ApiResponse.success("업로드 진행 상태 조회 성공",
                 noticeUploadService.findStatus(memberId, uploadId));
+    }
+
+    // 상세 화면에서 삭제 버튼을 보여 줄지 정한다.
+    @GetMapping("/api/letters/uploads/{noticeId}/mine")
+    public ApiResponse<Boolean> isMyUpload(
+            @PathVariable Long noticeId,
+            @AuthenticationPrincipal(expression = "memberId") Long memberId) {
+        return ApiResponse.success("내가 올린 통신문인지 확인 성공",
+                noticeUploadService.isMyUpload(memberId, noticeId));
+    }
+
+    @DeleteMapping("/api/letters/uploads/{noticeId}")
+    public ApiResponse<Void> deleteUpload(
+            @PathVariable Long noticeId,
+            @AuthenticationPrincipal(expression = "memberId") Long memberId) {
+        noticeUploadService.deleteUpload(memberId, noticeId);
+        return ApiResponse.success("통신문을 삭제했습니다.", null);
     }
 }

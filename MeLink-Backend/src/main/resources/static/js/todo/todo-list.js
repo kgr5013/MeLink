@@ -1,4 +1,4 @@
-// 할 일 화면: 목록 + 완료 체크 + 수정·삭제
+// 할 일 화면: 목록 + 완료 체크 + 수정·삭제 + 구글 캘린더 연동 상태
 document.addEventListener('DOMContentLoaded', () => {
     const LETTER_URL = '/letters/';   // 가정통신문 상세 주소 (화면설계서 SCR-07)
 
@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
             todos.forEach(todo => todoList.appendChild(makeTodo(todo)));
             document.getElementById('emptyMessage').classList.toggle('hidden', todos.length > 0);
             showCounts(todos);
+            syncCalendar();   // 바뀐 할 일을 구글 캘린더에도 반영 (끝날 때까지 기다리지 않는다)
         } catch (e) {
             // 무료 회원이면 목록 대신 구독 안내를 보여 준다
             if (e.status === 403) {
@@ -166,8 +167,64 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ===== 구글 캘린더 =====
-    // TODO: 연동 기능을 만들면 구글 계정 연결 화면으로 이동하게 바꾼다
-    document.getElementById('calendarButton').addEventListener('click', () => alert(texts.calendarText));
+    const CALENDAR_STATUS = {
+        OFF: texts.calendarOff,
+        CONNECTED: texts.calendarOn,
+        RECONNECT: texts.calendarReconnect
+    };
+
+    async function syncCalendar() {
+        try {
+            showCalendar(await MelinkApi.post('/api/calendar/sync'));
+        } catch (e) {
+            document.getElementById('calendarStatus').textContent = texts.calendarError;
+        }
+    }
+
+    function showCalendar(calendar) {
+        const connected = calendar.status === 'CONNECTED';
+        document.getElementById('calendarStatus').textContent = CALENDAR_STATUS[calendar.status];
+        document.getElementById('calendarButton').textContent =
+            calendar.status === 'OFF' ? texts.calendarConnectButton : texts.calendarAgainButton;
+
+        const email = document.getElementById('calendarEmail');
+        email.textContent = calendar.email || '';
+        email.classList.toggle('hidden', !calendar.email);
+        document.getElementById('calendarSynced').textContent = calendar.syncedCount + unit;
+        document.getElementById('calendarCount').classList.toggle('hidden', !connected);
+
+        if (calendar.status === 'RECONNECT') {
+            showCalendarError(texts.calendarReconnectReason);
+        } else if (calendar.failedCount > 0) {
+            showCalendarError(texts.calendarFailedReason + ' (' + calendar.failedCount + unit + ')');
+        } else if (connected) {
+            showCalendarError('');
+        }
+    }
+
+    function showCalendarError(text) {
+        const error = document.getElementById('calendarError');
+        error.textContent = text;
+        error.classList.toggle('hidden', !text);
+    }
+
+    // 구글 연결에 실패하면 /tasks?calendar=사유 로 돌아온다. 사유를 보여 주고 주소는 깨끗하게 되돌린다.
+    function showConnectResult() {
+        const params = new URLSearchParams(location.search);
+        const reasons = {
+            preparing: texts.calendarPreparing,
+            denied: texts.calendarDenied,
+            failed: texts.calendarFailed
+        };
+        const reason = reasons[params.get('calendar')];
+        if (!reason) return;
+        showCalendarError(reason);
+        params.delete('calendar');
+        const query = params.toString();
+        history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+    }
+
+    showConnectResult();
 
     loadTodos();
 });

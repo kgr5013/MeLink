@@ -24,7 +24,13 @@
          th:data-overdue-text="#{todo.overdue}" th:data-delete-text="#{todo.delete.confirm}"
          th:data-required-text="#{todo.edit.required}" th:data-login-text="#{todo.login}"
          th:data-done-text="#{todo.count.done}" th:data-unit-text="#{todo.count.unit}"
-         th:data-calendar-text="#{todo.calendar.preparing}">
+         th:data-calendar-off="#{todo.calendar.off}" th:data-calendar-on="#{todo.calendar.on}"
+         th:data-calendar-reconnect="#{todo.calendar.reconnect}" th:data-calendar-error="#{todo.calendar.error}"
+         th:data-calendar-connect-button="#{todo.calendar.connect}" th:data-calendar-again-button="#{todo.calendar.again}"
+         th:data-calendar-reconnect-reason="#{todo.calendar.reconnectReason}"
+         th:data-calendar-failed-reason="#{todo.calendar.failedReason}"
+         th:data-calendar-preparing="#{todo.calendar.preparing}" th:data-calendar-denied="#{todo.calendar.denied}"
+         th:data-calendar-failed="#{todo.calendar.failed}">
         <!-- 위쪽 숫자 4칸 -->
         <ul class="todo-summary">
             <li class="feed-box"><span th:text="#{todo.count.remain}">남은 할 일</span><strong id="remainCount">0</strong></li>
@@ -43,14 +49,17 @@
                 <p class="todo-note" th:text="#{todo.note}">할 일마다 수정·삭제하고 원문을 볼 수 있어요. 완료한 할 일은 마감 알림에서 빠져요.</p>
             </div>
 
-            <!-- 구글 캘린더 연동. TODO: 연동 기능을 만들면 상태 문구와 버튼 동작을 바꾼다 -->
+            <!-- 구글 캘린더 연동. 상태와 버튼 글자는 todo-list.js가 채운다 -->
             <aside class="todo-side">
                 <section class="feed-box todo-calendar">
                     <h3 class="feed-box-title" th:text="#{todo.calendar.title}">Google Calendar 연동</h3>
                     <p class="card-meta" th:text="#{todo.calendar.sub}">구글 계정을 연결하면 할 일과 마감일이 일정으로 자동 등록돼요.</p>
-                    <p class="card-meta"><span th:text="#{todo.calendar.status}">연동 상태</span>: <strong id="calendarStatus" th:text="#{todo.calendar.off}">연결 안 됨</strong></p>
+                    <p class="card-meta"><span th:text="#{todo.calendar.status}">연동 상태</span>: <strong id="calendarStatus" th:text="#{todo.calendar.checking}">확인 중</strong></p>
+                    <p id="calendarEmail" class="card-meta todo-calendar-email hidden"></p>
+                    <p id="calendarCount" class="card-meta hidden"><span th:text="#{todo.calendar.synced}">등록된 일정</span>: <strong id="calendarSynced">0</strong></p>
+                    <p id="calendarError" class="message-error hidden"></p>
                 </section>
-                <button type="button" id="calendarButton" class="btn todo-calendar-button" th:text="#{todo.calendar.connect}">구글 계정 연결</button>
+                <a id="calendarButton" class="btn todo-calendar-button" th:href="@{/calendar/google/connect}" th:text="#{todo.calendar.connect}">구글 계정 연결</a>
             </aside>
         </div>
     </div>

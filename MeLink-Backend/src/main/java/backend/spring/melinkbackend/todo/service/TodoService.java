@@ -4,6 +4,7 @@ import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.todo.dto.TodoResponse;
 import backend.spring.melinkbackend.todo.dto.TodoUpdateRequest;
+import backend.spring.melinkbackend.todo.mapper.CalendarMapper;
 import backend.spring.melinkbackend.todo.mapper.TodoMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TodoService {
 
     private final TodoMapper todoMapper;
+    private final CalendarMapper calendarMapper;
 
     @Transactional(readOnly = true)
     public List<TodoResponse> findAllTodos(Long memberId) {
@@ -39,6 +41,8 @@ public class TodoService {
     @Transactional
     public void deleteTodo(Long memberId, Long taskId) {
         validatePremium(memberId);
+        // 구글 캘린더에 등록한 일정도 다음 동기화 때 지워지게 표시한다.
+        calendarMapper.detachTodo(memberId, taskId);
         validateFound(todoMapper.deleteTodo(memberId, taskId));
     }
 

@@ -288,3 +288,4 @@
 @media (max-width: 960px) {
     .todo-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.todo-calendar-email { overflow-wrap: anywhere; }

@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ===== 원문과 비교 (유료) =====
-    // 처음 열 때 한 번만 불러오고, 그 뒤에는 정리문과 비교 화면을 바꿔 보여 준다.
+    // 정리문 아래에 원문을 펼친다. 처음 열 때 한 번만 불러온다.
     let compareLoaded = false;
 
     find('compareButton').addEventListener('click', async () => {
@@ -111,7 +111,6 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 const compare = await MelinkApi.get('/api/letters/' + root.dataset.noticeId + '/compare');
                 find('compareOriginal').textContent = compare.originalText || '';
-                showContent('compareRows', pick(compare.contentKo, compare.contentVi) || '');
                 compareLoaded = true;
             } catch (e) {
                 alert(e.message);
@@ -122,7 +121,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         find('compareBox').classList.toggle('hidden', !open);
-        find('contentRows').classList.toggle('hidden', open);
         button.textContent = open ? button.dataset.close : button.dataset.open;
         button.setAttribute('aria-expanded', String(open));
     });

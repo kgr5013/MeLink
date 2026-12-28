@@ -178,7 +178,7 @@
     overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .feed-card-foot { color: var(--text-sub); font-size: 15px; padding-top: 14px; white-space: pre; }
 
-.fbadge { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.fbadge { display: inline-flex; flex: none; align-items: center; white-space: nowrap; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 .fbadge-orange { background: var(--orange); color: #fff; }
 .fbadge-yellow { background: #FFE58F; color: #5C4400; }
 .fbadge-soft { background: #FDEBE1; color: var(--orange); }

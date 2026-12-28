@@ -78,16 +78,10 @@
                 </div>
                 <dl class="info-box letter-content" id="contentRows"></dl>
 
-                <!-- 원문·정리문 비교: 버튼을 누르면 /api/letters/{noticeId}/compare를 불러 채운다. -->
-                <div id="compareBox" class="letter-compare hidden">
-                    <div class="info-box">
-                        <h4 class="letter-compare-title" th:text="#{letter.original}">원문</h4>
-                        <div class="letter-original" id="compareOriginal" lang="ko"></div>
-                    </div>
-                    <div class="info-box">
-                        <h4 class="letter-compare-title" th:text="#{letter.content}">정리문</h4>
-                        <dl id="compareRows"></dl>
-                    </div>
+                <!-- 원문: 버튼을 누르면 /api/letters/{noticeId}/compare를 불러 정리문 아래에 보여 준다. -->
+                <div id="compareBox" class="letter-compare info-box hidden">
+                    <h4 class="letter-compare-title" th:text="#{letter.original}">원문</h4>
+                    <div class="letter-original" id="compareOriginal" lang="ko"></div>
                 </div>
             </section>
 

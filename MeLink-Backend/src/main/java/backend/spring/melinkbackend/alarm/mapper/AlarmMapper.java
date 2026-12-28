@@ -31,6 +31,8 @@ public interface AlarmMapper {
     int deleteAlarm(@Param("memberId") Long memberId,
                     @Param("notificationId") Long notificationId);
 
+    int deleteAllAlarms(@Param("memberId") Long memberId);
+
     AlarmEmailTarget findEmailTarget(@Param("memberId") Long memberId);
 
     Boolean findEmailEnabled(@Param("memberId") Long memberId);

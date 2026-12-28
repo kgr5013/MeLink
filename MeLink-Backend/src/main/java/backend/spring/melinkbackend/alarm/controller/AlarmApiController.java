@@ -58,6 +58,12 @@ public class AlarmApiController {
         return alarmService.updateAllRead(memberId(principal));
     }
 
+    // 알림 모두 삭제
+    @DeleteMapping
+    public int deleteAllAlarms(@AuthenticationPrincipal JwtFilter.Principal principal) {
+        return alarmService.deleteAllAlarms(memberId(principal));
+    }
+
     // 알림 1개 삭제 (응답: 남은 미읽음 개수)
     @DeleteMapping("/{notificationId}")
     public int deleteAlarm(@AuthenticationPrincipal JwtFilter.Principal principal,

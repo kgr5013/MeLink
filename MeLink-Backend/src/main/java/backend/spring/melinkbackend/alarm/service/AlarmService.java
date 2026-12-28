@@ -120,6 +120,12 @@ public class AlarmService {
         return alarmMapper.updateAllRead(memberId);
     }
 
+    // 모두 삭제 (유형과 관계없이 내 알림 전부)
+    @Transactional
+    public int deleteAllAlarms(Long memberId) {
+        return alarmMapper.deleteAllAlarms(memberId);
+    }
+
     // 알림 1개 삭제 후 남은 미읽음 개수를 돌려줌 (내 알림이 아니면 없는 알림으로 처리)
     @Transactional
     public int deleteAlarm(Long memberId, Long notificationId) {

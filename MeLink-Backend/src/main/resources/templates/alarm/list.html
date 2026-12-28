@@ -30,7 +30,8 @@
                       data-msg-setting-off=#{alarm.setting.email.off},
                       data-msg-setting-error=#{alarm.setting.error},
                       data-msg-delete=#{alarm.delete},
-                      data-msg-delete-error=#{alarm.delete.error}">
+                      data-msg-delete-error=#{alarm.delete.error},
+                      data-msg-delete-all-confirm=#{alarm.delete.all.confirm}">
 
         <p class="alarm-eyebrow" th:text="#{alarm.eyebrow}">알림</p>
         <h1 class="alarm-title" th:text="#{alarm.title}">알림함</h1>
@@ -53,6 +54,7 @@
                 <button type="button" class="alarm-filter" data-type="PAYMENT" th:text="#{alarm.type.payment}">구독·결제</button>
             </div>
             <button type="button" class="alarm-read-all" data-role="read-all" th:text="#{alarm.read.all}">모두 읽음</button>
+            <button type="button" class="alarm-delete-all" data-role="delete-all" th:text="#{alarm.delete.all}">모두 삭제</button>
         </div>
 
         <div class="alarm-grid">

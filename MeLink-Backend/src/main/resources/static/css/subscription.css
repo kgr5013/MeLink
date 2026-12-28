@@ -149,3 +149,60 @@
     display: inline-block;
     padding: 12px 28px;
 }
+
+/* ===== 구독 관리 화면 (WBS-PAYMENT-011) ===== */
+
+.plan-manage-link {
+    display: block;
+    text-align: center;
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--text-sub);
+    text-decoration: underline;
+}
+
+.manage-status { margin-bottom: 20px; }
+
+.manage-status-body { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+
+.manage-status-body .btn { align-self: flex-start; }
+
+.manage-notice {
+    font-size: 14px;
+    color: var(--text-sub);
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.manage-notice.is-cancelled { color: var(--orange); }
+
+.btn-cancel { border-color: var(--line); color: var(--text-sub); }
+
+.cancel-result { font-size: 13px; color: var(--orange); min-height: 16px; }
+
+.history-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+
+.history-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+}
+
+.history-row:last-child { border-bottom: 0; }
+
+.history-left { display: flex; flex-direction: column; gap: 4px; }
+
+.history-status {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--orange);
+}
+
+.history-status.is-fail { color: var(--text-sub); }
+
+.history-fail-reason { width: 100%; }

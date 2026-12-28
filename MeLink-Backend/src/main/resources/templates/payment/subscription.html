@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}" th:lang="${#locale.language}">
+<head>
+    <title th:text="#{subscription.title}"></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/subscription.css}">
+    <!-- 토스페이먼츠 JS SDK (v2) -->
+    <script defer src="https://js.tosspayments.com/v2/standard"></script>
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/payment/subscription.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" id="subscription-page" class="subscription-page"
+      th:data-authenticated="${#authorization.expression('isAuthenticated()')}"
+      th:data-toss-client-key="${tossClientKey}"
+      th:data-login-cta="#{subscription.cta.login}"
+      th:data-subscribe-cta="#{subscription.cta.subscribe}"
+      th:data-loading="#{subscription.cta.loading}"
+      th:data-already-premium="#{subscription.cta.alreadyPremium}"
+      th:data-already-subscribed="#{subscription.cta.alreadySubscribed}"
+      th:data-fail="#{subscription.cta.fail}">
+
+    <section class="subscription-intro">
+        <h1 th:text="#{subscription.title}"></h1>
+        <p th:text="#{subscription.intro}"></p>
+    </section>
+
+    <section class="plan-cards">
+        <article class="plan-card">
+            <h2 th:text="#{subscription.plan.free.name}"></h2>
+            <p class="plan-price" th:text="#{subscription.plan.free.price}"></p>
+            <ul>
+                <li th:text="#{subscription.feature.free.school}"></li>
+                <li th:text="#{subscription.feature.free.child}"></li>
+                <li th:text="#{subscription.feature.free.meal}"></li>
+                <li th:text="#{subscription.feature.free.letter}"></li>
+                <li th:text="#{subscription.feature.free.alarm}"></li>
+            </ul>
+        </article>
+
+        <article class="plan-card plan-card-paid">
+            <span class="plan-badge" th:text="#{subscription.plan.paid.badge}"></span>
+            <h2 th:text="#{subscription.plan.paid.name}"></h2>
+            <p class="plan-price" th:text="#{subscription.plan.paid.price}"></p>
+            <ul>
+                <li th:text="#{subscription.feature.paid.school}"></li>
+                <li th:text="#{subscription.feature.paid.child}"></li>
+                <li th:text="#{subscription.feature.paid.meal}"></li>
+                <li th:text="#{subscription.feature.paid.letter}"></li>
+                <li th:text="#{subscription.feature.paid.todo}"></li>
+                <li th:text="#{subscription.feature.paid.alarm}"></li>
+            </ul>
+            <div id="subscribe-cta" class="subscribe-cta"></div>
+            <p role="status" id="subscribe-status" class="subscribe-status"></p>
+        </article>
+    </section>
+</main>
+</body>
+</html>

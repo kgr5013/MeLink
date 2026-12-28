@@ -4,9 +4,9 @@
 <mapper namespace="backend.spring.melinkbackend.notice.mapper.NoticeMapper">
 
     <insert id="postNotice" useGeneratedKeys="true" keyProperty="noticeId">
-        INSERT INTO notices (external_id, school_id, notice_type, title, source_type, source_url, original_text,
+        INSERT INTO notices (external_id, school_id, notice_type, title, source_url, original_text,
                              is_personal_info_removed, visibility, processing_status, published_at)
-        VALUES (#{externalId}, #{schoolId}, #{noticeType}, #{title}, #{sourceType}, #{sourceUrl}, #{originalText},
+        VALUES (#{externalId}, #{schoolId}, #{noticeType}, #{title}, #{sourceUrl}, #{originalText},
                 #{personalInfoRemoved}, #{visibility}, #{processingStatus}, #{publishedAt})
     </insert>
 

@@ -70,7 +70,7 @@ public class MealViewService {
         List<String> codes = mealQueryMapper.findChildAllergyCodes(memberId, schoolId);
 
         for (int i = 0; i < codes.size(); i++) {
-            List<Integer> numbers = mealAllergyCodeParser.parse(codes.get(i));
+            List<Integer> numbers = mealAllergyCodeParser.parse(memberId, codes.get(i));
             for (int k = 0; k < numbers.size(); k++) {
                 if (!result.contains(numbers.get(k))) {
                     result.add(numbers.get(k));

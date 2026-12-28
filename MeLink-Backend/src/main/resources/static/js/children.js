@@ -2,7 +2,7 @@
     const endpoint = '/api/members/me/children';
     const root = document.querySelector('#family');
     const text = root.dataset;
-    const form = root.querySelector('form');
+    const form = root.querySelector('#child-form');
     const {childName, schoolId, grade} = form.elements;
     const keyword = root.querySelector('#keyword');
     const list = root.querySelector('#children');
@@ -52,7 +52,12 @@
             const edit = MelinkApi.el('button', '', text.edit);
             edit.onclick = () => openForm(child);
             const level = grade.querySelector('[value="' + child.grade + '"]').textContent;
-            row.append(MelinkApi.el('span', '', [child.childName, child.schoolName, level].join(' · ')), edit);
+            const actions = MelinkApi.el('div', 'child-actions');
+            const allergy = MelinkApi.el('button', '', root.querySelector('#allergies').dataset.label);
+            allergy.dataset.child = child.childId;
+            allergy.dataset.name = child.childName;
+            actions.append(edit, allergy);
+            row.append(MelinkApi.el('span', '', [child.childName, child.schoolName, level].join(' · ')), actions);
             list.append(row);
         }
         if (skip) {
@@ -96,13 +101,14 @@
             status.textContent = text.invalid;
             return;
         }
-        const controls = root.querySelectorAll('button, input, select');
+        const controls = root.querySelectorAll('#child-form button, #child-form input, #child-form select, #children button');
         controls.forEach(control => control.disabled = true);
         try {
             const data = editing ? await MelinkApi.patch(endpoint + '/' + editing, body)
                 : await MelinkApi.post(endpoint, body);
             render(data);
             status.textContent = text.saved;
+            if (data.premium) form.dispatchEvent(new Event('child-saved'));
         } catch (error) {
             status.textContent = error.status === 403 ? text.free : error.status === 400 ? text.invalid : text.fail;
         } finally {

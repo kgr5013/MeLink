@@ -11,17 +11,17 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface PaymentMapper {
 
-    // ===== 빌링키 =====
     void insertBillingKey(BillingKey billingKey);
 
     BillingKey findActiveBillingKeyByMemberId(@Param("memberId") Long memberId);
 
-    // ===== 구독 =====
     void insertSubscription(Subscription subscription);
 
     Subscription findActiveSubscriptionByMemberId(@Param("memberId") Long memberId);
 
-    // 정기결제 스케줄러가 "오늘 결제해야 할 구독"을 찾을 때 쓰는 쿼리
+    // 상태 상관없이(해지·만료 포함) 가장 최근 구독 1건. 구독 관리 화면 조회용 (WBS-PAYMENT-012)
+    Subscription findLatestSubscriptionByMemberId(@Param("memberId") Long memberId);
+
     List<Subscription> findDueSubscriptions(@Param("now") LocalDateTime now);
 
     int updateNextBillingAt(@Param("subscriptionId") Long subscriptionId,
@@ -29,13 +29,17 @@ public interface PaymentMapper {
 
     int updateSubscriptionStatus(@Param("subscriptionId") Long subscriptionId, @Param("status") String status);
 
-    // ===== 결제 내역 =====
+    // 회원이 직접 해지할 때: 상태를 CANCELLED로 바꾸고 해지 시각을 남긴다 (WBS-PAYMENT-012)
+    int cancelSubscription(@Param("subscriptionId") Long subscriptionId, @Param("cancelledAt") LocalDateTime cancelledAt);
+
     void insertPayment(Payment payment);
 
     int updatePaymentResult(@Param("paymentId") Long paymentId, @Param("paymentKey") String paymentKey,
                             @Param("status") String status, @Param("approvedAt") LocalDateTime approvedAt,
                             @Param("failReason") String failReason);
 
-    // school 도메인 SchoolMapper의 isPremiumMember TODO를 대체할 메서드. 시그니처를 그대로 맞춤.
+    // 결제 이력 조회 (최신순). WBS-PAYMENT-012
+    List<Payment> findPaymentsByMemberId(@Param("memberId") Long memberId);
+
     boolean isPremiumMember(@Param("memberId") Long memberId);
 }

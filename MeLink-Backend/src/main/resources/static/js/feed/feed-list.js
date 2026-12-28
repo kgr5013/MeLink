@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const PAGE_SIZE = 10;
     // ⚠ 아직 안 만든 화면 주소. 담당자가 만든 주소로 바꾸기
-    const NOTICE_DETAIL_URL = '/notices/';   // 가정통신문·알림장 상세
+    const NOTICE_DETAIL_URL = '/letters/';   // 가정통신문·알림장 상세
     const MEAL_URL = '/meals';               // 급식
     const TASK_URL = '/tasks';               // 할 일
 

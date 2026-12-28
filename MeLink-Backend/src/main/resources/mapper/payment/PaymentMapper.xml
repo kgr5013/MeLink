@@ -57,10 +57,12 @@
         WHERE subscription_id = #{subscriptionId}
     </update>
 
-    <!-- 회원이 직접 해지: 상태 변경 + 해지 시각 기록 -->
+    <!-- 회원이 직접 해지: 상태는 ACTIVE로 그대로 두고 해지 시각만 기록.
+         다음 결제일(next_billing_at)까지는 계속 유료 혜택 유지하고(알림 문구와 일치),
+         실제로 유료 권한을 끊는 건 만료 스케줄러(WBS-PAYMENT-010)의 몫이다. -->
     <update id="cancelSubscription">
         UPDATE subscriptions
-        SET status = 'CANCELLED', cancelled_at = #{cancelledAt}
+        SET cancelled_at = #{cancelledAt}
         WHERE subscription_id = #{subscriptionId}
     </update>
 

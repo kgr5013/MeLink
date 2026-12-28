@@ -126,12 +126,18 @@ public class PaymentService {
         return SubscriptionStatusResponse.from(subscription, billingKey);
     }
 
-    // WBS-PAYMENT-012: 구독 해지 (해지 즉시 유료 권한 종료)
+    // WBS-PAYMENT-012: 구독 해지. 해지해도 바로 유료 혜택이 끊기는 게 아니라
+    // 이미 낸 돈만큼(다음 결제일까지)은 계속 이용 가능하고, 그 이후부터 끊긴다
+    // (알림 문구 "{0}까지 프리미엄 기능을 이용할 수 있어요"와 동일한 정책).
+    // 실제로 유료 권한을 회수하는 건 만료 스케줄러(WBS-PAYMENT-010, 아직 미구현)의 몫.
     @Transactional
     public void cancelSubscription(Long memberId) {
         Subscription subscription = paymentMapper.findActiveSubscriptionByMemberId(memberId);
         if (subscription == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "해지할 구독이 없습니다.");
+        }
+        if (subscription.getCancelledAt() != null) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "이미 해지 신청된 구독입니다.");
         }
         paymentMapper.cancelSubscription(subscription.getSubscriptionId(), LocalDateTime.now());
     }

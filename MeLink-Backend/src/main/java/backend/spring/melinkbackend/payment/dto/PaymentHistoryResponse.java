@@ -3,12 +3,11 @@ package backend.spring.melinkbackend.payment.dto;
 import backend.spring.melinkbackend.payment.domain.Payment;
 import java.time.LocalDateTime;
 
-// 결제 이력 1건 (WBS-PAYMENT-012)
 public record PaymentHistoryResponse(
         Long paymentId,
         String orderId,
         int amount,
-        String status,          // PENDING, SUCCESS, FAILED
+        String status,
         LocalDateTime approvedAt,
         String failReason,
         LocalDateTime createdAt

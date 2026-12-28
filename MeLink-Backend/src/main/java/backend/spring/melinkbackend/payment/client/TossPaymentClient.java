@@ -15,8 +15,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
-// 토스페이먼츠 "자동결제(빌링)" API 호출 전담 클래스.
-// 참고: https://docs.tosspayments.com/reference#자동결제
 @Component
 public class TossPaymentClient {
 

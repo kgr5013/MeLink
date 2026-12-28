@@ -1,4 +1,3 @@
-// 구독 관리 화면: 현재 상태 조회·해지·결제 이력 (WBS-PAYMENT-011)
 (() => {
     const root = document.querySelector('#manage-page');
     const text = root.dataset;
@@ -6,7 +5,6 @@
     const historyList = root.querySelector('#historyList');
     const historyEmpty = root.querySelector('#historyEmpty');
 
-    // 무료 회원 상태 카드: 요금제 화면으로 이동하는 링크만 보여준다
     function renderFree() {
         const wrap = MelinkApi.el('div', 'manage-status-body');
         wrap.appendChild(MelinkApi.el('p', 'card-title', text.freeTitle));
@@ -19,7 +17,6 @@
         statusCard.replaceChildren(wrap);
     }
 
-    // 유료 회원 상태 카드: 카드 정보 + 다음 결제일(또는 해지 예정 안내) + 해지 버튼
     function renderPaid(info) {
         const wrap = MelinkApi.el('div', 'manage-status-body');
         wrap.appendChild(MelinkApi.el('p', 'card-title', text.paidTitle));
@@ -31,7 +28,6 @@
             wrap.appendChild(MelinkApi.el('p', 'card-meta', cardLine));
         }
 
-        // 이미 해지 신청된 구독: 유예기간 안내만 보여주고 해지 버튼은 숨긴다 (중복 해지 방지)
         if (info.cancelledAt) {
             const notice = text.cancelledNotice.replace('{0}', MelinkApi.formatDate(info.nextBillingAt));
             wrap.appendChild(MelinkApi.el('p', 'manage-notice is-cancelled', notice));

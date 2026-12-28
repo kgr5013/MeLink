@@ -5,6 +5,7 @@ import backend.spring.melinkbackend.alarm.dto.AlarmChildAllergy;
 import backend.spring.melinkbackend.alarm.dto.AlarmDeadlineTask;
 import backend.spring.melinkbackend.alarm.dto.AlarmMealMenu;
 import backend.spring.melinkbackend.alarm.mapper.AlarmScheduleMapper;
+import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.meal.service.MealAllergyCodeParser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -113,7 +114,13 @@ public class AlarmScheduleService {
                 allergyNumbers.put(key, new ArrayList<>());
             }
             List<Integer> numbers = allergyNumbers.get(key);
-            List<Integer> parsed = mealAllergyCodeParser.parse(child.getAllergyCodesEnc());
+            List<Integer> parsed;
+            try {
+                parsed = mealAllergyCodeParser.parse(child.getMemberId(), child.getAllergyCodesEnc());
+            } catch (BusinessException e) {
+                log.warn("[alarm] 자녀 알레르기 복호화 실패. 해당 건을 제외하고 계속합니다.");
+                continue;
+            }
             for (int k = 0; k < parsed.size(); k++) {
                 if (!numbers.contains(parsed.get(k))) {
                     numbers.add(parsed.get(k));
@@ -139,8 +146,6 @@ public class AlarmScheduleService {
                 }
 
                 Locale locale = localeOf(child.getLanguage());
-                List<String> allergyNames = new ArrayList<>();
-                List<String> menuNames = new ArrayList<>();
                 Long mealId = null;
                 for (int i = 0; i < menus.size(); i++) {
                     AlarmMealMenu menu = menus.get(i);
@@ -148,16 +153,9 @@ public class AlarmScheduleService {
                         continue;
                     }
                     mealId = menu.getMealId();
-                    String allergyName = allergyName(menu, locale);
-                    if (!allergyNames.contains(allergyName)) {
-                        allergyNames.add(allergyName);
-                    }
-                    String menuName = menuName(menu, locale);
-                    if (!menuNames.contains(menuName)) {
-                        menuNames.add(menuName);
-                    }
+                    break;
                 }
-                if (menuNames.isEmpty()) {
+                if (mealId == null) {
                     continue;
                 }
                 if (alarmScheduleMapper.existsAlarmSince(child.getMemberId(), AlarmType.MEAL,
@@ -165,8 +163,8 @@ public class AlarmScheduleService {
                     continue;
                 }
 
-                String content = message("alarm.schedule.meal.content", locale,
-                        String.join("·", allergyNames), String.join(", ", menuNames));
+                // 알림 기록과 메일에는 자녀의 식품 목록을 남기지 않는다.
+                String content = message("alarm.schedule.meal.private", locale);
                 alarmService.createAlarm(child.getMemberId(), AlarmType.MEAL,
                         message("alarm.schedule.meal.title", locale), content, RELATED_MEAL, mealId);
                 count++;
@@ -176,20 +174,6 @@ public class AlarmScheduleService {
             }
         }
         return count;
-    }
-
-    private String allergyName(AlarmMealMenu menu, Locale locale) {
-        if (isVietnamese(locale) && menu.getAllergyNameVi() != null && !menu.getAllergyNameVi().isBlank()) {
-            return menu.getAllergyNameVi();
-        }
-        return menu.getAllergyNameKo();
-    }
-
-    private String menuName(AlarmMealMenu menu, Locale locale) {
-        if (isVietnamese(locale) && menu.getMenuNameVi() != null && !menu.getMenuNameVi().isBlank()) {
-            return menu.getMenuNameVi();
-        }
-        return menu.getMenuNameKo();
     }
 
     // ===== 공통 =====

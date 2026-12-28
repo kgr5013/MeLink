@@ -4,7 +4,9 @@ const MelinkApi = (() => {
 
     async function request(method, url, body) {
         const headers = {};
-        if (body !== undefined) {
+        // 파일(FormData)은 브라우저가 Content-Type을 직접 정한다.
+        const isForm = body instanceof FormData;
+        if (body !== undefined && !isForm) {
             headers['Content-Type'] = 'application/json';
         }
         if (method !== 'GET') {
@@ -16,7 +18,7 @@ const MelinkApi = (() => {
         const response = await fetch(url, {
             method: method,
             headers: headers,
-            body: body === undefined ? undefined : JSON.stringify(body)
+            body: body === undefined || isForm ? body : JSON.stringify(body)
         });
 
         let json = null;

@@ -16,12 +16,13 @@
         WHERE sf.school_id = #{schoolId}
     </select>
 
-    <!-- AI 분석 전이면 title_vi는 NULL -->
+    <!-- AI 분석 전이면 title_vi는 NULL. 알림장(PRIVATE)은 올린 본인만 보므로 팔로워에게 알리지 않는다. -->
     <select id="findNoticeInfo" resultType="backend.spring.melinkbackend.alarm.dto.AlarmNoticeInfo">
         SELECT n.school_id, n.uploader_id, n.title, r.title_vi
         FROM notices n
         LEFT JOIN notice_ai_results r ON r.notice_id = n.notice_id
         WHERE n.notice_id = #{noticeId}
+        AND n.visibility &lt;&gt; 'PRIVATE'
     </select>
 
     <select id="findPostWriterId" resultType="java.lang.Long">

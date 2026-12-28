@@ -2,22 +2,51 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout/default}" th:lang="${#locale.language}">
 <head>
-    <title th:text="#{child.title}"></title>
+    <title th:text="${onboarding} ? #{child.title} : #{child.page}"></title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" th:href="@{/css/children.css}">
     <script defer th:src="@{/js/melink-api.js}"></script>
     <script defer th:src="@{/js/children.js}"></script>
+    <script defer th:src="@{/js/allergies.js}"></script>
+    <link th:unless="${onboarding}" rel="stylesheet" th:href="@{/css/profile.css}">
+    <script th:unless="${onboarding}" defer th:src="@{/js/profile.js}"></script>
 </head>
 <body>
 <main layout:fragment="content" id="family" th:data-edit="#{child.edit}" th:data-add="#{child.add}"
       th:data-save="#{child.save}" th:data-saved="#{child.saved}" th:data-fail="#{child.fail}"
       th:data-invalid="#{child.invalid}" th:data-empty="#{child.empty}" th:data-none="#{child.none}"
       th:data-free="#{child.free}" th:data-paid="#{child.paid}" th:data-select="#{child.select}">
-    <strong th:text="${onboarding} ? #{child.setup} : #{child.page}"></strong>
-    <h1 th:text="#{child.title}"></h1>
+    <strong th:if="${onboarding}" th:text="#{child.setup}"></strong>
+    <th:block th:unless="${onboarding}">
+        <div th:replace="~{member/profile :: account}"></div>
+    </th:block>
+    <h1 th:if="${onboarding}" th:text="#{child.title}"></h1>
+    <h2 th:unless="${onboarding}" th:text="#{child.title}"></h2>
     <p th:if="${onboarding}" th:text="#{child.intro}"></p>
     <p id="plan"></p>
     <ul id="children"></ul>
+    <dialog id="allergies" aria-labelledby="allergy-title" th:data-label="#{allergy.open}"
+            th:data-language="${#locale.language}" th:data-error="#{allergy.error}"
+            th:data-disabled="#{allergy.disabled}" th:data-confirm="#{allergy.confirm}"
+            th:data-removed="#{allergy.removed}">
+        <form id="allergy-form">
+            <h2 id="allergy-title" th:text="#{allergy.title}"></h2>
+            <strong id="allergy-child"></strong>
+            <p th:text="#{allergy.info}"></p>
+            <label><input type="checkbox" id="allergy-agree" required disabled>
+                <span th:text="#{allergy.agree}"></span></label>
+            <fieldset disabled>
+                <legend th:text="#{allergy.choose}"></legend>
+                <div id="allergy-items"></div>
+            </fieldset>
+            <p id="allergy-status" role="status"></p>
+            <div class="child-actions">
+                <button type="button" id="allergy-close" th:text="#{allergy.close}"></button>
+                <button type="submit" disabled th:text="#{allergy.save}"></button>
+            </div>
+            <button type="button" id="allergy-revoke" hidden th:text="#{allergy.revoke}"></button>
+        </form>
+    </dialog>
     <form id="child-form" hidden>
         <label for="child-name" th:text="#{child.name}"></label>
         <input id="child-name" name="childName" maxlength="50" required autocomplete="off">
@@ -39,6 +68,9 @@
     <button id="retry" type="button" hidden th:text="#{child.retry}"></button>
     <a th:href="@{/schools}" id="child-next" th:text="#{child.next}"></a>
     <a th:if="${onboarding}" th:href="@{/schools}" id="skip" th:text="#{child.skip}"></a>
+    <th:block th:unless="${onboarding}">
+        <div th:replace="~{member/profile :: withdrawal}"></div>
+    </th:block>
 </main>
 </body>
 </html>

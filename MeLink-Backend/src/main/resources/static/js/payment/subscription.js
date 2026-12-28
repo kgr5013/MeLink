@@ -25,7 +25,11 @@
     }
 
     function renderAlreadyPremium() {
-        ctaArea.replaceChildren(MelinkApi.el('p', 'plan-current', text.alreadyPremium));
+        const link = document.createElement('a');
+        link.className = 'plan-manage-link';
+        link.href = '/mypage/subscription';
+        link.textContent = text.manageLink;
+        ctaArea.replaceChildren(MelinkApi.el('p', 'plan-current', text.alreadyPremium), link);
     }
 
     // 토스 카드 등록창 호출 (WBS-PAYMENT-003)

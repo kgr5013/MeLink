@@ -35,4 +35,13 @@ public class PaymentViewController {
         model.addAttribute("mode", "fail");
         return "payment/result";
     }
+
+    // WBS-PAYMENT-011: 구독 관리 화면 (상태 조회·해지·결제 이력)
+    // 로그인 필요 (SecurityConfig 기본값: anyRequest().authenticated()) - permitAll 목록에 안 넣는다.
+    // 알림 클릭 시 이동할 주소로 이미 다른 도메인 JS(alarm-sse.js, alarm-list.js)에 하드코딩돼 있던 경로라
+    // /mypage 허브 화면이 아직 없어도 이 경로 그대로 맞춰서 만든다.
+    @GetMapping("/mypage/subscription")
+    public String manage() {
+        return "payment/manage";
+    }
 }

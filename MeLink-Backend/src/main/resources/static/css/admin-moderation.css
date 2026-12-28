@@ -1,0 +1,22 @@
+.moderation #filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.moderation #filters label { display: grid; gap: 7px; min-width: 125px; max-width: 100%; }
+.moderation .term { flex: 1 1 210px; }
+.moderation select, .moderation input, .moderation #filters button {
+    min-width: 0;
+    height: 44px;
+    border: 1px solid var(--line);
+    padding: 0 14px;
+    border-radius: 10px;
+    font: inherit;
+    background: white;
+}
+.moderation #filters [type=submit], .moderation #finish { background: var(--dark); color: white; }
+.moderation #hide { background: #ad3811; color: white; }
+.moderation dd { white-space: pre-wrap; max-height: 330px; overflow: auto; }
+.moderation .actions { flex-wrap: wrap; }
+.moderation #review { display: inline-block; margin-top: 20px; color: #954520; font-weight: 700; }
+.moderation [hidden] { display: none !important; }
+.moderation nav button { background: var(--bg); }
+.moderation #page { padding: 0 8px; }
+.moderation td:nth-child(3) { white-space: normal; overflow-wrap: anywhere; max-width: 130px; }
+.moderation .panel { min-width: 0; }

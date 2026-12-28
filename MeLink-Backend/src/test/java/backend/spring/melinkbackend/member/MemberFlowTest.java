@@ -7,6 +7,12 @@ import backend.spring.melinkbackend.common.exception.GlobalExceptionHandler;
 import backend.spring.melinkbackend.member.mapper.MemberMapper;
 import backend.spring.melinkbackend.school.controller.SchoolController;
 import backend.spring.melinkbackend.school.service.SchoolService;
+import backend.spring.melinkbackend.school.service.SchoolFollowService;
+import backend.spring.melinkbackend.school.mapper.SchoolMapper;
+import backend.spring.melinkbackend.post.mapper.PostMapper;
+import backend.spring.melinkbackend.post.service.PostService;
+import backend.spring.melinkbackend.social.mapper.SocialMapper;
+import backend.spring.melinkbackend.social.service.CommentService;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import org.springframework.mock.web.MockHttpSession;
@@ -61,10 +67,12 @@ class MemberFlowTest {
     @EnableWebMvc
     @EnableWebSecurity
     @EnableTransactionManagement
-    @MapperScan(basePackageClasses = {MemberMapper.class, backend.spring.melinkbackend.admin.mapper.AdminMemberMapper.class})
+    @MapperScan(basePackageClasses = {MemberMapper.class, SchoolMapper.class, PostMapper.class,
+            SocialMapper.class, backend.spring.melinkbackend.admin.mapper.AdminMemberMapper.class})
     @ComponentScan({"backend.spring.melinkbackend.member.service", "backend.spring.melinkbackend.member.security",
             "backend.spring.melinkbackend.member.controller", "backend.spring.melinkbackend.admin"})
-    @Import({SecurityConfig.class, LocaleConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class, SchoolController.class})
+    @Import({SecurityConfig.class, LocaleConfig.class, GlobalModelAdvice.class, GlobalExceptionHandler.class,
+            SchoolController.class, SchoolFollowService.class, PostService.class, CommentService.class})
     static class Config {
         @Bean
         ResourceBundleMessageSource messageSource() {
@@ -94,6 +102,11 @@ class MemberFlowTest {
             var factory = new SqlSessionFactoryBean();
             factory.setDataSource(db);
             factory.setMapperLocations(new ClassPathResource("mapper/member/MemberMapper.xml"),
+                    new ClassPathResource("mapper/member/ChildMapper.xml"),
+                    new ClassPathResource("mapper/school/SchoolMapper.xml"),
+                    new ClassPathResource("mapper/post/PostMapper.xml"),
+                    new ClassPathResource("mapper/social/SocialMapper.xml"),
+                    new ClassPathResource("mapper/admin/ModerationMapper.xml"),
                     new ClassPathResource("mapper/admin/AdminMemberMapper.xml"));
             var config = new org.apache.ibatis.session.Configuration();
             config.setMapUnderscoreToCamelCase(true);
@@ -174,6 +187,49 @@ class MemberFlowTest {
         var match = Pattern.compile("[0-9]{6}").matcher(captor.getValue().getText());
         assertTrue(match.find());
         return match.group();
+    }
+
+    private static final String CHILDREN = "/api/members/me/children";
+
+    private ResultActions saveChild(Cookie access, Long id, int school, int grade) throws Exception {
+        var request = id == null ? post(CHILDREN) : patch(CHILDREN + "/" + id);
+        return mvc.perform(request.cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                .contentType("application/json").content("""
+                    {"childName":"별이","schoolId":%d,"grade":%d}
+                    """.formatted(school, grade)));
+    }
+
+    @Test
+    @Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql", "/child-fixture.sql"})
+    void freeChildLimitAndOwnership() throws Exception {
+        mvc.perform(get(CHILDREN)).andExpect(status().isUnauthorized());
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        for (String path : new String[]{"/onboarding", "/mypage"}) {
+            mvc.perform(get(path).cookie(access, new Cookie("language", "vi")))
+                    .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Thông tin con")))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("??child."))));
+        }
+        saveChild(access, null, 3, 1).andExpect(status().isBadRequest());
+        saveChild(access, null, 1, 7).andExpect(status().isBadRequest());
+        saveChild(access, null, 1, 1).andExpect(status().isOk()).andExpect(jsonPath("$.data.children[0].grade").value(1));
+        saveChild(access, null, 2, 2).andExpect(status().isForbidden());
+        saveChild(access, 1L, 2, 6).andExpect(status().isOk()).andExpect(jsonPath("$.data.children[0].schoolId").value(2));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM school_follows", Integer.class));
+        db.update("UPDATE children SET member_id=999");
+        saveChild(access, 1L, 1, 3).andExpect(status().isNotFound());
+        mvc.perform(get(CHILDREN).cookie(access)).andExpect(jsonPath("$.data.children").isEmpty());
+    }
+
+    @Test
+    @Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql", "/child-fixture.sql"})
+    void premiumChildrenFollowDistinctSchools() throws Exception {
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        db.update("INSERT INTO subscriptions SELECT member_id, 1, 'ACTIVE', DATEADD('DAY', 1, CURRENT_TIMESTAMP) FROM members");
+        saveChild(access, null, 1, 1).andExpect(status().isOk());
+        saveChild(access, null, 1, 3).andExpect(status().isOk()).andExpect(jsonPath("$.data.children.length()").value(2));
+        saveChild(access, 2L, 2, 4).andExpect(status().isOk());
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM school_follows", Integer.class));
+        assertEquals(1, db.queryForObject("SELECT school_id FROM school_follows WHERE is_representative", Integer.class));
     }
 
     private ResultActions signup(String code) throws Exception {
@@ -353,6 +409,83 @@ class MemberFlowTest {
         google(googlePage("mock-client", false), true).andExpect(status().isUnauthorized());
         google(googlePage("other-client", true), true).andExpect(status().isUnauthorized());
         assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
+    }
+
+    private Cookie moderationAdmin() throws Exception {
+        signup(send("SIGNUP")).andExpect(status().isOk());
+        db.update("UPDATE members SET role='ADMIN'");
+        new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                new ClassPathResource("db/admin/moderation.sql"),
+                new ClassPathResource("moderation-fixture.sql")).execute(db.getDataSource());
+        return api("login", LOGIN).andReturn().getResponse().getCookie("accessToken");
+    }
+
+    private ResultActions resolveReport(Cookie admin, int id, boolean hide) throws Exception {
+        return mvc.perform(patch("/api/admin/reports/" + id).cookie(admin, csrfCookie)
+                .header("X-XSRF-TOKEN", csrfHeader).contentType("application/json")
+                .content("{\"hide\":" + hide + "}"));
+    }
+
+    @Test
+    void moderationPermissions() throws Exception {
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        for (String path : java.util.List.of("/admin/posts", "/admin/reports", "/api/admin/posts", "/api/admin/reports/1")) {
+            mvc.perform(get(path).cookie(access)).andExpect(status().isForbidden());
+        }
+        resolveReport(access, 1, true).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void moderationSearchAndDelete() throws Exception {
+        var admin = moderationAdmin();
+        for (String path : java.util.List.of("/admin/posts", "/admin/reports", "/api/admin/posts/schools")) {
+            mvc.perform(get(path).cookie(admin)).andExpect(status().isOk());
+        }
+        String path = "/api/admin/posts";
+        mvc.perform(get(path).cookie(admin).param("keyword","광고").param("schoolId","2"))
+                .andExpect(jsonPath("$.data.items.length()").value(1)).andExpect(jsonPath("$.data.items[0].id").value(2));
+        mvc.perform(get(path).cookie(admin).param("type","COMMENT")).andExpect(jsonPath("$.data.items.length()").value(2));
+        mvc.perform(delete(path + "/1?type=MESSAGE").cookie(admin, csrfCookie).header("X-XSRF-TOKEN", csrfHeader))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete(path + "/2?type=POST").cookie(admin)).andExpect(status().isForbidden());
+        mvc.perform(delete(path + "/2?type=POST").cookie(admin, csrfCookie).header("X-XSRF-TOKEN", csrfHeader))
+                .andExpect(status().isOk());
+        assertTrue(db.queryForObject("SELECT is_deleted FROM posts WHERE post_id=2", Boolean.class));
+        mvc.perform(get("/api/admin/reports/2").cookie(admin)).andExpect(jsonPath("$.data.canHide").value(false));
+        resolveReport(admin, 2, true).andExpect(status().isNotFound());
+        resolveReport(admin, 2, false).andExpect(status().isOk());
+    }
+
+    @Test
+    void moderationReportsAndHistory() throws Exception {
+        var admin = moderationAdmin();
+        String path = "/api/admin/reports";
+        mvc.perform(get(path).cookie(admin).param("type","COMMENT").param("status","PENDING"))
+                .andExpect(jsonPath("$.data.items.length()").value(1));
+        mvc.perform(get(path + "/1").cookie(admin)).andExpect(jsonPath("$.data.original.body").value("댓글 본문"));
+        resolveReport(admin, 1, true).andExpect(status().isOk());
+        resolveReport(admin, 1, true).andExpect(status().isConflict());
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM comments WHERE is_deleted", Integer.class));
+        mvc.perform(get(path + "/3").cookie(admin)).andExpect(jsonPath("$.data.original.body").value("쪽지 원문"));
+        resolveReport(admin, 3, true).andExpect(status().isOk());
+        assertTrue(db.queryForObject("SELECT sender_deleted AND receiver_deleted FROM messages", Boolean.class));
+        for (int id : java.util.List.of(4, 5)) {
+            mvc.perform(get(path + "/" + id).cookie(admin)).andExpect(jsonPath("$.data.review").value(true))
+                    .andExpect(jsonPath("$.data.original.body").exists());
+            resolveReport(admin, id, true).andExpect(status().isBadRequest());
+        }
+        resolveReport(admin, 6, false).andExpect(status().isOk());
+        assertEquals(3, db.queryForObject("SELECT COUNT(*) FROM reports WHERE status='RESOLVED' AND processed_by=1 AND processed_at IS NOT NULL", Integer.class));
+        assertEquals(3, db.queryForObject("SELECT COUNT(*) FROM admin_moderation_actions WHERE admin_id=1", Integer.class));
+    }
+
+    @Test
+    void failedAuditRollsBackHideAndResolution() throws Exception {
+        var admin = moderationAdmin();
+        db.execute("ALTER TABLE admin_moderation_actions ADD CONSTRAINT simulate_failure CHECK (admin_id <> 1)");
+        resolveReport(admin, 2, true).andExpect(status().isInternalServerError());
+        assertFalse(db.queryForObject("SELECT is_deleted FROM posts WHERE post_id=2", Boolean.class));
+        assertEquals("PENDING", db.queryForObject("SELECT status FROM reports WHERE report_id=2", String.class));
     }
 
     @Test

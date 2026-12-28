@@ -1,0 +1,20 @@
+#family .profile-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+#family #sign-out { padding: 0; border: 0; background: transparent; }
+#family #sign-out button, #family #leave { background: transparent; color: var(--text-sub); padding: 6px 0; }
+#family #profile-email, #family #following a { overflow-wrap: anywhere; }
+#family .profile-choice { display: flex; gap: 10px; align-items: center; margin: 18px 0; }
+#family .profile-choice input { width: 18px; height: 18px; margin: 0; accent-color: var(--orange); flex: none; }
+#family #overview { margin: 24px 0 32px; }
+#family #subscription-info { padding: 14px 18px; background: white; border-radius: 12px; margin-bottom: 28px; }
+#family #following { margin-top: 4px; }
+#family #withdrawal { border-top: 1px solid var(--line); margin-top: 36px; padding-top: 14px; }
+#withdraw-dialog { width: min(460px, 92vw); margin: auto; padding: 0; border: 0; border-radius: 18px; }
+#withdraw-dialog::backdrop { background: #201a1670; }
+#family #withdraw-dialog button[type=submit] { background: #a52d15; }
+#family #withdraw-error, #family #profile-result { color: #953719; }

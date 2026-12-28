@@ -28,14 +28,14 @@
         VALUES (#{noticeId}, 'FAILED', #{errorMessage}) AS new
         ON DUPLICATE KEY UPDATE
         processing_status = new.processing_status,
-        error_message = new.error_message,
-        retry_count = notice_ai_results.retry_count + 1
+        error_message = new.error_message
     </insert>
 
     <insert id="saveSummary">
-        INSERT INTO notice_ai_results (notice_id, summary_ko, summary_vi, content_ko, content_vi, processing_status)
-        VALUES (#{noticeId}, #{summaryKo}, #{summaryVi}, #{contentKo}, #{contentVi}, #{processingStatus}) AS new
+        INSERT INTO notice_ai_results (notice_id, title_vi, summary_ko, summary_vi, content_ko, content_vi, processing_status)
+        VALUES (#{noticeId}, #{titleVi}, #{summaryKo}, #{summaryVi}, #{contentKo}, #{contentVi}, #{processingStatus}) AS new
         ON DUPLICATE KEY UPDATE
+        title_vi = new.title_vi,
         summary_ko = new.summary_ko,
         summary_vi = new.summary_vi,
         content_ko = new.content_ko,
@@ -45,29 +45,36 @@
     </insert>
 
     <select id="findAiResultByNoticeId" resultType="backend.spring.melinkbackend.ai.domain.AiResult">
-        SELECT ai_result_id, notice_id, summary_ko, summary_vi, content_ko, content_vi, translated_content, analysis_data,
+        SELECT ai_result_id, notice_id, title_vi, summary_ko, summary_vi, content_ko, content_vi, translated_content, analysis_data,
         processing_status, retry_count, error_message, reviewed_by, reviewed_at, created_at
         FROM notice_ai_results
         WHERE notice_id = #{noticeId}
     </select>
 
-<!--    List<PendingNotice> findPendingNotices(int limit);-->
     <select id="findPendingNotices" resultType="backend.spring.melinkbackend.ai.dto.PendingNotice">
-        SELECT notice_id, original_text, published_at
+        SELECT notice_id, title, original_text, published_at
         FROM notices
         WHERE processing_status = 'TEXT_READY'
         ORDER BY notice_id
         LIMIT #{limit}
     </select>
 
-<!--    int markProcessing(Long noticeId);-->
+    <!-- 횟수는 여기서만 올린다. 어느 단계에서 실패하든 maxRetry번에서 멈춘다. -->
+    <update id="requeueFailedNotices">
+        UPDATE notices n
+        JOIN notice_ai_results r ON r.notice_id = n.notice_id
+        SET n.processing_status = 'TEXT_READY',
+        r.retry_count = r.retry_count + 1
+        WHERE n.processing_status = 'FAILED'
+        AND r.retry_count &lt; #{maxRetry}
+    </update>
+
     <update id="markProcessing">
         UPDATE notices
         SET processing_status = 'PROCESSING'
         WHERE processing_status = 'TEXT_READY' AND notice_id = #{noticeId}
     </update>
 
-<!--    void updateNoticeStatus(Long noticeId, String processingStatus);-->
     <update id="updateNoticeStatus">
         UPDATE notices
         SET processing_status = #{processingStatus}

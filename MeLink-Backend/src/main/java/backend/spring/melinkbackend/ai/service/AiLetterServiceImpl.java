@@ -7,6 +7,7 @@ import backend.spring.melinkbackend.ai.dto.LetterCategory;
 import backend.spring.melinkbackend.ai.dto.LetterExtraction;
 import backend.spring.melinkbackend.ai.dto.LetterSummary;
 import backend.spring.melinkbackend.ai.mapper.AiMapper;
+import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
 import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import java.time.LocalDate;
@@ -37,16 +38,23 @@ public class AiLetterServiceImpl implements AiLetterService {
               연도가 없으면 게시일을 기준으로 정한다. 마감일이 없으면 null.
             - replyRequired: 회신서나 동의서를 학교에 제출해야 하면 true, 아니면 false.
             - tasks: 학부모가 할 일을 순서대로, 한 항목에 한 가지씩 30자 이내로 쓴다.
+            - tasksVi: tasks를 쉬운 베트남어로 옮긴다. tasks와 순서와 개수가 똑같아야 한다.
             - supplies: 준비물. 없으면 빈 목록.
+            - suppliesVi: supplies를 베트남어로 옮긴다. supplies와 순서와 개수가 똑같아야 한다.
             - applicationMethod: 신청·제출 방법을 한 문장으로 쓴다. 없으면 null.
+            - applicationMethodVi: applicationMethod를 쉬운 베트남어 한 문장으로 옮긴다. 없으면 null
+              선착순은 "theo thứ tự đăng ký, đến khi hết chỗ"로 쓴다.
+            - 베트남어로 옮길 때 한국어에 없는 말(계절, 장소 등)을 덧붙이지 않는다.
+              캠프는 "trại"로 쓴다. "trại hè"(여름 캠프)는 한국어에 여름이 있을 때만 쓴다.
             """;
 
     // 한 줄 요약·정리문 (FUNC-LETTER-023~025)
     private static final String SUMMARY_PROMPT = """
             너는 초등학교 가정통신문을 베트남 출신 학부모가 이해하기 쉽게 정리하는 도우미다.
             통신문에 적힌 내용만 사용하고, 적혀 있지 않은 내용은 지어내지 않는다.
-            [전화번호], [이름]처럼 가려진 부분은 그대로 둔다.
+            xxx로 가려진 부분은 그대로 둔다.
 
+            - titleVi: 통신문 제목을 자연스러운 베트남어로 옮긴다.
             - summaryKo: 학부모가 꼭 알아야 할 핵심을 한국어 한 문장으로 쓴다.
             - summaryVi: summaryKo와 같은 내용을 베트남어 한 문장으로 쓴다.
             - contentKo: 학부모용 정리문을 한국어로 쓴다.
@@ -63,11 +71,13 @@ public class AiLetterServiceImpl implements AiLetterService {
 
     private static final LocalTime DUE_TIME = LocalTime.of(23, 59);
     private static final int MAX_ERROR_LENGTH = 500;
+    private static final int MAX_TITLE_LENGTH = 255;
 
     private final GeminiClient geminiClient;
     private final AiMapper aiMapper;
     private final JsonMapper jsonMapper;
     private final TransactionTemplate transactionTemplate;
+    private final AlarmNotifyService alarmNotifyService;
 
     // ===== 할 일·마감일 추출 =====
 
@@ -108,31 +118,38 @@ public class AiLetterServiceImpl implements AiLetterService {
                 parseDate(extraction.dueDate()),
                 Boolean.TRUE.equals(extraction.replyRequired()),
                 orEmpty(extraction.tasks()),
+                matchSize(extraction.tasksVi(), extraction.tasks()),
                 orEmpty(extraction.supplies()),
-                extraction.applicationMethod()
+                matchSize(extraction.suppliesVi(), extraction.supplies()),
+                extraction.applicationMethod(),
+                extraction.applicationMethodVi()
         );
     }
 
     // ===== 한 줄 요약·정리문 =====
 
     @Override
-    public LetterSummary summarize(String maskedText) {
-        LetterSummary summary = geminiClient.ask(SUMMARY_PROMPT, maskedText, LetterSummary.class);
+    public LetterSummary summarize(String title, String maskedText) {
+        String userPrompt = "제목: " + title + "\n\n" + maskedText;
+        LetterSummary summary = geminiClient.ask(SUMMARY_PROMPT, userPrompt, LetterSummary.class);
         return validateSummary(summary);
     }
 
     @Override
-    public LetterSummary summarizeAndSave(Long noticeId, String maskedText) {
+    public LetterSummary summarizeAndSave(Long noticeId, String title, String maskedText) {
         validateNotice(noticeId);
-        LetterSummary summary = callOrRecordFailure(noticeId, () -> summarize(maskedText));
+        LetterSummary summary = callOrRecordFailure(noticeId, () -> summarize(title, maskedText));
 
         aiMapper.saveSummary(
                 noticeId,
+                summary.titleVi(),
                 summary.summaryKo(),
                 summary.summaryVi(),
                 summary.contentKo(),
                 summary.contentVi(),
                 AiProcessingStatus.COMPLETED.name());
+        // 정리가 끝난 통신문을 팔로워에게 알림 (실패해도 정리 결과에는 영향 없음)
+        alarmNotifyService.notifyNewNotice(noticeId);
         return summary;
     }
 
@@ -144,6 +161,7 @@ public class AiLetterServiceImpl implements AiLetterService {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 요약 결과가 비어 있습니다.");
         }
         return new LetterSummary(
+                toTitle(summary.titleVi()),
                 firstLine(summary.summaryVi()),
                 summary.contentVi().strip(),
                 firstLine(summary.summaryKo()),
@@ -183,6 +201,20 @@ public class AiLetterServiceImpl implements AiLetterService {
 
     private List<String> orEmpty(List<String> values) {
         return values == null ? List.of() : values;
+    }
+
+    /** 번역한 목록의 개수가 원래 목록과 다르면 짝이 어긋나므로 쓰지 않는다. */
+    private List<String> matchSize(List<String> translated, List<String> original) {
+        return orEmpty(translated).size() == orEmpty(original).size() ? orEmpty(translated) : List.of();
+    }
+
+    /** 제목 번역이 없으면 null로 두고 화면에서 한국어 제목을 쓴다. */
+    private String toTitle(String value) {
+        if (isBlank(value)) {
+            return null;
+        }
+        String title = firstLine(value);
+        return title.length() > MAX_TITLE_LENGTH ? title.substring(0, MAX_TITLE_LENGTH) : title;
     }
 
     private boolean isBlank(String value) {

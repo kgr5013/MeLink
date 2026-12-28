@@ -1,0 +1,444 @@
+.meal-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+}
+
+/* 화면에는 안 보이고 스크린리더만 읽는 글자 */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+/* 상단 작은 제목 */
+.meal-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 8px;
+    color: #6b6258;
+    font-weight: 700;
+}
+
+.meal-eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 3px;
+    background: #e8601c;
+}
+
+.meal-title {
+    margin: 0 0 28px;
+    font-size: 40px;
+    font-weight: 800;
+}
+
+/* 학교 · 날짜 · 탭 줄 */
+.meal-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+}
+
+.meal-controls-left {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* 학교 선택 */
+.meal-school select {
+    appearance: none;
+    border: none;
+    background: #1f1f1f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z' fill='%23fff'/%3E%3C/svg%3E") no-repeat right 16px center;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    padding: 10px 40px 10px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.meal-school select:disabled {
+    background-image: none;
+    padding-right: 20px;
+    cursor: default;
+}
+
+/* 날짜 선택 */
+.meal-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid #e5ddd2;
+    border-radius: 999px;
+    padding: 6px 14px;
+}
+
+.meal-date-btn {
+    border: none;
+    background: none;
+    font-size: 14px;
+    color: #333;
+    cursor: pointer;
+    padding: 4px;
+}
+
+.meal-date-label {
+    min-width: 80px;
+    text-align: center;
+    color: #333;
+    white-space: nowrap;
+}
+
+/* 탭 */
+.meal-tabs {
+    display: flex;
+    gap: 10px;
+}
+
+.meal-tab {
+    border: 1px solid #e5ddd2;
+    background: #fff;
+    color: #555;
+    font: inherit;
+    padding: 9px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.meal-tab.is-active {
+    background: #1f1f1f;
+    border-color: #1f1f1f;
+    color: #fff;
+    font-weight: 700;
+}
+
+.meal-lock {
+    margin-left: 4px;
+    font-size: 12px;
+}
+
+/* 2단 배치 */
+.meal-grid {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 28px;
+    align-items: start;
+}
+
+.meal-left,
+.meal-right {
+    display: grid;
+    gap: 28px;
+}
+
+.meal-card {
+    background: #fff;
+    border: 1px solid #ece5db;
+    border-radius: 20px;
+    padding: 32px 36px;
+}
+
+.meal-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 20px;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.meal-badge {
+    font-size: 13px;
+    background: #1f1f1f;
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+/* 주간 보기의 날짜 제목 */
+/* 이번 주 탭의 요일 버튼 */
+.meal-week-days {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 16px;
+    overflow-x: auto;
+}
+
+.meal-week-day {
+    position: relative;
+    flex: 1 0 auto;
+    border: 1px solid #e5ddd2;
+    background: #fff;
+    color: #555;
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.meal-week-day.is-active {
+    background: #e8601c;
+    border-color: #e8601c;
+    color: #fff;
+    font-weight: 700;
+}
+
+/* 급식 없는 날은 흐리게 */
+.meal-week-day.is-empty {
+    color: #b5aca2;
+}
+
+.meal-week-day.is-active.is-empty {
+    color: #fff;
+}
+
+/* 자녀 알레르기 메뉴가 있는 날은 점 표시 */
+.meal-week-day.has-caution::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e8601c;
+}
+
+.meal-week-day.is-active.has-caution::after {
+    background: #fff;
+}
+
+/* 메뉴 한 줄 */
+.meal-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #eee7de;
+    background: none;
+    padding: 16px 4px;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.meal-row:last-child {
+    border-bottom: none;
+}
+
+.meal-row:hover,
+.meal-row.is-selected {
+    background: #faf7f3;
+}
+
+/* 자녀 알레르기에 해당하는 글자만 강조 */
+.meal-allergy-hit {
+    background: #fde0cf;
+    color: #c2410c;
+    font-weight: 700;
+    font-style: normal;
+    border-radius: 4px;
+    padding: 0 3px;
+}
+
+.meal-caution {
+    flex-shrink: 0;
+    background: #e8601c;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+
+.meal-row-name {
+    display: block;
+    font-size: 18px;
+    font-weight: 800;
+    color: #222;
+}
+
+/* 두 번째 줄: 알레르기 */
+.meal-row-sub {
+    display: block;
+    margin-top: 4px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic;
+    color: #6b6258;
+}
+
+/* 급식 없음 · 오류 안내 */
+.meal-empty {
+    padding: 28px 8px;
+    text-align: center;
+    color: #6b6258;
+}
+
+.meal-empty strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #222;
+    font-size: 17px;
+}
+
+.meal-empty a,
+.meal-empty button {
+    display: inline-block;
+    margin-top: 12px;
+    border: none;
+    background: none;
+    color: #e8601c;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* 영양교사 확인 고정 문구 */
+.meal-guide {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+    background: #efe8df;
+    border-radius: 16px;
+    padding: 18px 26px;
+    color: #555;
+    line-height: 1.6;
+}
+
+.meal-guide::before {
+    content: "";
+    flex-shrink: 0;
+    width: 18px;
+    height: 3px;
+    margin-top: 12px;
+    background: #e8601c;
+}
+
+/* 메뉴 재료 설명 카드 */
+.meal-ingredient {
+    position: relative;
+    background: #efe8df;
+    border-color: #efe8df;
+}
+
+.meal-ingredient-body {
+    color: #444;
+    line-height: 1.7;
+}
+
+.meal-ingredient-body .meal-row-name {
+    margin-bottom: 4px;
+}
+
+.meal-ingredient-body p {
+    margin: 12px 0 0;
+}
+
+/* 무료 회원 잠금 화면 */
+.meal-ingredient-lock {
+    position: relative;
+    min-height: 300px;
+}
+
+.meal-skeleton span {
+    display: block;
+    height: 10px;
+    margin: 0 0 22px;
+    background: #e2d9ce;
+    border-radius: 999px;
+}
+
+.meal-skeleton .short {
+    width: 70%;
+}
+
+.meal-lock-box {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 82%;
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.meal-lock-icon {
+    font-size: 26px;
+    margin-bottom: 6px;
+}
+
+.meal-lock-box strong {
+    display: block;
+    font-size: 18px;
+}
+
+.meal-lock-box p {
+    margin: 8px 0;
+    color: #555;
+    font-size: 14px;
+}
+
+.meal-lock-box a {
+    color: #e8601c;
+    font-weight: 700;
+}
+
+/* 알레르기 표시 기준 */
+.meal-rule {
+    margin: 0;
+    color: #555;
+    line-height: 1.7;
+}
+/* 자녀 알레르기 미등록 안내 */
+.meal-allergy-prompt {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 16px;
+    background: #fdf1ea;
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: #555;
+    font-size: 14px;
+}
+
+.meal-allergy-prompt a {
+    color: #e8601c;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.meal-allergy-prompt[hidden] {
+    display: none;
+}
+
+/* 모바일 */
+@media (max-width: 900px) {
+    .meal-grid {
+        grid-template-columns: 1fr;
+    }
+    .meal-title {
+        font-size: 32px;
+    }
+    .meal-card {
+        padding: 24px 20px;
+    }
+}

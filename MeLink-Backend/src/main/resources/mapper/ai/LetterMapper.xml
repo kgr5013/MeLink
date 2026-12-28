@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.ai.mapper.LetterMapper">
+    <select id="findLetters" resultType="backend.spring.melinkbackend.ai.dto.LetterListResponse">
+        SELECT n.notice_id, n.school_id, s.school_name, n.notice_type,
+        n.title, r.title_vi, n.category, n.due_date,
+        CASE WHEN #{premium} THEN n.is_reply_required END AS reply_required,
+        r.summary_ko, r.summary_vi, n.processing_status, n.published_at
+        FROM notices n
+        JOIN schools s ON s.school_id = n.school_id
+        LEFT JOIN notice_ai_results r ON r.notice_id = n.notice_id
+        WHERE ((n.notice_type = 'LETTER'
+        AND EXISTS (SELECT 1 FROM school_follows f
+        WHERE f.school_id = n.school_id AND f.member_id = #{memberId}))
+        OR (n.notice_type != 'LETTER' AND n.uploader_id = #{memberId}))
+        <if test="category != null">
+            AND n.category = #{category}
+        </if>
+        <choose>
+            <when test="sort == 'DEADLINE'">
+                ORDER BY n.due_date IS NULL, n.due_date &lt; NOW(), n.due_date, n.notice_id DESC
+            </when>
+            <otherwise>
+                ORDER BY n.published_at DESC, n.notice_id DESC
+            </otherwise>
+        </choose>
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 볼 수 있는 통신문만 나온다: 가정통신문은 팔로우한 학교, 알림장은 본인이 올린 것 -->
+    <select id="findLetter" resultType="backend.spring.melinkbackend.ai.dto.LetterDetailRow">
+        SELECT n.notice_id, n.school_id, s.school_name, n.notice_type,
+        n.title, r.title_vi, n.category, n.due_date, n.is_reply_required AS reply_required,
+        r.summary_ko, r.summary_vi, r.content_ko, r.content_vi,
+        r.analysis_data, n.original_text, n.processing_status, n.published_at
+        FROM notices n
+        JOIN schools s ON s.school_id = n.school_id
+        LEFT JOIN notice_ai_results r ON r.notice_id = n.notice_id
+        WHERE n.notice_id = #{noticeId}
+        AND ((n.notice_type = 'LETTER'
+        AND EXISTS (SELECT 1 FROM school_follows f
+        WHERE f.school_id = n.school_id AND f.member_id = #{memberId}))
+        OR (n.notice_type != 'LETTER' AND n.uploader_id = #{memberId}))
+    </select>
+
+    <update id="retryLetter">
+        UPDATE notices
+        SET processing_status = 'TEXT_READY'
+        WHERE notice_id = #{noticeId}
+        AND processing_status = 'FAILED'
+    </update>
+</mapper>

@@ -37,6 +37,7 @@ class AiLetterServiceGeminiTest {
         assertThat(result.category()).isEqualTo(LetterCategory.APPLICATION);
         assertThat(result.dueDate()).isEqualTo(LocalDate.of(2026, 10, 1));
         assertThat(result.tasks()).isNotEmpty();
+        assertThat(result.tasksVi()).hasSameSizeAs(result.tasks());
     }
 
     @Test
@@ -44,8 +45,9 @@ class AiLetterServiceGeminiTest {
     void PDF_가정통신문을_요약한다() throws Exception {
         String masked = maskPhoneNumbers(readPdf("letters/digital-camp.pdf"));
 
-        LetterSummary result = aiLetterService.summarize(masked);
+        LetterSummary result = aiLetterService.summarize("2026 AI·SW 디지털새싹 집합형 캠프 신청 안내", masked);
 
+        System.out.println("===== 제목 =====\n" + result.titleVi());
         System.out.println("===== 한 줄 요약 =====\n" + result.summaryKo() + "\n" + result.summaryVi());
         System.out.println("===== 정리문 (한국어) =====\n" + result.contentKo());
         System.out.println("===== 정리문 (베트남어) =====\n" + result.contentVi());

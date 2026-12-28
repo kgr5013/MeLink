@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.feed.mapper.FeedMapper">
+
+    <!-- ⚠ 알림장으로 보는 notice_type 값. 승조 님이 쓰는 값이 다르면 여기만 바꾸면 된다. -->
+    <sql id="diaryType">'DIARY'</sql>
+
+    <!-- 가정통신문 · 알림장 (팔로우한 학교, PRIVATE은 올린 본인만) -->
+    <sql id="noticeItems">
+        SELECT CASE WHEN n.notice_type = <include refid="diaryType"/> THEN 'DIARY' ELSE 'NOTICE' END AS item_type,
+        n.notice_id AS item_id,
+        n.school_id,
+        s.school_name,
+        n.title,
+        (SELECT r.summary_vi FROM notice_ai_results r WHERE r.notice_id = n.notice_id) AS summary,
+        n.category,
+        DATE(n.due_date) AS due_date,
+        n.is_reply_required AS reply_required,
+        NULL AS author_nickname,
+        NULL AS author_grade,
+        0 AS like_count,
+        0 AS comment_count,
+        COALESCE(n.published_at, n.created_at) AS created_at
+        FROM notices n
+        JOIN school_follows sf ON sf.school_id = n.school_id AND sf.member_id = #{memberId}
+        JOIN schools s ON s.school_id = n.school_id
+        WHERE (n.visibility &lt;&gt; 'PRIVATE' OR n.uploader_id = #{memberId})
+    </sql>
+
+    <!-- 급식 (팔로우한 학교, 오늘까지) -->
+    <sql id="mealItems">
+        SELECT 'MEAL' AS item_type,
+        sm.meal_id AS item_id,
+        sm.school_id,
+        s.school_name,
+        CONCAT(DATE_FORMAT(sm.meal_date, '%c월 %e일'), ' ', sm.meal_type) AS title,
+        (SELECT GROUP_CONCAT(mi.menu_name_ko ORDER BY mi.meal_item_id SEPARATOR ' · ')
+        FROM meal_items mi WHERE mi.meal_id = sm.meal_id) AS summary,
+        NULL AS category,
+        NULL AS due_date,
+        FALSE AS reply_required,
+        NULL AS author_nickname,
+        NULL AS author_grade,
+        0 AS like_count,
+        0 AS comment_count,
+        TIMESTAMP(sm.meal_date, '08:00:00') AS created_at
+        FROM school_meals sm
+        JOIN school_follows sf ON sf.school_id = sm.school_id AND sf.member_id = #{memberId}
+        JOIN schools s ON s.school_id = sm.school_id
+        WHERE sm.meal_date &lt;= CURDATE()
+        AND sm.is_no_meal = FALSE
+    </sql>
+
+    <!-- 학부모 게시글 (팔로우한 학교) -->
+    <sql id="postItems">
+        SELECT 'POST' AS item_type,
+        p.post_id AS item_id,
+        p.school_id,
+        s.school_name,
+        p.title,
+        LEFT(p.content, 100) AS summary,
+        NULL AS category,
+        NULL AS due_date,
+        FALSE AS reply_required,
+        m.nickname AS author_nickname,
+        (SELECT MIN(c.grade) FROM children c WHERE c.member_id = p.member_id) AS author_grade,
+        (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.post_id) AS like_count,
+        (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.post_id AND c.is_deleted = FALSE) AS comment_count,
+        p.created_at
+        FROM posts p
+        JOIN school_follows sf ON sf.school_id = p.school_id AND sf.member_id = #{memberId}
+        JOIN schools s ON s.school_id = p.school_id
+        JOIN members m ON m.member_id = p.member_id
+        WHERE p.is_deleted = FALSE
+    </sql>
+
+    <!-- 컬럼 순서는 FeedItemResponse 순서와 같게 유지 -->
+    <select id="findFeedItems" resultType="backend.spring.melinkbackend.feed.dto.FeedItemResponse">
+        SELECT item_type, item_id, school_id, school_name, title, summary, category, due_date,
+        reply_required, author_nickname, author_grade, like_count, comment_count, created_at
+        FROM (
+        <include refid="noticeItems"/>
+        UNION ALL
+        <include refid="mealItems"/>
+        UNION ALL
+        <include refid="postItems"/>
+        ) feed
+        <if test="type != 'ALL'">
+            WHERE item_type = #{type}
+        </if>
+        ORDER BY
+        <if test="sort == 'POPULAR'">
+            (like_count + comment_count) DESC,
+        </if>
+        <if test="sort == 'DEADLINE'">
+            (due_date IS NULL OR due_date &lt; CURDATE()) ASC,
+            due_date ASC,
+        </if>
+        created_at DESC, item_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 마감 임박 할 일: 안 끝났고 마감이 오늘 이후인 것, 가까운 순 -->
+    <select id="findUrgentTasks" resultType="backend.spring.melinkbackend.feed.dto.FeedTaskResponse">
+        SELECT task_id, task_title, category, DATE(due_date) AS due_date
+        FROM tasks
+        WHERE member_id = #{memberId}
+        AND is_completed = FALSE
+        AND due_date &gt;= CURDATE()
+        ORDER BY due_date ASC, task_id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 대표 학교의 오늘 급식 (중식 우선) -->
+    <select id="findTodayMeal" resultType="backend.spring.melinkbackend.feed.dto.FeedMealResponse">
+        SELECT sm.meal_id, s.school_name, sm.meal_date, sm.meal_type, sm.is_no_meal AS no_meal
+        FROM school_follows sf
+        JOIN school_meals sm ON sm.school_id = sf.school_id AND sm.meal_date = CURDATE()
+        JOIN schools s ON s.school_id = sm.school_id
+        WHERE sf.member_id = #{memberId}
+        AND sf.is_representative = TRUE
+        ORDER BY (sm.meal_type = '중식') DESC, sm.meal_id ASC
+        LIMIT 1
+    </select>
+
+    <select id="findMealItems" resultType="backend.spring.melinkbackend.feed.dto.FeedMealItemResponse">
+        SELECT mi.menu_name_ko,
+        mi.menu_name_vi,
+        (SELECT GROUP_CONCAT(a.allergy_number ORDER BY a.allergy_number SEPARATOR ',')
+        FROM meal_item_allergies mia
+        JOIN allergy_items a ON a.allergy_id = mia.allergy_id
+        WHERE mia.meal_item_id = mi.meal_item_id) AS allergy_numbers
+        FROM meal_items mi
+        WHERE mi.meal_id = #{mealId}
+        ORDER BY mi.meal_item_id
+    </select>
+
+    <!-- 내 팔로우 학교 (대표 학교 먼저) -->
+    <select id="findFollowSchools" resultType="backend.spring.melinkbackend.feed.dto.FeedSchoolResponse">
+        SELECT s.school_id,
+        s.school_name,
+        sf.is_representative AS representative,
+        (SELECT COUNT(*) FROM school_follows f WHERE f.school_id = s.school_id) AS follower_count
+        FROM school_follows sf
+        JOIN schools s ON s.school_id = sf.school_id
+        WHERE sf.member_id = #{memberId}
+        ORDER BY sf.is_representative DESC, sf.followed_at ASC
+    </select>
+
+    <!-- 유료 회원: 유료 요금제 구독이 ACTIVE이고 아직 안 끝남 (스키마 트리거와 같은 기준) -->
+    <select id="isPremiumMember" resultType="boolean">
+        SELECT EXISTS (
+        SELECT 1
+        FROM subscriptions sub
+        JOIN subscription_plans pl ON pl.plan_id = sub.plan_id
+        WHERE sub.member_id = #{memberId}
+        AND sub.status = 'ACTIVE'
+        AND sub.end_date &gt; NOW()
+        AND pl.price &gt; 0
+        )
+    </select>
+</mapper>

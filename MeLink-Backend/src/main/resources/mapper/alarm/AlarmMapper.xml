@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.alarm.mapper.AlarmMapper">
+
+    <insert id="insertAlarm" useGeneratedKeys="true" keyProperty="notificationId">
+        INSERT INTO notifications (member_id, notification_type, title, content, related_type, related_id)
+        VALUES (#{memberId}, #{notificationType}, #{title}, #{content}, #{relatedType}, #{relatedId})
+    </insert>
+
+    <select id="findAlarms" resultType="backend.spring.melinkbackend.alarm.domain.Alarm">
+        SELECT notification_id, member_id, notification_type, title, content,
+        related_type, related_id, is_read, email_sent, created_at, read_at
+        FROM notifications
+        WHERE member_id = #{memberId}
+        <if test="type != null">
+            AND notification_type = #{type}
+        </if>
+        ORDER BY created_at DESC, notification_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findUnreadAlarmsByType" resultType="backend.spring.melinkbackend.alarm.domain.Alarm">
+        SELECT notification_id, member_id, notification_type, title, content,
+        related_type, related_id, is_read, email_sent, created_at, read_at
+        FROM notifications
+        WHERE member_id = #{memberId}
+        AND notification_type = #{type}
+        AND is_read = FALSE
+        ORDER BY created_at DESC, notification_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(*)
+        FROM notifications
+        WHERE member_id = #{memberId}
+        AND is_read = FALSE
+    </select>
+
+    <!-- 이미 읽은 알림이어도 1을 반환하도록 is_read 조건은 넣지 않음 -->
+    <update id="updateRead">
+        UPDATE notifications
+        SET is_read = TRUE,
+        read_at = COALESCE(read_at, NOW())
+        WHERE member_id = #{memberId}
+        AND notification_id = #{notificationId}
+    </update>
+
+    <update id="updateAllRead">
+        UPDATE notifications
+        SET is_read = TRUE,
+        read_at = NOW()
+        WHERE member_id = #{memberId}
+        AND is_read = FALSE
+    </update>
+
+    <!-- 내 알림만 지워지도록 member_id 조건을 같이 검 -->
+    <delete id="deleteAlarm">
+        DELETE FROM notifications
+        WHERE member_id = #{memberId}
+        AND notification_id = #{notificationId}
+    </delete>
+
+    <!-- 이메일 알림 -->
+    <select id="findEmailTarget" resultType="backend.spring.melinkbackend.alarm.dto.AlarmEmailTarget">
+        SELECT member_id,
+        email,
+        email_notification_enabled AS email_enabled
+        FROM members
+        WHERE member_id = #{memberId}
+    </select>
+
+    <select id="findEmailEnabled" resultType="java.lang.Boolean">
+        SELECT email_notification_enabled
+        FROM members
+        WHERE member_id = #{memberId}
+    </select>
+
+    <update id="updateEmailEnabled">
+        UPDATE members
+        SET email_notification_enabled = #{enabled}
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updateEmailSent">
+        UPDATE notifications
+        SET email_sent = TRUE
+        WHERE notification_id = #{notificationId}
+    </update>
+
+</mapper>

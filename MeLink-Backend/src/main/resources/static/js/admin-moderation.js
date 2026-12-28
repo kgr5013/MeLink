@@ -3,7 +3,7 @@
     const {get, patch, remove, el, formatDate} = MelinkApi;
     const reports = document.querySelector('.moderation').dataset.reports === 'true';
     const base = reports ? '/api/admin/reports' : '/api/admin/posts';
-    const types = {POST: '게시글', COMMENT: '댓글', MESSAGE: '쪽지', NOTICE_AI: '정리 오류', MEAL_ITEM: '메뉴 오류'};
+    const types = {POST: '게시글', COMMENT: '댓글', MESSAGE: '쪽지', NOTICE: '정리 오류', MEAL_ITEM: '메뉴 오류'};
     const filters = byId('filters');
     const dialog = byId('confirm');
     const detail = byId('detail');

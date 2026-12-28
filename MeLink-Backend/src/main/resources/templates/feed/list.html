@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{feed.title}">홈 피드</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/feed/feed-list.js')}"></th:block>
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <p class="feed-eyebrow" th:text="#{feed.eyebrow}">피드</p>
+    <h2 class="feed-title" th:text="#{feed.title}">홈 피드</h2>
+
+    <!-- 팔로우한 학교가 없을 때 -->
+    <div id="noFollowGuide" class="info-box hidden">
+        <div class="card-title" th:text="#{feed.noFollow.title}">아직 팔로우한 학교가 없어요</div>
+        <div class="card-meta" th:text="#{feed.noFollow.sub}">학교를 찾아 팔로우하면 소식이 여기에 모여요.</div>
+        <div class="info-actions">
+            <a class="btn btn-primary" th:href="@{/schools}" th:text="#{feed.noFollow.button}">학교 찾기</a>
+        </div>
+    </div>
+
+    <div id="feedBody">
+        <!-- 마감 임박 할 일 (있을 때만 보임) -->
+        <section id="taskBox" class="feed-box task-box hidden">
+            <h3 class="feed-box-title" th:text="#{feed.task.title}">마감 임박 할 일</h3>
+            <ul id="taskList" class="task-list"></ul>
+        </section>
+
+        <div class="feed-toolbar">
+            <button type="button" class="feed-tab is-active" data-type="ALL" th:text="#{feed.tab.all}">전체</button>
+            <button type="button" class="feed-tab" data-type="NOTICE" th:text="#{feed.tab.notice}">가정통신문</button>
+            <button type="button" class="feed-tab" data-type="DIARY" th:text="#{feed.tab.diary}">알림장</button>
+            <button type="button" class="feed-tab" data-type="MEAL" th:text="#{feed.tab.meal}">급식</button>
+            <button type="button" class="feed-tab" data-type="POST" th:text="#{feed.tab.post}">학부모 게시판</button>
+            <select id="sortSelect" class="feed-sort">
+                <option value="LATEST" th:text="#{feed.sort.latest}">최신순</option>
+                <option value="POPULAR" th:text="#{feed.sort.popular}">인기순</option>
+                <option value="DEADLINE" th:text="#{feed.sort.deadline}">마감 임박순</option>
+            </select>
+        </div>
+
+        <div class="feed-layout">
+            <!-- 왼쪽: 피드 카드 -->
+            <section class="feed-main">
+                <ul id="feedCards" class="feed-list"></ul>
+                <p id="emptyMessage" class="empty hidden" th:text="#{feed.empty}">아직 새 소식이 없어요.</p>
+                <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
+            </section>
+
+            <!-- 오른쪽: 오늘 급식 · 내 팔로우 학교 · 글쓰기 -->
+            <aside class="feed-side">
+                <section class="feed-box">
+                    <h3 class="feed-box-title" th:text="#{feed.meal.title}">오늘 급식</h3>
+                    <ul id="mealList" class="meal-list"></ul>
+                    <p id="mealEmpty" class="side-empty hidden" th:text="#{feed.meal.empty}">오늘은 급식 정보가 없어요.</p>
+                    <a class="side-link" th:href="@{/meals}" th:text="#{feed.meal.more}">급식 전체 보기 →</a>
+                </section>
+
+                <section class="feed-box">
+                    <h3 class="feed-box-title" th:text="#{feed.school.title}">내 팔로우 학교</h3>
+                    <ul id="schoolList" class="side-list"></ul>
+                    <div class="plan-row">
+                        <span id="planBadge" class="fbadge fbadge-soft" th:text="#{feed.plan.free}">무료</span>
+                        <span id="planText" th:text="#{feed.plan.freeText}">학교 1곳까지 팔로우</span>
+                    </div>
+                    <a class="side-link" th:href="@{/schools}" th:text="#{feed.school.more}">+ 학교 더 찾기</a>
+                </section>
+
+                <a id="writeButton" class="btn-write" th:href="@{/posts/new}" th:text="#{post.write}">글쓰기</a>
+            </aside>
+        </div>
+    </div>
+</main>
+</body>
+</html>

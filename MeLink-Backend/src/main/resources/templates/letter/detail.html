@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{gnb.letters}">가정통신문</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/letter/letter-detail.js')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/letter.css}">
+</head>
+<body>
+<main class="page letter-page" layout:fragment="content">
+    <!-- 화면을 열 때는 비어 있고, letter-detail.js가 /api/letters/{noticeId}를 불러 채운다. -->
+    <section id="letterDetail"
+             th:data-notice-id="${noticeId}"
+             th:data-lang="${#locale.language}"
+             th:data-due-passed="#{letter.duePassed}">
+
+        <a class="back-link" th:href="@{/letters}" th:text="#{letter.backToList}">← 목록으로</a>
+
+        <p id="errorMessage" class="empty hidden"></p>
+
+        <div id="letterBody" class="hidden">
+            <!-- 머리말 -->
+            <article class="info-box">
+                <div class="feed-card-head">
+                    <span id="category" class="fbadge fbadge-soft hidden"
+                          th:data-application="#{letter.category.application}"
+                          th:data-reply="#{letter.category.reply}"
+                          th:data-consent="#{letter.category.consent}"
+                          th:data-event="#{letter.category.event}"
+                          th:data-notice="#{letter.category.notice}"></span>
+                    <span id="replyBadge" class="fbadge fbadge-orange hidden" th:text="#{letter.replyRequired}">회신 필요</span>
+                    <span id="dDay" class="fbadge fbadge-yellow hidden"></span>
+                </div>
+                <h2 class="board-title" id="letterTitle"></h2>
+                <p class="card-meta" id="letterMeta"></p>
+                <p class="letter-due hidden" id="dueLine">
+                    <span th:text="#{letter.dueDate}">마감일</span> <strong id="dueDate"></strong>
+                </p>
+                <p class="letter-summary hidden" id="summary"></p>
+            </article>
+
+            <!-- 아직 정리 중 -->
+            <p id="pendingBox" class="letter-state hidden" th:text="#{letter.pending}">정리하고 있어요. 잠시 후 다시 확인해 주세요.</p>
+
+            <!-- 정리 실패: 요금제와 관계없이 원문 -->
+            <section id="failedBox" class="hidden">
+                <div class="letter-state">
+                    <p th:text="#{letter.failed}">정리하지 못해서 원문을 보여 드려요.</p>
+                    <button type="button" class="btn btn-small" id="retryButton" th:text="#{letter.retry}">다시 시도</button>
+                </div>
+                <h3 class="section-title" th:text="#{letter.original}">원문</h3>
+                <div class="info-box letter-original" id="originalText"></div>
+            </section>
+
+            <!-- 무료 회원 잠금 안내 -->
+            <section id="lockedBox" class="letter-locked hidden">
+                <p class="letter-locked-title" th:text="#{letter.locked.title}">정리문 전체는 유료 회원만 볼 수 있어요</p>
+                <p th:text="#{letter.locked.desc}">할 일, 준비물, 신청 방법까지 정리해 드려요.</p>
+                <a class="btn btn-primary" th:href="@{/subscription}" th:text="#{letter.locked.button}">요금제 보기</a>
+            </section>
+
+            <!-- 정리문 (유료) -->
+            <section id="contentBox" class="hidden">
+                <div class="letter-content-head">
+                    <h3 class="section-title" th:text="#{letter.content}">정리문</h3>
+                    <button type="button" class="btn btn-small" id="compareButton"
+                            aria-expanded="false" aria-controls="compareBox"
+                            th:data-open="#{letter.compare.open}" th:data-close="#{letter.compare.close}"
+                            th:text="#{letter.compare.open}">원문과 비교하기</button>
+                </div>
+                <dl class="info-box letter-content" id="contentRows"></dl>
+
+                <!-- 원문·정리문 비교: 버튼을 누르면 /api/letters/{noticeId}/compare를 불러 채운다. -->
+                <div id="compareBox" class="letter-compare hidden">
+                    <div class="info-box">
+                        <h4 class="letter-compare-title" th:text="#{letter.original}">원문</h4>
+                        <div class="letter-original" id="compareOriginal" lang="ko"></div>
+                    </div>
+                    <div class="info-box">
+                        <h4 class="letter-compare-title" th:text="#{letter.content}">정리문</h4>
+                        <dl id="compareRows"></dl>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 할 일·준비물·신청 방법 (유료) -->
+            <section id="taskBox" class="hidden">
+                <h3 class="section-title" th:text="#{letter.tasks}">할 일</h3>
+                <div class="info-box">
+                    <ul class="letter-list" id="taskList"></ul>
+                    <p class="letter-sub hidden" id="supplyLine">
+                        <strong th:text="#{letter.supplies}">준비물</strong> <span id="supplies"></span>
+                    </p>
+                    <p class="letter-sub hidden" id="methodLine">
+                        <strong th:text="#{letter.method}">신청 방법</strong> <span id="method"></span>
+                    </p>
+                </div>
+            </section>
+
+            <!-- 항상 보이는 안내 -->
+            <p class="letter-notice" th:text="#{letter.teacherNotice}">AI가 정리한 내용이라 틀릴 수 있어요. 중요한 내용은 담임교사에게 확인하세요.</p>
+        </div>
+    </section>
+</main>
+</body>
+</html>

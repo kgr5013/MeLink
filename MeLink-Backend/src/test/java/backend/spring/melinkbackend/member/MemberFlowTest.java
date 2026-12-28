@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.member;
 
+import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
 import backend.spring.melinkbackend.common.config.GlobalModelAdvice;
 import backend.spring.melinkbackend.common.config.LocaleConfig;
 import backend.spring.melinkbackend.common.config.SecurityConfig;
@@ -80,6 +81,11 @@ class MemberFlowTest {
             messages.setBasename("messages");
             messages.setDefaultEncoding("UTF-8");
             return messages;
+        }
+
+        @Bean
+        AlarmNotifyService alarmNotifyService() {
+            return mock(AlarmNotifyService.class);
         }
 
         @Bean

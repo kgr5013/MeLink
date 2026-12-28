@@ -18,7 +18,7 @@ import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 @Transactional(readOnly = true)
 public class ModerationService {
     private static final Set<String> PUBLIC_TYPES = Set.of("POST", "COMMENT");
-    private static final Set<String> REVIEW_TYPES = Set.of("NOTICE_AI", "MEAL_ITEM");
+    private static final Set<String> REVIEW_TYPES = Set.of("NOTICE", "MEAL_ITEM");
     private static final int SIZE = 20;
     private final ModerationMapper mapper;
     private final PostService posts;

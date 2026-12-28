@@ -50,10 +50,10 @@
                        (sender_deleted AND receiver_deleted), created_at
                 FROM messages WHERE message_id = #{id}
             </when>
-            <when test="type == 'NOTICE_AI'">
-                SELECT ai_result_id, NULL, NULL, '가정통신문 정리',
+            <when test="type == 'NOTICE'">
+                SELECT notice_id, NULL, NULL, '가정통신문 정리',
                        CONCAT_WS(CHAR(10), summary_ko, summary_vi, content_ko, content_vi), FALSE, NULL
-                FROM notice_ai_results WHERE ai_result_id = #{id}
+                FROM notice_ai_results WHERE notice_id = #{id} ORDER BY ai_result_id DESC LIMIT 1
             </when>
             <when test="type == 'MEAL_ITEM'">
                 SELECT meal_item_id, NULL, NULL, menu_name_ko,

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.meal.mapper.MealMapper">
+    <select id="findSchoolCode" resultType="backend.spring.melinkbackend.meal.domain.MealSchoolCode">
+        SELECT school_id AS schoolId, office_code AS officeCode, school_code AS schoolCode
+        FROM schools
+        WHERE school_id = #{schoolId}
+    </select>
+
+    <!-- 팔로우 된 학교만 메일 가져옴 -->
+    <select id="findFollowedSchoolIds" resultType="long">
+        SELECT DISTINCT school_id
+        FROM school_follows
+    </select>
+
+    <!-- 같은 학교·날짜·식사가 이미 있으면 내용만 갱신 -->
+    <insert id="upsertSchoolMeal">
+        INSERT INTO school_meals (school_id, meal_date, meal_type, calories, menu_description, is_no_meal)
+        VALUES (#{schoolId}, #{mealDate}, #{mealType}, #{calories}, #{menuDescription}, FALSE)
+        AS new_meal
+        ON DUPLICATE KEY UPDATE
+        calories = new_meal.calories,
+        menu_description = new_meal.menu_description,
+        is_no_meal = FALSE
+    </insert>
+
+    <select id="findMealId" resultType="long">
+        SELECT meal_id
+        FROM school_meals
+        WHERE school_id = #{schoolId}
+        AND meal_date = #{mealDate}
+        AND meal_type = #{mealType}
+    </select>
+
+    <!-- 메뉴를 새로 넣기 전에 지움 (메뉴별 알레르기는 CASCADE로 같이 지워짐) -->
+    <delete id="deleteMealItems">
+        DELETE FROM meal_items
+        WHERE meal_id = #{mealId}
+    </delete>
+
+    <insert id="insertMealItem" useGeneratedKeys="true" keyProperty="mealItemId" keyColumn="meal_item_id">
+        INSERT INTO meal_items (meal_id, menu_name_ko)
+        VALUES (#{mealId}, #{menuNameKo})
+    </insert>
+
+    <!-- 알레르기 번호(1~19) → allergy_items의 ID로 바꿔서 연결 -->
+    <insert id="insertMealItemAllergies">
+        INSERT IGNORE INTO meal_item_allergies (meal_item_id, allergy_id)
+        SELECT #{mealItemId}, allergy_id
+        FROM allergy_items
+        WHERE allergy_number IN
+        <foreach collection="allergyNumbers" item="number" open="(" separator="," close=")">
+            #{number}
+        </foreach>
+    </insert>
+
+</mapper>

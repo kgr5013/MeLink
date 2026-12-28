@@ -7,7 +7,10 @@ public record LetterExtraction(
         String dueDate,
         Boolean replyRequired,
         List<String> tasks,
+        List<String> tasksVi,
         List<String> supplies,
-        String applicationMethod
+        List<String> suppliesVi,
+        String applicationMethod,
+        String applicationMethodVi
 ) {
 }

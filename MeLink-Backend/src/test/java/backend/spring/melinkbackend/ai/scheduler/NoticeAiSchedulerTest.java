@@ -40,9 +40,9 @@ class NoticeAiSchedulerTest {
         // 1. 상황: Gemini가 이렇게 답한다고 정해 둔다
         given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
                 .willReturn(new LetterExtraction("신청", "2026-10-01", false,
-                        List.of("캠프 신청"), List.of(), "홈페이지 신청"));
+                        List.of("캠프 신청"), List.of("Đăng ký trại"), List.of(), List.of(), "홈페이지 신청", null));
         given(geminiClient.ask(anyString(), anyString(), eq(LetterSummary.class)))
-                .willReturn(new LetterSummary("vi", "vi 정리", "ko", "ko 정리"));
+                .willReturn(new LetterSummary("title", "vi", "vi 정리", "ko", "ko 정리"));
 
         // 2. 실행: 1분 기다리는 대신 직접 부른다
         noticeAiScheduler.processPendingNotices();
@@ -77,6 +77,22 @@ class NoticeAiSchedulerTest {
         // 상태가 그대로이고, Gemini를 한 번도 부르지 않았다
         assertThat(findStatus(noticeId)).isEqualTo("COMPLETED");
         verify(geminiClient, never()).ask(anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("TEST-LETTER-047 계속 실패하면 자동 재시도는 2번에서 멈춘다")
+    void 자동_재시도는_2번까지만_한다() {
+        Long noticeId = insertNotice("TEXT_READY");
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
+                .willThrow(new RuntimeException("429 Too Many Requests"));
+
+        for (int i = 0; i < 5; i++) {
+            noticeAiScheduler.processPendingNotices();
+        }
+
+        assertThat(findStatus(noticeId)).isEqualTo("FAILED");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT retry_count FROM notice_ai_results WHERE notice_id = ?", Integer.class, noticeId)).isEqualTo(2);
     }
 
     private Long insertNotice(String status) {

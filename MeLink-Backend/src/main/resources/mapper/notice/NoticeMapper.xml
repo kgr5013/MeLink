@@ -3,21 +3,23 @@
 
 <mapper namespace="backend.spring.melinkbackend.notice.mapper.NoticeMapper">
 
-    <!-- not null 부분 해결해야 됨. (승조 님 작업 중) -->
-    <insert id="postNotice">
-        INSERT INTO notices
-        VALUES(#{school_id}, #{source_url})
+    <insert id="postNotice" useGeneratedKeys="true" keyProperty="noticeId">
+        INSERT INTO notices (external_id, school_id, notice_type, title, source_type, source_url, original_text,
+                             is_personal_info_removed, visibility, processing_status, published_at)
+        VALUES (#{externalId}, #{schoolId}, #{noticeType}, #{title}, #{sourceType}, #{sourceUrl}, #{originalText},
+                #{personalInfoRemoved}, #{visibility}, #{processingStatus}, #{publishedAt})
     </insert>
 
-    <select id="findAllSchools" resultType="Schools">
-        SELECT school_id, school_code, office_code
-        FROM schools
+    <!-- 여러 명이 팔로우해도 학교는 한 번만 조회한다. -->
+    <select id="findFollowedSchools" resultType="Schools">
+        SELECT s.school_id, s.school_code, s.office_code, s.school_name,
+               MIN(f.followed_at) AS first_followed_at
+        FROM schools s
+        JOIN school_follows f ON f.school_id = s.school_id
+        GROUP BY s.school_id, s.school_code, s.office_code, s.school_name
     </select>
 
-    <select id="findSourceUrl" resultType="String">
-        SELECT source_url
-        FROM notices
-        WHERE school_id = #{school_id}
-        ORDER BY created_at DESC LIMIT 1
+    <select id="existsByExternalId" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM notices WHERE external_id = #{externalId})
     </select>
 </mapper>

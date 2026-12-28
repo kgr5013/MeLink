@@ -27,6 +27,7 @@ public interface AiMapper {
 
     // 요약·정리문 저장. 할 일 추출 결과가 있는 행에 이어서 채운다.
     void saveSummary(@Param("noticeId") Long noticeId,
+                     @Param("titleVi") String titleVi,
                      @Param("summaryKo") String summaryKo,
                      @Param("summaryVi") String summaryVi,
                      @Param("contentKo") String contentKo,
@@ -34,6 +35,9 @@ public interface AiMapper {
                      @Param("processingStatus") String processingStatus);
 
     List<PendingNotice> findPendingNotices(@Param("limit") int limit);
+
+    // 실패한 건을 다시 대기 상태로 돌린다. 한 건당 maxRetry번까지만
+    int requeueFailedNotices(@Param("maxRetry") int maxRetry);
 
     int markProcessing(@Param("noticeId") Long noticeId);
 

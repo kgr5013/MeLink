@@ -1,0 +1,408 @@
+.alarm-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+}
+
+.alarm-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 8px;
+    color: #6b6258;
+    font-weight: 700;
+}
+
+.alarm-eyebrow::before {
+    content: "";
+    width: 18px;
+    height: 3px;
+    background: #e8601c;
+}
+
+.alarm-title {
+    margin: 0 0 28px;
+    font-size: 40px;
+    font-weight: 800;
+}
+
+.alarm-card {
+    background: #fff;
+    border: 1px solid #ece5db;
+    border-radius: 20px;
+    padding: 32px 36px;
+}
+
+.alarm-card-title {
+    margin: 0 0 16px;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+/* 마감 임박 (상단 고정) */
+.alarm-pinned {
+    margin-bottom: 24px;
+}
+
+.alarm-pinned[hidden] {
+    display: none;
+}
+
+.alarm-pinned-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border: none;
+    background: none;
+    padding: 6px 0;
+    text-align: left;
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+/* 필터 · 모두 읽음 */
+.alarm-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+/* 필터가 길면 이 부분만 옆으로 스크롤 */
+.alarm-filters {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.alarm-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.alarm-filter {
+    border: 1px solid #e5ddd2;
+    background: #fff;
+    color: #555;
+    font: inherit;
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.alarm-filter.is-active {
+    background: #1f1f1f;
+    border-color: #1f1f1f;
+    color: #fff;
+    font-weight: 700;
+}
+
+.alarm-read-all {
+    flex-shrink: 0;
+    border: none;
+    background: #1f1f1f;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    padding: 10px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* 2단 배치 */
+.alarm-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 28px;
+    align-items: start;
+}
+
+/* 알림 한 줄 */
+.alarm-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #eee7de;
+    background: none;
+    padding: 20px 4px;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+.alarm-row:last-child {
+    border-bottom: none;
+}
+
+.alarm-row:hover {
+    background: #faf7f3;
+}
+
+/* 안 읽은 알림 점 (읽은 알림은 같은 폭의 빈칸) */
+.alarm-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.alarm-row.is-unread .alarm-dot {
+    background: #e8601c;
+}
+
+.alarm-badge {
+    flex-shrink: 0;
+    background: #fde6da;
+    color: #e8601c;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.alarm-badge.is-strong {
+    background: #e8601c;
+    color: #fff;
+}
+
+.alarm-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.alarm-row-title {
+    display: block;
+    font-size: 16px;
+    color: #222;
+}
+
+.alarm-row.is-unread .alarm-row-title {
+    font-weight: 700;
+}
+
+.alarm-row-content {
+    display: block;
+    margin-top: 4px;
+    color: #6b6258;
+    font-size: 14px;
+}
+
+.alarm-time {
+    flex-shrink: 0;
+    color: #9a9187;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* 더 보기 · 빈 화면 */
+.alarm-more-wrap {
+    text-align: center;
+}
+
+.alarm-more {
+    margin-top: 16px;
+    border: 1px solid #e5ddd2;
+    background: #fff;
+    font: inherit;
+    padding: 8px 24px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.alarm-more[hidden] {
+    display: none;
+}
+
+.alarm-empty {
+    padding: 40px 8px;
+    text-align: center;
+    color: #6b6258;
+}
+
+.alarm-empty strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #222;
+    font-size: 17px;
+}
+
+.alarm-empty button {
+    margin-top: 12px;
+    border: none;
+    background: none;
+    color: #e8601c;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* 수신 설정 */
+.alarm-setting {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid #eee7de;
+}
+
+label.alarm-setting {
+    cursor: pointer;
+}
+
+.alarm-setting-text strong {
+    display: block;
+    font-size: 16px;
+}
+
+.alarm-setting-text span {
+    display: block;
+    margin-top: 4px;
+    color: #6b6258;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.alarm-setting-always {
+    flex-shrink: 0;
+    color: #2f7d4f;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* 토글 스위치 */
+.alarm-switch {
+    flex-shrink: 0;
+    appearance: none;
+    position: relative;
+    width: 46px;
+    height: 26px;
+    border-radius: 999px;
+    background: #d9d2c8;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.alarm-switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s;
+}
+
+.alarm-switch:checked {
+    background: #e8601c;
+}
+
+.alarm-switch:checked::after {
+    transform: translateX(20px);
+}
+
+.alarm-switch:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.alarm-setting-msg {
+    min-height: 20px;
+    margin: 8px 0 12px;
+    color: #6b6258;
+    font-size: 13px;
+}
+
+.alarm-setting-msg.is-error {
+    color: #c2410c;
+}
+
+/* 요금제 안내 */
+.alarm-guide {
+    margin: 0;
+    padding-left: 18px;
+    color: #555;
+    line-height: 1.9;
+}
+
+/* 모바일 */
+@media (max-width: 900px) {
+    .alarm-grid {
+        grid-template-columns: 1fr;
+    }
+    .alarm-title {
+        font-size: 32px;
+    }
+    .alarm-card {
+        padding: 24px 20px;
+    }
+
+    /* 좁은 화면: 필터는 여러 줄, 모두 읽음은 아래 오른쪽 */
+    .alarm-controls {
+        flex-wrap: wrap;
+    }
+    .alarm-filters {
+        flex-basis: 100%;
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+    .alarm-read-all {
+        margin-left: auto;
+    }
+}
+
+/* ===== 알림 하나씩 삭제 ===== */
+.alarm-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.alarm-item .alarm-row {
+    flex: 1;
+    min-width: 0;
+}
+
+.alarm-delete {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin-right: 8px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #999;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.alarm-delete:hover,
+.alarm-delete:focus-visible {
+    background: #f2f2f2;
+    color: #333;
+}
+
+.alarm-delete:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.alarm-delete-error {
+    margin: 0 0 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #fdecea;
+    color: #c0392b;
+    font-size: 14px;
+}

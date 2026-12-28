@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 신고 창. report-dialog.js의 ReportDialog.open(...)으로 연다 -->
+<dialog th:fragment="dialog" id="reportDialog" class="message-dialog"
+        th:data-done-text="#{report.done}" th:data-empty-text="#{report.reason.empty}" th:data-login-text="#{report.login}">
+    <form id="reportForm">
+        <h3 class="feed-box-title" th:text="#{report.title}">신고하기</h3>
+        <p class="card-meta" th:text="#{report.guide}">신고 사유를 골라 주세요. 신고한 사람은 상대에게 알려지지 않아요.</p>
+
+        <!-- 게시글·댓글·쪽지 신고 사유 -->
+        <div id="contentReasons" class="report-reasons">
+            <label><input type="radio" name="reportReason" value="SPAM"> <span th:text="#{report.reason.spam}">스팸·광고</span></label>
+            <label><input type="radio" name="reportReason" value="ABUSE"> <span th:text="#{report.reason.abuse}">욕설·비방</span></label>
+            <label><input type="radio" name="reportReason" value="PERSONAL_INFO"> <span th:text="#{report.reason.personalInfo}">개인정보 노출</span></label>
+            <label><input type="radio" name="reportReason" value="INAPPROPRIATE"> <span th:text="#{report.reason.inappropriate}">부적절한 내용</span></label>
+            <label><input type="radio" name="reportReason" value="ETC"> <span th:text="#{report.reason.etc}">기타</span></label>
+        </div>
+
+        <!-- 가정통신문 정리·메뉴 설명 오류 신고 사유 -->
+        <div id="errorReasons" class="report-reasons hidden">
+            <label><input type="radio" name="reportReason" value="WRONG_CONTENT"> <span th:text="#{report.reason.wrongContent}">내용이 원문과 달라요</span></label>
+            <label><input type="radio" name="reportReason" value="WRONG_TRANSLATION"> <span th:text="#{report.reason.wrongTranslation}">번역이 이상해요</span></label>
+            <label><input type="radio" name="reportReason" value="ETC"> <span th:text="#{report.reason.etc}">기타</span></label>
+        </div>
+
+        <textarea id="reportContent" rows="3" maxlength="500" th:placeholder="#{report.content.placeholder}"
+                  placeholder="자세한 내용이 있으면 적어 주세요 (선택, 최대 500자)"></textarea>
+        <p id="reportError" class="message-error hidden"></p>
+        <div class="edit-buttons">
+            <button type="button" id="reportCancel" class="btn" th:text="#{common.cancel}">취소</button>
+            <button type="submit" id="reportSubmit" class="btn btn-primary" th:text="#{report.submit}">신고하기</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

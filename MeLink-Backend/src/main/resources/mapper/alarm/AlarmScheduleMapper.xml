@@ -33,6 +33,8 @@
         FROM children c
         JOIN members m ON m.member_id = c.member_id
         WHERE c.allergy_codes_enc IS NOT NULL
+        AND EXISTS (SELECT 1 FROM member_consents mc WHERE mc.member_id = c.member_id
+            AND mc.consent_type = CONCAT('ALLERGY:', c.child_id) AND mc.is_agreed = TRUE)
         AND c.allergy_codes_enc &lt;&gt; ''
         AND m.status = 'ACTIVE'
         ORDER BY c.member_id, c.child_id

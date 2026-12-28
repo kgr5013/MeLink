@@ -52,8 +52,10 @@
 
     <select id="findChildAllergyCodes" resultType="string">
         SELECT allergy_codes_enc
-        FROM children
-        WHERE member_id = #{memberId}
+        FROM children c
+        WHERE c.member_id = #{memberId}
+          AND EXISTS (SELECT 1 FROM member_consents mc WHERE mc.member_id = c.member_id
+            AND mc.consent_type = CONCAT('ALLERGY:', c.child_id) AND mc.is_agreed = TRUE)
           AND school_id = #{schoolId}
           AND allergy_codes_enc IS NOT NULL
     </select>

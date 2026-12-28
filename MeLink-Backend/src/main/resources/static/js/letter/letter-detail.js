@@ -125,6 +125,11 @@ document.addEventListener('DOMContentLoaded', () => {
         button.setAttribute('aria-expanded', String(open));
     });
 
+    // ===== 정리문 신고 (유료) =====
+    find('reportButton').addEventListener('click', () => {
+        ReportDialog.open('NOTICE', Number(root.dataset.noticeId));
+    });
+
     // ===== 다시 시도 =====
     find('retryButton').addEventListener('click', async () => {
         const button = find('retryButton');

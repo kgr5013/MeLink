@@ -4,7 +4,6 @@ import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.member.dto.ChildRequest;
 import backend.spring.melinkbackend.member.dto.ChildResponse;
 import backend.spring.melinkbackend.member.mapper.ChildMapper;
-import backend.spring.melinkbackend.school.mapper.SchoolMapper;
 import backend.spring.melinkbackend.school.service.SchoolFollowService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -17,14 +16,14 @@ import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 @RequiredArgsConstructor
 public class ChildService {
     private final ChildMapper children;
-    private final SchoolMapper schools;
+    private final ProfileService profiles;
     private final SchoolFollowService follows;
 
     public record Family(boolean premium, List<ChildResponse> children) {}
 
     @Transactional(readOnly = true)
     public Family findAll(long memberId) {
-        return new Family(schools.isPremiumMember(memberId), children.findAll(memberId));
+        return new Family(profiles.premium(memberId), children.findAll(memberId));
     }
 
     @Transactional

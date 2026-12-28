@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="account" id="profile" th:data-fail="#{child.fail}" th:data-saved="#{child.saved}"
+         th:data-taken="#{member.taken}" th:data-invalid="#{profile.invalid}" th:data-wrong="#{profile.wrong}"
+         th:data-empty="#{profile.empty}" th:data-main="#{profile.main}" th:data-unavailable="#{profile.unavailable}"
+         th:data-admin="#{profile.admin}" th:data-user="#{profile.user}" th:data-ends="#{profile.ends}"
+         th:data-next="#{profile.next}" th:data-free="#{profile.free}" th:data-paid="#{profile.paid}">
+    <div class="profile-line">
+        <h1 th:text="#{child.page}"></h1>
+        <form id="sign-out" th:action="@{/logout}" method="post">
+            <button type="submit" th:text="#{gnb.logout}"></button>
+        </form>
+    </div>
+    <form id="profile-form" hidden>
+        <div class="profile-line"><h2 th:text="#{profile.account}"></h2><strong id="role"></strong></div>
+        <p id="profile-email"></p>
+        <label for="profile-name" th:text="#{member.nickname}"></label>
+        <input id="profile-name" name="nickname" maxlength="50" autocomplete="nickname" required>
+        <div class="profile-line">
+            <span th:text="#{profile.language}"></span>
+            <div th:replace="~{fragments/header :: langSwitch}"></div>
+        </div>
+        <label class="profile-choice"><input name="notifications" type="checkbox">
+            <span th:text="#{profile.notice}"></span></label>
+        <button type="submit" th:text="#{profile.save}"></button>
+    </form>
+    <p role="status" id="profile-result"></p>
+    <button id="profile-reload" hidden th:text="#{child.retry}"></button>
+    <section id="overview" hidden>
+        <div class="profile-line">
+            <h2 th:text="#{profile.subscription}"></h2>
+            <a id="subscription-link" th:href="@{/subscription}" th:data-manage="#{profile.manage}"
+               th:data-url="@{/mypage/subscription}" th:text="#{gnb.plans}"></a>
+        </div>
+        <p id="subscription-info"></p>
+        <div class="profile-line">
+            <h2 th:text="#{profile.schools}"></h2><a th:href="@{/schools}" th:text="#{child.next}"></a>
+        </div>
+        <ul id="following"></ul>
+    </section>
+</section>
+<section th:fragment="withdrawal" id="withdrawal">
+    <button id="leave" disabled th:text="#{profile.withdraw}"></button>
+    <dialog id="withdraw-dialog" aria-labelledby="withdraw-title">
+        <form id="withdraw-form">
+            <h2 id="withdraw-title" th:text="#{profile.withdraw}"></h2>
+            <p th:text="#{profile.warning}"></p>
+            <p><span th:text="#{profile.google}"></span> <a th:href="@{/password-reset}" th:text="#{member.reset}"></a></p>
+            <label for="confirm-password" th:text="#{member.password}"></label>
+            <input id="confirm-password" type="password" name="password" autocomplete="current-password" maxlength="72" required>
+            <label class="profile-choice"><input type="checkbox" name="confirmed" required>
+                <span th:text="#{profile.confirm}"></span></label>
+            <p id="withdraw-error" role="alert"></p>
+            <div class="profile-line">
+                <button id="close-withdraw" type="button" th:text="#{child.cancel}"></button>
+                <button type="submit" th:text="#{profile.withdraw}"></button>
+            </div>
+        </form>
+    </dialog>
+</section>
+</body>
+</html>

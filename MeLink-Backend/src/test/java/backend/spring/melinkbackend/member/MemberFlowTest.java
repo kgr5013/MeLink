@@ -109,6 +109,7 @@ class MemberFlowTest {
             factory.setDataSource(db);
             factory.setMapperLocations(new ClassPathResource("mapper/member/MemberMapper.xml"),
                     new ClassPathResource("mapper/member/ChildMapper.xml"),
+                    new ClassPathResource("mapper/member/ProfileMapper.xml"),
                     new ClassPathResource("mapper/school/SchoolMapper.xml"),
                     new ClassPathResource("mapper/post/PostMapper.xml"),
                     new ClassPathResource("mapper/social/SocialMapper.xml"),
@@ -492,6 +493,76 @@ class MemberFlowTest {
         resolveReport(admin, 2, true).andExpect(status().isInternalServerError());
         assertFalse(db.queryForObject("SELECT is_deleted FROM posts WHERE post_id=2", Boolean.class));
         assertEquals("PENDING", db.queryForObject("SELECT status FROM reports WHERE report_id=2", String.class));
+    }
+
+    private static final String ME = "/api/members/me";
+
+    private ResultActions withdraw(Cookie access, String password, boolean confirmed) throws Exception {
+        return mvc.perform(post(ME + "/withdraw").cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                .contentType("application/json").content("""
+                    {"password":"%s","confirmed":%s}
+                    """.formatted(password, confirmed)));
+    }
+
+    @Test
+    void profileBelongsToSignedInMember() throws Exception {
+        mvc.perform(get(ME)).andExpect(status().isUnauthorized());
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        db.update("INSERT INTO members(email,nickname,password_hash,status) VALUES ('other@test.dev','other','!','ACTIVE')");
+        mvc.perform(get(ME).cookie(access)).andExpect(jsonPath("$.data.account.email").value("tester@gmail.com"))
+                .andExpect(jsonPath("$.data.account.passwordHash").doesNotExist());
+        mvc.perform(patch(ME).cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                .contentType("application/json").content("{\"nickname\":\" other \",\"notifications\":true}"))
+                .andExpect(status().isConflict());
+        mvc.perform(patch(ME).cookie(access, csrfCookie).header("X-XSRF-TOKEN", csrfHeader)
+                .contentType("application/json").content("{\"nickname\":\"newName\",\"notifications\":true,\"memberId\":2}"))
+                .andExpect(status().isOk());
+        mvc.perform(get(ME).cookie(access)).andExpect(jsonPath("$.data.account.nickname").value("newName"))
+                .andExpect(jsonPath("$.data.account.notifications").value(true));
+        assertEquals("other", db.queryForObject("SELECT nickname FROM members WHERE member_id=2", String.class));
+    }
+
+    @Test
+    @Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql", "/child-fixture.sql"})
+    void withdrawalRequiresConfirmationAndInvalidatesEverySession() throws Exception {
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        var second = api("login", LOGIN).andReturn().getResponse();
+        db.update("INSERT INTO subscriptions VALUES (1,1,'ACTIVE',DATEADD('DAY', 2, CURRENT_TIMESTAMP))");
+        saveChild(access, null, 1, 2).andExpect(status().isOk());
+        mvc.perform(get(ME).cookie(access)).andExpect(jsonPath("$.data.plan.premium").value(true))
+                .andExpect(jsonPath("$.data.schools[0].representative").value(true));
+        mvc.perform(post(ME + "/withdraw").cookie(access)).andExpect(status().isForbidden());
+        withdraw(access, "password1", false).andExpect(status().isBadRequest());
+        withdraw(access, "wrong", true).andExpect(status().isBadRequest());
+        assertEquals("ACTIVE", db.queryForObject("SELECT status FROM subscriptions", String.class));
+        withdraw(access, "password1", true).andExpect(status().isOk())
+                .andExpect(cookie().maxAge("accessToken", 0)).andExpect(cookie().maxAge("refreshToken", 0));
+        assertEquals("CANCELED", db.queryForObject("SELECT status FROM subscriptions", String.class));
+        assertEquals("WITHDRAWN", db.queryForObject("SELECT status FROM members", String.class));
+        assertNotEquals("tester@gmail.com", db.queryForObject("SELECT email FROM members", String.class));
+        for (String table : java.util.List.of("children","school_follows","refresh_tokens","member_consents","email_verifications")) {
+            assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class));
+        }
+        mvc.perform(get(ME).cookie(second.getCookie("accessToken"))).andExpect(status().isUnauthorized());
+        api("refresh", "{}", second.getCookie("refreshToken")).andExpect(status().isUnauthorized());
+        api("login", LOGIN).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void withdrawalCancelsRecurringBilling() throws Exception {
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        db.execute("CREATE TABLE subscriptions(member_id BIGINT, plan_type VARCHAR, status VARCHAR, next_billing_at TIMESTAMP, cancelled_at TIMESTAMP)");
+        db.execute("CREATE TABLE billing_keys(billing_key_id BIGINT, member_id BIGINT, billing_key VARCHAR, is_active BOOLEAN, card_company VARCHAR, card_number_masked VARCHAR)");
+        try {
+            db.update("INSERT INTO subscriptions VALUES (1,'PAID','ACTIVE',CURRENT_TIMESTAMP,NULL)");
+            db.update("INSERT INTO billing_keys VALUES (1,1,'test',TRUE,'card','1234')");
+            mvc.perform(get(ME).cookie(access)).andExpect(jsonPath("$.data.plan.nextBillingAt").exists());
+            withdraw(access,"password1",true).andExpect(status().isOk());
+            assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM subscriptions WHERE status='CANCELLED' AND cancelled_at IS NOT NULL AND next_billing_at IS NULL", Integer.class));
+            assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM billing_keys WHERE is_active OR billing_key='test'", Integer.class));
+        } finally {
+            db.execute("DROP TABLE billing_keys");
+        }
     }
 
     @Test

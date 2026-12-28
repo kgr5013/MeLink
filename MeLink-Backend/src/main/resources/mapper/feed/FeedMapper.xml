@@ -12,7 +12,12 @@
         n.school_id,
         s.school_name,
         n.title,
-        (SELECT r.summary_vi FROM notice_ai_results r WHERE r.notice_id = n.notice_id) AS summary,
+        <!-- 화면 언어의 요약, 없으면 다른 언어 -->
+        (SELECT <choose>
+            <when test="lang == 'vi'">COALESCE(r.summary_vi, r.summary_ko)</when>
+            <otherwise>COALESCE(r.summary_ko, r.summary_vi)</otherwise>
+        </choose>
+        FROM notice_ai_results r WHERE r.notice_id = n.notice_id) AS summary,
         n.category,
         DATE(n.due_date) AS due_date,
         n.is_reply_required AS reply_required,

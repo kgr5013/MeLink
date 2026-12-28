@@ -115,6 +115,31 @@
     white-space: nowrap;
 }
 
+/* 모두 삭제 */
+.alarm-delete-all {
+    flex-shrink: 0;
+    margin-left: -8px;
+    border: 1px solid #e5ddd2;
+    background: #fff;
+    color: #555;
+    font: inherit;
+    font-weight: 700;
+    padding: 9px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.alarm-delete-all:hover {
+    border-color: #c0392b;
+    color: #c0392b;
+}
+
+.alarm-delete-all:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* 2단 배치 */
 .alarm-grid {
     display: grid;

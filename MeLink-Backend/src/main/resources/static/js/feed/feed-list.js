@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const TASK_URL = '/tasks';               // 할 일
 
     const cards = document.getElementById('feedCards');
+    const SUMMARY_LABEL = cards.dataset.lang === 'vi' ? 'Tóm tắt: ' : '요약: ';
     const emptyMessage = document.getElementById('emptyMessage');
     const moreButton = document.getElementById('moreButton');
     const tabs = document.querySelectorAll('.feed-tab');
@@ -53,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         link.appendChild(MelinkApi.el('div', 'feed-card-title', item.title));
         if (item.summary) {
-            link.appendChild(MelinkApi.el('div', 'feed-card-row', 'Tóm tắt: ' + item.summary));
+            link.appendChild(MelinkApi.el('div', 'feed-card-row', SUMMARY_LABEL + item.summary));
         }
         link.appendChild(MelinkApi.el('div', 'feed-card-foot',
             item.schoolName + ' · ' + timeAgo(item.createdAt)));

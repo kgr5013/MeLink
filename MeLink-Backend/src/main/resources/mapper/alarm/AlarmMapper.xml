@@ -62,6 +62,11 @@
         AND notification_id = #{notificationId}
     </delete>
 
+    <delete id="deleteAllAlarms">
+        DELETE FROM notifications
+        WHERE member_id = #{memberId}
+    </delete>
+
     <!-- 이메일 알림 -->
     <select id="findEmailTarget" resultType="backend.spring.melinkbackend.alarm.dto.AlarmEmailTarget">
         SELECT member_id,

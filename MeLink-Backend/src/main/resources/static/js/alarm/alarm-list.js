@@ -11,6 +11,7 @@
     const pinnedCard = root.querySelector('[data-role="pinned"]');
     const pinnedList = root.querySelector('[data-role="pinned-list"]');
     const readAllButton = root.querySelector('[data-role="read-all"]');
+    const deleteAllButton = root.querySelector('[data-role="delete-all"]');
     const emailToggle = root.querySelector('[data-role="email-toggle"]');
     const settingMsg = root.querySelector('[data-role="setting-msg"]');
     const filters = root.querySelectorAll('[data-type]');
@@ -390,6 +391,29 @@
             load(true);
         } catch (e) {
             console.error('[alarm] 모두 읽음 실패', e);
+        }
+    });
+
+    // 모두 삭제: 고른 유형과 관계없이 전부 지움
+    deleteAllButton.addEventListener('click', async function () {
+        if (!confirm(msg.msgDeleteAllConfirm)) {
+            return;
+        }
+        deleteAllButton.disabled = true;
+        try {
+            const res = await fetch('/api/alarms', {
+                method: 'DELETE',
+                headers: csrfHeaders()
+            });
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            load(true);
+        } catch (e) {
+            console.error('[alarm] 모두 삭제 실패', e);
+            showDeleteError();
+        } finally {
+            deleteAllButton.disabled = false;
         }
     });
 

@@ -43,7 +43,7 @@
         <div class="feed-layout">
             <!-- 왼쪽: 피드 카드 -->
             <section class="feed-main">
-                <ul id="feedCards" class="feed-list"></ul>
+                <ul id="feedCards" class="feed-list" th:data-lang="${#locale.language}"></ul>
                 <p id="emptyMessage" class="empty hidden" th:text="#{feed.empty}">아직 새 소식이 없어요.</p>
                 <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
             </section>

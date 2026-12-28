@@ -28,7 +28,7 @@ public class FeedService {
     private final SchoolFollowService schoolFollowService;
 
     @Transactional(readOnly = true)
-    public FeedPageResponse findFeed(Long memberId, String type, String sort, int page, Integer size) {
+    public FeedPageResponse findFeed(Long memberId, String type, String sort, String lang, int page, Integer size) {
         if (schoolFollowService.findFollowSchoolIds(memberId).isEmpty()) {
             return new FeedPageResponse(false, List.of());
         }
@@ -36,7 +36,7 @@ public class FeedService {
         String feedSort = pick(sort, SORTS, "LATEST");
         int pageSize = (size == null || size <= 0) ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
         int offset = Math.max(page, 0) * pageSize;
-        return new FeedPageResponse(true, feedMapper.findFeedItems(memberId, feedType, feedSort, pageSize, offset));
+        return new FeedPageResponse(true, feedMapper.findFeedItems(memberId, feedType, feedSort, lang, pageSize, offset));
     }
 
     // 상단 마감 임박 할 일 + 오른쪽 오늘 급식 · 내 팔로우 학교

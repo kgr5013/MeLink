@@ -10,7 +10,7 @@ public record FeedItemResponse(
         Long schoolId,
         String schoolName,
         String title,
-        String summary,         // 소식: AI 베트남어 요약 / 급식: 메뉴 목록 / 게시글: 본문 앞부분
+        String summary,         // 소식: 화면 언어의 AI 요약 / 급식: 메뉴 목록 / 게시글: 본문 앞부분
         String category,
         LocalDate dueDate,      // 마감일 (없으면 null)
         boolean replyRequired,  // 회신 필요 여부

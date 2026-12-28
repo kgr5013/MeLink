@@ -16,6 +16,7 @@ public interface FeedMapper {
     List<FeedItemResponse> findFeedItems(@Param("memberId") Long memberId,
                                          @Param("type") String type,
                                          @Param("sort") String sort,
+                                         @Param("lang") String lang,
                                          @Param("limit") int limit,
                                          @Param("offset") int offset);
 

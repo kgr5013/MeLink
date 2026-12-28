@@ -18,7 +18,10 @@
              th:data-pending="#{letter.list.pending}"
              th:data-failed="#{letter.list.failed}">
 
-        <h2 class="board-title" th:text="#{gnb.letters}">가정통신문</h2>
+        <div class="row-between">
+            <h2 class="board-title" th:text="#{gnb.letters}">가정통신문</h2>
+            <a class="btn btn-primary" th:href="@{/letters/upload}" th:text="#{letter.upload.open}">사진으로 올리기</a>
+        </div>
         <p class="board-sub" th:text="#{letter.list.sub}">팔로우한 학교의 가정통신문을 모아 보고, 마감일을 놓치지 마세요.</p>
 
         <div class="feed-toolbar">

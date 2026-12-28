@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.notice.mapper.NoticeUploadMapper">
+
+    <insert id="saveUploadedNotice" useGeneratedKeys="true" keyProperty="noticeId">
+        INSERT INTO notices (school_id, uploader_id, notice_type, title, source_type, original_text,
+        is_personal_info_removed, visibility, processing_status, published_at)
+        VALUES (#{schoolId}, #{uploaderId}, #{noticeType}, #{title}, #{sourceType}, #{originalText},
+        #{personalInfoRemoved}, #{visibility}, #{processingStatus}, #{publishedAt})
+    </insert>
+
+    <select id="findProcessingStatus" resultType="string">
+        SELECT processing_status
+        FROM notices
+        WHERE notice_id = #{noticeId}
+    </select>
+</mapper>

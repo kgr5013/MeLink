@@ -69,6 +69,13 @@
         AND r.retry_count &lt; #{maxRetry}
     </update>
 
+    <!-- 서버가 막 켜졌을 때만 부른다. 이때 남아 있는 PROCESSING은 전에 처리하다 멈춘 것이다. -->
+    <update id="resetProcessingNotices">
+        UPDATE notices
+        SET processing_status = 'TEXT_READY'
+        WHERE processing_status = 'PROCESSING'
+    </update>
+
     <update id="markProcessing">
         UPDATE notices
         SET processing_status = 'PROCESSING'

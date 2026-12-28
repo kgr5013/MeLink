@@ -8,6 +8,8 @@ import backend.spring.melinkbackend.ai.service.AiLetterService;
 import backend.spring.melinkbackend.ai.service.AiTaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +26,15 @@ public class NoticeAiScheduler {
     private final AiMapper aiMapper;
     private final AiLetterService aiLetterService;
     private final AiTaskService aiTaskService;
+
+    // 서버가 켜지면 전에 처리하다 멈춘 통신문을 다시 대기 상태로 돌린다
+    @EventListener(ApplicationReadyEvent.class)
+    public void resetStuckNotices() {
+        int count = aiMapper.resetProcessingNotices();
+        if (count > 0) {
+            log.info("처리 중에 멈춘 가정통신문 {}건을 다시 대기 상태로 돌렸습니다.", count);
+        }
+    }
 
     @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
     public void processPendingNotices() {

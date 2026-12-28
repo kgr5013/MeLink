@@ -39,6 +39,9 @@ public interface AiMapper {
     // 실패한 건을 다시 대기 상태로 돌린다. 한 건당 maxRetry번까지만
     int requeueFailedNotices(@Param("maxRetry") int maxRetry);
 
+    // 처리 중에 서버가 꺼져 멈춘 건을 다시 대기 상태로 돌린다
+    int resetProcessingNotices();
+
     int markProcessing(@Param("noticeId") Long noticeId);
 
     void updateNoticeStatus(@Param("noticeId") Long noticeId,

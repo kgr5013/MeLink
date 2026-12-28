@@ -95,6 +95,18 @@ class NoticeAiSchedulerTest {
                 "SELECT retry_count FROM notice_ai_results WHERE notice_id = ?", Integer.class, noticeId)).isEqualTo(2);
     }
 
+    @Test
+    @DisplayName("TEST-LETTER-048 처리 중에 멈춘 통신문은 서버가 켜질 때 대기 상태로 돌아간다")
+    void 멈춘_통신문을_대기_상태로_돌린다() {
+        Long stuck = insertNotice("PROCESSING");
+        Long completed = insertNotice("COMPLETED");
+
+        noticeAiScheduler.resetStuckNotices();
+
+        assertThat(findStatus(stuck)).isEqualTo("TEXT_READY");
+        assertThat(findStatus(completed)).isEqualTo("COMPLETED");
+    }
+
     private Long insertNotice(String status) {
         jdbcTemplate.update("INSERT INTO schools (school_code, office_code, school_name) "
                 + "VALUES ('TEST-AI', 'J10', '테스트초등학교') "

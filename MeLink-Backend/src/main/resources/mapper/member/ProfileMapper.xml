@@ -22,7 +22,7 @@
         SELECT LOWER(CONCAT(table_name, '.', column_name)) FROM information_schema.columns
         WHERE LOWER(table_schema) = LOWER(SCHEMA())
           AND LOWER(table_name) IN ('subscriptions','schools','school_follows','children','billing_keys',
-                                    'tasks','notifications','child_allergies')
+                                    'tasks','notifications','child_allergies','calendar_events','calendar_integrations')
           AND LOWER(column_name) IN ('member_id','child_id','school_id','plan_type','canceled_at','next_payment_at')
     </select>
     <select id="schools" resultType="backend.spring.melinkbackend.member.dto.ProfileDto$School">
@@ -70,6 +70,8 @@
         DELETE FROM child_allergies WHERE child_id IN (SELECT child_id FROM children WHERE member_id = #{id})
     </delete>
     <delete id="deleteChildren">DELETE FROM children WHERE member_id = #{id}</delete>
+    <delete id="deleteCalendarEvents">DELETE FROM calendar_events WHERE member_id = #{id}</delete>
+    <delete id="deleteCalendarIntegration">DELETE FROM calendar_integrations WHERE member_id = #{id}</delete>
     <delete id="deleteTasks">DELETE FROM tasks WHERE member_id = #{id}</delete>
     <delete id="deleteNotifications">DELETE FROM notifications WHERE member_id = #{id}</delete>
     <update id="anonymize">

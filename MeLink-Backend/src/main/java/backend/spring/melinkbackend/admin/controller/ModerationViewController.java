@@ -6,6 +6,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 public class ModerationViewController {
+    @GetMapping("/admin/review")
+    public String review() {
+        return "admin/review";
+    }
+
     @GetMapping("/admin/posts")
     public String posts(Model model) {
         model.addAttribute("reports", false);

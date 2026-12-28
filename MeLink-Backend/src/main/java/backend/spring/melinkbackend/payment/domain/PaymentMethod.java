@@ -8,18 +8,19 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-public class BillingKey {
+public class PaymentMethod {
 
-    private Long billingKeyId;
+    private Long paymentMethodId;
     private Long memberId;
+    private String customerKey;
     private String billingKey;
     private String cardCompany;
     private String cardNumberMasked;
     private boolean active;
     private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 
-    public static BillingKey register(Long memberId, String billingKey, String cardCompany, String cardNumberMasked) {
-        return new BillingKey(null, memberId, billingKey, cardCompany, cardNumberMasked, true, null, null);
+    public static PaymentMethod register(Long memberId, String customerKey, String billingKey,
+                                          String cardCompany, String cardNumberMasked) {
+        return new PaymentMethod(null, memberId, customerKey, billingKey, cardCompany, cardNumberMasked, true, null);
     }
 }

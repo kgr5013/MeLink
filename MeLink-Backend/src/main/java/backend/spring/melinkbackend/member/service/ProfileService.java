@@ -73,6 +73,8 @@ public class ProfileService {
         if (columns.contains("subscriptions.member_id")) mapper.cancel(id, columns);
         if (columns.contains("billing_keys.member_id")) mapper.disableBilling(id);
         if (columns.contains("notifications.member_id")) mapper.deleteNotifications(id);
+        if (columns.contains("calendar_events.member_id")) mapper.deleteCalendarEvents(id);
+        if (columns.contains("calendar_integrations.member_id")) mapper.deleteCalendarIntegration(id);
         if (columns.contains("tasks.member_id")) mapper.deleteTasks(id);
         if (columns.contains("child_allergies.child_id")) mapper.deleteAllergies(id);
         if (columns.contains("children.member_id")) mapper.deleteChildren(id);
@@ -81,6 +83,8 @@ public class ProfileService {
         mapper.deleteConsents(id);
         tokens.revokeAll(id);
         // 게시글·결제 이력의 외래키를 유지하고 계정 식별 정보는 제거한다.
-        if (mapper.anonymize(id, "withdrawn-" + UUID.randomUUID()) != 1) throw new BusinessException(UNAUTHORIZED);
+        // 길이가 제한된 닉네임에도 들어가는 무작위 탈퇴 식별자
+        String alias = "w" + UUID.randomUUID().toString().replace("-", "").substring(0, 19);
+        if (mapper.anonymize(id, alias) != 1) throw new BusinessException(UNAUTHORIZED);
     }
 }

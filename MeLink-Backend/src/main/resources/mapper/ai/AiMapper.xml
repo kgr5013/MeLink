@@ -36,6 +36,8 @@
         VALUES (#{noticeId}, #{titleVi}, #{summaryKo}, #{summaryVi}, #{contentKo}, #{contentVi}, #{processingStatus}) AS new
         ON DUPLICATE KEY UPDATE
         title_vi = new.title_vi,
+        reviewed_at = NULL,
+        reviewed_by = NULL,
         summary_ko = new.summary_ko,
         summary_vi = new.summary_vi,
         content_ko = new.content_ko,

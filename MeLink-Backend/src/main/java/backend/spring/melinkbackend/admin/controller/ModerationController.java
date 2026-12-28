@@ -15,6 +15,19 @@ import org.springframework.web.bind.annotation.*;
 public class ModerationController {
     private final ModerationService service;
 
+    @GetMapping("/review")
+    public ApiResponse<Page<Review>> reviews(@RequestParam String type, @RequestParam(required = false) Long id,
+                                             @RequestParam(defaultValue = "0") int page) {
+        return ApiResponse.success("AI 결과 목록", service.reviews(type, id, page));
+    }
+
+    @PatchMapping("/review/{id}")
+    public ApiResponse<Void> review(@AuthenticationPrincipal(expression = "memberId") Long adminId,
+                                    @PathVariable long id, @RequestParam String type) {
+        service.review(adminId, type, id);
+        return ApiResponse.success("검수 완료", null);
+    }
+
     @GetMapping("/posts/schools")
     public ApiResponse<List<School>> schools() {
         return ApiResponse.success("학교 목록", service.schools());

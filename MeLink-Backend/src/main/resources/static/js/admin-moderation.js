@@ -75,7 +75,7 @@
     function addRow(item) {
         const row = el('tr');
         const type = query.get('type');
-        const label = reports ? item.reason : (type === 'POST' ? item.title : item.body);
+        const label = (reports ? item.reason : (type === 'POST' ? item.title : item.body)) || '내용 없음';
         const button = el('button', '', label.slice(0, 40) + (label.length > 40 ? '…' : ''));
         const cell = el('td');
         cell.append(button);

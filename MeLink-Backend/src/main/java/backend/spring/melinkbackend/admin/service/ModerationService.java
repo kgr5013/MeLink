@@ -24,6 +24,21 @@ public class ModerationService {
     private final PostService posts;
     private final CommentService comments;
 
+    public Page<Review> reviews(String type, Long id, int page) {
+        if (!REVIEW_TYPES.contains(type) || id != null && id <= 0) throw new BusinessException(INVALID_REQUEST);
+        return page(mapper.reviews(type, id, offset(page), false));
+    }
+
+    @Transactional
+    public void review(long adminId, String type, long id) {
+        if (!REVIEW_TYPES.contains(type) || id <= 0) throw new BusinessException(INVALID_REQUEST);
+        var rows = mapper.reviews(type, id, 0, true);
+        if (rows.isEmpty()) throw new BusinessException(NOT_FOUND);
+        if (rows.getFirst().reviewedAt() != null) return;
+        if ("NOTICE".equals(type) && mapper.markReviewed(id, adminId) != 1) throw new BusinessException(INVALID_REQUEST);
+        mapper.log(adminId, type, id, null, "REVIEW");
+    }
+
     public List<School> schools() {
         return mapper.schools();
     }

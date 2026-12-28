@@ -430,6 +430,30 @@ class MemberFlowTest {
         assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM members", Integer.class));
     }
 
+    @Test
+    void blankDedicatedKeyUsesCommonKey() {
+        var cipher = new backend.spring.melinkbackend.common.crypto.AllergyCipher(" ", "only-for-h2-allergy-tests-1234567890");
+        var codes = java.util.List.of(1, 19);
+        assertEquals(codes, cipher.decrypt(1, cipher.encrypt(1, codes)));
+        assertEquals(false, new backend.spring.melinkbackend.common.crypto.AllergyCipher("", "").configured());
+    }
+
+    @Test
+    void adminReviewBothTypes() throws Exception {
+        Cookie admin = moderationAdmin();
+        mvc.perform(get("/admin/review").cookie(admin)).andExpect(status().isOk());
+        for (String type : java.util.List.of("NOTICE", "MEAL_ITEM")) {
+            String path = "/api/admin/review";
+            mvc.perform(get(path).param("type", type).cookie(admin)).andExpect(jsonPath("$.data.items[0].id").value(1));
+            for (int i = 0; i < 2; i++) {
+                mvc.perform(patch(path + "/1").param("type", type).cookie(admin, csrfCookie)
+                    .header("X-XSRF-TOKEN", csrfHeader)).andExpect(status().isOk());
+            }
+            mvc.perform(get(path).param("type", type).cookie(admin)).andExpect(jsonPath("$.data.items[0].reviewedAt").exists());
+        }
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM admin_moderation_actions", Integer.class));
+    }
+
     private Cookie moderationAdmin() throws Exception {
         signup(send("SIGNUP")).andExpect(status().isOk());
         db.update("UPDATE members SET role='ADMIN'");
@@ -537,6 +561,10 @@ class MemberFlowTest {
     @Test
     @Sql({"/member-schema.sql", "/db/admin/member-suspensions.sql", "/child-fixture.sql"})
     void withdrawalRequiresConfirmationAndInvalidatesEverySession() throws Exception {
+        db.execute("CREATE TABLE calendar_integrations(member_id BIGINT PRIMARY KEY)");
+        db.execute("CREATE TABLE calendar_events(member_id BIGINT REFERENCES calendar_integrations(member_id))");
+        db.update("INSERT INTO calendar_integrations VALUES (1)");
+        db.update("INSERT INTO calendar_events VALUES (1)");
         var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
         var second = api("login", LOGIN).andReturn().getResponse();
         db.update("INSERT INTO subscriptions VALUES (1,1,'ACTIVE',DATEADD('DAY', 2, CURRENT_TIMESTAMP))");
@@ -551,6 +579,8 @@ class MemberFlowTest {
                 .andExpect(cookie().maxAge("accessToken", 0)).andExpect(cookie().maxAge("refreshToken", 0));
         assertEquals("CANCELED", db.queryForObject("SELECT status FROM subscriptions", String.class));
         assertEquals("WITHDRAWN", db.queryForObject("SELECT status FROM members", String.class));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM calendar_integrations", Integer.class));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM calendar_events", Integer.class));
         assertNotEquals("tester@gmail.com", db.queryForObject("SELECT email FROM members", String.class));
         for (String table : java.util.List.of("children","school_follows","refresh_tokens","member_consents","email_verifications")) {
             assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class));

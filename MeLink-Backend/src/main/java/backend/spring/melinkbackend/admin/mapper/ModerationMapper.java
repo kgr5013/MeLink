@@ -8,6 +8,9 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface ModerationMapper {
     List<School> schools();
+    int markReviewed(@Param("id") long id, @Param("adminId") long adminId);
+    List<Review> reviews(@Param("type") String type, @Param("id") Long id,
+                         @Param("offset") int offset, @Param("lock") boolean lock);
     List<Content> search(@Param("type") String type, @Param("keyword") String keyword,
                          @Param("schoolId") Long schoolId, @Param("offset") int offset);
     List<Report> reports(@Param("type") String type, @Param("status") String status, @Param("offset") int offset);

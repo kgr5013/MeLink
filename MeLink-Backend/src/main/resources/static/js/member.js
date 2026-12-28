@@ -8,6 +8,11 @@
     const send = document.querySelector('#send');
     const check = document.querySelector('#check');
     const params = new URLSearchParams(location.search);
+    for (const button of document.querySelectorAll('.consent-row button')) {
+        button.addEventListener('click', () => {
+            document.getElementById(button.getAttribute('aria-controls')).showModal();
+        });
+    }
     let sentTo = '';
     let checkedName = '';
     let timer;
@@ -166,7 +171,10 @@
         submit.disabled = true;
         result.textContent = '';
         const data = Object.fromEntries(new FormData(form));
-        for (const key of ['agreed', 'notifications', 'remember']) {
+        if (mode === 'signup') {
+            data.agreed = fields['signup-terms'].checked && fields['signup-privacy'].checked;
+        }
+        for (const key of ['notifications', 'remember']) {
             if (fields[key]) data[key] = fields[key].checked;
         }
         try {

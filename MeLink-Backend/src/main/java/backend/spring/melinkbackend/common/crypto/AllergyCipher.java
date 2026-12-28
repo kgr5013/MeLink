@@ -18,7 +18,9 @@ public class AllergyCipher {
     private static final String SALT = HexFormat.of().formatHex("melink-allergy-v1".getBytes(StandardCharsets.UTF_8));
     private final TextEncryptor cipher;
 
-    public AllergyCipher(@Value("${app.allergy-key:${app.encryption-key:}}") String key) {
+    public AllergyCipher(@Value("${app.allergy-key:}") String dedicated,
+                         @Value("${app.encryption-key:}") String common) {
+        String key = dedicated.isBlank() ? common : dedicated;
         cipher = key.strip().length() >= 32 ? Encryptors.delux(key, SALT) : null;
     }
 

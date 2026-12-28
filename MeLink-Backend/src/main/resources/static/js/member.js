@@ -28,7 +28,7 @@
                 });
                 if (signedIn) {
                     credential = null;
-                    location.replace('/');
+                    location.replace(extra.nickname ? '/onboarding' : '/');
                     return;
                 }
                 signup.hidden = signup.disabled = false;
@@ -172,7 +172,7 @@
         try {
             await MelinkApi.post('/api/auth/' + mode, data);
             if (mode === 'reset') location.replace('/login?reset=1');
-            else if (mode === 'signup') location.replace('/schools');
+            else if (mode === 'signup') location.replace('/onboarding');
             else location.replace('/');
         } catch (error) {
             result.textContent = authError(error, text, mode === 'login' ? text.badLogin : text.badCode);

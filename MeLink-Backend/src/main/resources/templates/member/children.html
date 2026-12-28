@@ -24,7 +24,8 @@
     <h2 th:unless="${onboarding}" th:text="#{child.title}"></h2>
     <p th:if="${onboarding}" th:text="#{child.intro}"></p>
     <p id="plan"></p>
-    <ul id="children"></ul>
+    <ul id="children" th:data-follow="#{child.follow}" th:data-following="#{child.following}"
+        th:data-other="#{child.otherFollow}" th:data-unverified="#{child.followUnverified}"></ul>
     <dialog id="allergies" aria-labelledby="allergy-title" th:data-label="#{allergy.open}"
             th:data-language="${#locale.language}" th:data-error="#{allergy.error}"
             th:data-disabled="#{allergy.disabled}" th:data-confirm="#{allergy.confirm}"

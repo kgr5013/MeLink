@@ -23,6 +23,8 @@ public interface ProfileMapper {
     void deleteFollows(long id);
     void deleteAllergies(long id);
     void deleteChildren(long id);
+    void deleteCalendarEvents(long id);
+    void deleteCalendarIntegration(long id);
     void deleteTasks(long id);
     void deleteNotifications(long id);
     int anonymize(@Param("id") long id, @Param("alias") String alias);

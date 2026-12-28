@@ -64,8 +64,24 @@
             <input id="confirm" name="confirm" type="password" autocomplete="new-password" required maxlength="72">
         </div>
         <div th:if="${mode == 'signup'}">
-            <label><input type="checkbox" name="agreed" required> <span th:text="#{member.agree}"></span></label>
-            <label><input type="checkbox" name="notifications"> <span th:text="#{member.notifications}"></span></label>
+            <div class="consent-row">
+                <input type="checkbox" id="signup-terms" required aria-labelledby="signup-terms-label">
+                <button type="button" id="signup-terms-label" aria-haspopup="dialog" aria-controls="footer-dialog-terms">
+                    <span th:text="#{member.terms}"></span><span aria-hidden="true">›</span>
+                </button>
+            </div>
+            <div class="consent-row">
+                <input type="checkbox" id="signup-privacy" required aria-labelledby="signup-privacy-label">
+                <button type="button" id="signup-privacy-label" aria-haspopup="dialog" aria-controls="footer-dialog-privacy">
+                    <span th:text="#{member.privacy}"></span><span aria-hidden="true">›</span>
+                </button>
+            </div>
+            <div class="consent-row">
+                <input type="checkbox" id="signup-notifications" name="notifications" aria-labelledby="signup-notifications-label">
+                <button type="button" id="signup-notifications-label" aria-haspopup="dialog" aria-controls="notification-details">
+                    <span th:text="#{member.notifications}"></span><span aria-hidden="true">›</span>
+                </button>
+            </div>
         </div>
         <label th:if="${mode == 'login'}"><input type="checkbox" name="remember"> <span th:text="#{member.remember}"></span></label>
         <p id="result" role="alert"></p>
@@ -86,12 +102,31 @@
                 <legend th:text="#{member.googleJoin}"></legend>
                 <label for="google-name" th:text="#{member.nickname}"></label>
                 <input id="google-name" maxlength="50" autocomplete="nickname" required>
-                <label><input type="checkbox" id="google-terms" required> <span th:text="#{member.terms}"></span></label>
-                <label><input type="checkbox" id="google-privacy" required> <span th:text="#{member.privacy}"></span></label>
+                <div class="consent-row">
+                    <input type="checkbox" id="google-terms" required aria-labelledby="google-terms-label">
+                    <button type="button" id="google-terms-label" aria-haspopup="dialog" aria-controls="footer-dialog-terms">
+                        <span th:text="#{member.terms}"></span><span aria-hidden="true">›</span>
+                    </button>
+                </div>
+                <div class="consent-row">
+                    <input type="checkbox" id="google-privacy" required aria-labelledby="google-privacy-label">
+                    <button type="button" id="google-privacy-label" aria-haspopup="dialog" aria-controls="footer-dialog-privacy">
+                        <span th:text="#{member.privacy}"></span><span aria-hidden="true">›</span>
+                    </button>
+                </div>
                 <button type="button" id="google-join" th:text="#{member.joinHome}"></button>
             </fieldset>
         </div>
     </div>
+    <dialog th:if="${mode == 'signup'}" id="notification-details" class="footer-dialog" aria-labelledby="notification-title">
+        <div class="footer-dialog-panel">
+            <div class="footer-dialog-head">
+                <h2 id="notification-title" th:text="#{member.notifications}"></h2>
+                <form method="dialog"><button class="footer-dialog-close" th:aria-label="#{footer.close}">✕</button></form>
+            </div>
+            <p class="footer-dialog-text" th:text="#{member.notificationDetails}"></p>
+        </div>
+    </dialog>
 </main>
 </body>
 </html>

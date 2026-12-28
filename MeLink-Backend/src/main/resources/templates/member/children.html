@@ -7,6 +7,7 @@
     <link rel="stylesheet" th:href="@{/css/children.css}">
     <script defer th:src="@{/js/melink-api.js}"></script>
     <script defer th:src="@{/js/children.js}"></script>
+    <script defer th:src="@{/js/allergies.js}"></script>
     <link th:unless="${onboarding}" rel="stylesheet" th:href="@{/css/profile.css}">
     <script th:unless="${onboarding}" defer th:src="@{/js/profile.js}"></script>
 </head>
@@ -23,7 +24,30 @@
     <h2 th:unless="${onboarding}" th:text="#{child.title}"></h2>
     <p th:if="${onboarding}" th:text="#{child.intro}"></p>
     <p id="plan"></p>
-    <ul id="children"></ul>
+    <ul id="children" th:data-follow="#{child.follow}" th:data-following="#{child.following}"
+        th:data-other="#{child.otherFollow}" th:data-unverified="#{child.followUnverified}"></ul>
+    <dialog id="allergies" aria-labelledby="allergy-title" th:data-label="#{allergy.open}"
+            th:data-language="${#locale.language}" th:data-error="#{allergy.error}"
+            th:data-disabled="#{allergy.disabled}" th:data-confirm="#{allergy.confirm}"
+            th:data-removed="#{allergy.removed}">
+        <form id="allergy-form">
+            <h2 id="allergy-title" th:text="#{allergy.title}"></h2>
+            <strong id="allergy-child"></strong>
+            <p th:text="#{allergy.info}"></p>
+            <label><input type="checkbox" id="allergy-agree" required disabled>
+                <span th:text="#{allergy.agree}"></span></label>
+            <fieldset disabled>
+                <legend th:text="#{allergy.choose}"></legend>
+                <div id="allergy-items"></div>
+            </fieldset>
+            <p id="allergy-status" role="status"></p>
+            <div class="child-actions">
+                <button type="button" id="allergy-close" th:text="#{allergy.close}"></button>
+                <button type="submit" disabled th:text="#{allergy.save}"></button>
+            </div>
+            <button type="button" id="allergy-revoke" hidden th:text="#{allergy.revoke}"></button>
+        </form>
+    </dialog>
     <form id="child-form" hidden>
         <label for="child-name" th:text="#{child.name}"></label>
         <input id="child-name" name="childName" maxlength="50" required autocomplete="off">

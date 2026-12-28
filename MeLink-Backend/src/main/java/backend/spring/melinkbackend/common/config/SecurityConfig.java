@@ -50,7 +50,7 @@ public class SecurityConfig {
                                 "/api/auth/id-codes", "/api/auth/ids", "/api/auth/google",
                                 "/api/auth/logout", "/api/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/signup", "/login", "/password-reset", "/schools",
-                                "/find-id", "/api/schools", "/css/**", "/js/**", "/images/**").permitAll()
+                                "/find-id", "/subscription", "/api/schools", "/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )

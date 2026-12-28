@@ -5,6 +5,35 @@
         SELECT school_id, school_name FROM schools ORDER BY school_name, school_id
     </select>
 
+    <select id="reviews" resultType="backend.spring.melinkbackend.admin.dto.ModerationDto$Review">
+        <choose>
+            <when test="type == 'NOTICE'">
+                SELECT n.notice_id AS id, n.title, n.original_text AS source,
+                       CONCAT_WS(CHAR(10), r.summary_ko, r.content_ko) AS korean,
+                       CONCAT_WS(CHAR(10), r.summary_vi, r.content_vi) AS vietnamese, r.reviewed_at
+                FROM notices n JOIN notice_ai_results r ON r.notice_id = n.notice_id
+                WHERE r.ai_result_id = (SELECT MAX(a.ai_result_id) FROM notice_ai_results a WHERE a.notice_id=n.notice_id)
+                  AND COALESCE(r.summary_ko,r.summary_vi,r.content_ko,r.content_vi) IS NOT NULL
+                <if test="id != null">AND n.notice_id = #{id}</if>
+            </when>
+            <otherwise>
+                SELECT m.meal_item_id AS id, m.menu_name_ko AS title, m.menu_name_ko AS source,
+                       m.ingredient_description_ko AS korean,
+                       CONCAT_WS(CHAR(10), m.menu_name_vi, m.ingredient_description_vi) AS vietnamese,
+                       (SELECT MAX(a.created_at) FROM admin_moderation_actions a
+                        WHERE a.target_type='MEAL_ITEM' AND a.target_id=m.meal_item_id AND a.action_type='REVIEW') AS reviewed_at
+                FROM meal_items m WHERE COALESCE(m.menu_name_vi,m.ingredient_description_vi,m.ingredient_description_ko) IS NOT NULL
+                <if test="id != null">AND m.meal_item_id = #{id}</if>
+            </otherwise>
+        </choose>
+        ORDER BY id DESC LIMIT 21 OFFSET #{offset}
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <update id="markReviewed">
+        UPDATE notice_ai_results SET reviewed_by=#{adminId}, reviewed_at=CURRENT_TIMESTAMP
+        WHERE notice_id=#{id} AND reviewed_at IS NULL
+    </update>
+
     <sql id="publicContent">
         <choose>
             <when test="type == 'POST'">

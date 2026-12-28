@@ -66,8 +66,12 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             if (e.status === 401) {
                 alert('로그인이 필요해요.');
+            } else if (e.status === 403) {
+                // 무료 회원 1곳 제한(PAID_ONLY): 다른 화면들(할 일, 가정통신문)과 같은 패턴으로
+                // 날것 alert 대신 구독 안내 박스를 보여 준다.
+                followButton.classList.add('hidden');
+                document.getElementById('followLocked').classList.remove('hidden');
             } else {
-                // 무료 회원 1곳 제한(PREMIUM_REQUIRED) 같은 메시지는 서버 메시지를 그대로 보여 준다
                 alert(e.message);
             }
         } finally {

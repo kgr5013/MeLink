@@ -6,6 +6,7 @@
     <title th:text="#{gnb.letters}">가정통신문</title>
     <th:block th:replace="~{fragments/board-head :: assets('/js/letter/letter-detail.js')}"></th:block>
     <link rel="stylesheet" th:href="@{/css/letter.css}">
+    <script th:src="@{/js/letter/letter-delete.js}" defer></script>
 </head>
 <body>
 <main class="page letter-page" layout:fragment="content">
@@ -16,6 +17,12 @@
              th:data-due-passed="#{letter.duePassed}">
 
         <a class="back-link" th:href="@{/letters}" th:text="#{letter.backToList}">← 목록으로</a>
+
+        <!-- 내가 사진으로 올린 통신문일 때만 letter-delete.js가 보여 준다. -->
+        <div id="myUploadBox" class="letter-content-head hidden" th:data-confirm="#{letter.upload.mine.confirm}">
+            <span class="card-meta" th:text="#{letter.upload.mine}">내가 올린 통신문</span>
+            <button type="button" class="btn btn-small" id="deleteButton" th:text="#{common.delete}">삭제</button>
+        </div>
 
         <p id="errorMessage" class="empty hidden"></p>
 

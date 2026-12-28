@@ -1,75 +1,70 @@
 package backend.spring.melinkbackend.alarm.service;
 
 import backend.spring.melinkbackend.alarm.dto.AlarmResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-// 회원별 SSE 연결을 들고 있다가 알림을 보냄 (탭을 여러 개 열면 연결도 여러 개)
+// 실시간 알림 연결 관리 (회원 한 명이 탭을 여러 개 열 수 있어서 회원별로 여러 연결을 저장)
+@Slf4j
 @Service
 public class AlarmSseService {
 
-    private static final long TIMEOUT = 30L * 60 * 1000;   // 30분 (끊기면 브라우저가 알아서 다시 연결)
+    private static final long TIMEOUT_MILLIS = 30L * 60 * 1000;   // 30분
 
     private final Map<Long, List<SseEmitter>> emitters = new ConcurrentHashMap<>();
 
-    // 연결 만들기
     public SseEmitter subscribe(Long memberId) {
-        SseEmitter emitter = new SseEmitter(TIMEOUT);
-        emitters.computeIfAbsent(memberId, key -> new CopyOnWriteArrayList<>()).add(emitter);
+        SseEmitter emitter = new SseEmitter(TIMEOUT_MILLIS);
+
+        List<SseEmitter> list = emitters.computeIfAbsent(memberId, key -> new CopyOnWriteArrayList<>());
+        list.add(emitter);
 
         emitter.onCompletion(() -> remove(memberId, emitter));
-        emitter.onTimeout(() -> remove(memberId, emitter));
+        emitter.onTimeout(() -> {
+            emitter.complete();
+            remove(memberId, emitter);
+        });
         emitter.onError(e -> remove(memberId, emitter));
 
-        // 연결 직후 한 번 보내야 브라우저가 연결된 걸 알아챔
+        // 연결 직후 한 번 보내야 브라우저가 연결 성공으로 인식함
         try {
             emitter.send(SseEmitter.event().name("connect").data("connected"));
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             remove(memberId, emitter);
         }
         return emitter;
     }
 
-    // 이 회원의 모든 연결(탭)에 알림 보내기
+    // 알림 1개를 그 회원의 모든 탭에 전송
     public void send(Long memberId, AlarmResponse alarm) {
         List<SseEmitter> list = emitters.get(memberId);
         if (list == null) {
-            return;   // 지금 접속 안 한 회원 → 알림함에서 확인
+            return;
         }
-
-        List<SseEmitter> targets = new ArrayList<>(list);
-        for (int i = 0; i < targets.size(); i++) {
-            SseEmitter emitter = targets.get(i);
+        for (SseEmitter emitter : list) {
             try {
                 emitter.send(SseEmitter.event().name("alarm").data(alarm));
             } catch (IOException | IllegalStateException e) {
+                // 탭을 닫아서 끊긴 연결: 목록에서 빼고 넘어감
                 remove(memberId, emitter);
             }
         }
     }
 
-    // 연결이 조용하면 중간에서 끊길 수 있어서 25초마다 빈 신호 보내기
+    // 25초마다 ping (프록시나 브라우저가 오래 조용한 연결을 끊지 않도록, 끊긴 연결도 여기서 정리됨)
     @Scheduled(fixedRate = 25000)
     public void sendHeartbeat() {
-        List<Long> memberIds = new ArrayList<>(emitters.keySet());
-        for (int i = 0; i < memberIds.size(); i++) {
-            Long memberId = memberIds.get(i);
-            List<SseEmitter> list = emitters.get(memberId);
-            if (list == null) {
-                continue;
-            }
-
-            List<SseEmitter> targets = new ArrayList<>(list);
-            for (int k = 0; k < targets.size(); k++) {
-                SseEmitter emitter = targets.get(k);
+        for (Map.Entry<Long, List<SseEmitter>> entry : emitters.entrySet()) {
+            Long memberId = entry.getKey();
+            for (SseEmitter emitter : entry.getValue()) {
                 try {
                     emitter.send(SseEmitter.event().comment("ping"));
                 } catch (IOException | IllegalStateException e) {

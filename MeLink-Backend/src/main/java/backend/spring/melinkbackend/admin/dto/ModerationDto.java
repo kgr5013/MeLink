@@ -13,6 +13,8 @@ public final class ModerationDto {
                          String status, Long processedBy, LocalDateTime processedAt, LocalDateTime createdAt) {}
     public record Detail(Report report, Content original, boolean canHide, boolean review) {}
     public record Decision(@NotNull Boolean hide) {}
+    public record Review(long id, String title, String source, String korean, String vietnamese,
+                         LocalDateTime reviewedAt) {}
     public record School(long schoolId, String schoolName) {}
     public record Page<T>(List<T> items, boolean hasNext) {}
 }

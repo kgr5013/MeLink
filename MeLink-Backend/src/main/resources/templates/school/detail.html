@@ -17,6 +17,15 @@
             <button type="button" id="followButton" class="btn btn-primary hidden">팔로우</button>
             <a id="boardLink" class="btn" th:href="@{/posts(schoolId=${schoolId})}" th:text="#{school.detail.board}">이 학교 게시판 보기</a>
         </div>
+
+        <!-- 무료 회원이 2번째 학교를 팔로우하려고 하면 표시 (WBS-PAYMENT-014) -->
+        <div id="followLocked" class="info-box hidden">
+            <div class="card-title" th:text="#{school.follow.locked.title}">무료 회원은 학교 1곳만 팔로우할 수 있어요</div>
+            <div class="card-meta" th:text="#{school.follow.locked.sub}">구독하면 관심 있는 학교를 여러 곳 팔로우할 수 있어요.</div>
+            <div class="info-actions">
+                <a class="btn btn-primary" th:href="@{/subscription}" th:text="#{school.follow.locked.button}">요금제 보기</a>
+            </div>
+        </div>
     </section>
 
     <h3 class="section-title" th:text="#{school.followers}">팔로워</h3>

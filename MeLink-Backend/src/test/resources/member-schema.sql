@@ -1,4 +1,6 @@
 -- MemberFlowTest 전용 인메모리 H2 스키마
+DROP TABLE IF EXISTS calendar_events;
+DROP TABLE IF EXISTS calendar_integrations;
 DROP TABLE IF EXISTS admin_moderation_actions;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS member_suspensions;

@@ -47,3 +47,18 @@
 #family button:disabled { opacity: .55; }
 #family [hidden] { display: none; }
 #family #child-status { color: #954520; }
+#family .child-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#family #children li { flex-wrap: wrap; }
+#family .child-follow { width: 100%; }
+#family .follow-child { background: var(--dark); color: white; max-width: 100%; }
+#family .child-follow a { text-decoration: underline; text-underline-offset: 3px; }
+#allergies { margin: auto; border: none; border-radius: 18px; width: min(580px, 94vw); max-height: 90vh; padding: 0; }
+#allergies::backdrop { background: #18151180; }
+#family #allergies label { display: flex; gap: 8px; align-items: center; margin: 0; padding: 7px 0; }
+#family #allergies input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--orange); }
+#allergies fieldset { border: 0; margin-top: 16px; min-width: 0; }
+#allergies fieldset:disabled { opacity: .6; }
+#allergy-items { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: 0 12px; }
+#allergy-child { overflow-wrap: anywhere; }
+#family #allergy-revoke { margin-top: 18px; padding: 0; background: transparent; color: #a52d15; }
+#family #allergy-status { color: #954520; }

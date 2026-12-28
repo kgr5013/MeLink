@@ -42,6 +42,9 @@
             <a th:href="@{/schools}"
                th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/schools')} ? 'active'"
                th:text="#{gnb.schools}">학교 찾기</a>
+            <a th:href="@{/subscription}"
+               th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/subscription')} ? 'active'"
+               th:text="#{gnb.plans}">요금제</a>
         </nav>
 
         <!-- 오른쪽 묶음 -->

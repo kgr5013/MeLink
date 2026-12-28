@@ -1,7 +1,7 @@
 package backend.spring.melinkbackend.payment.mapper;
 
-import backend.spring.melinkbackend.payment.domain.BillingKey;
 import backend.spring.melinkbackend.payment.domain.Payment;
+import backend.spring.melinkbackend.payment.domain.PaymentMethod;
 import backend.spring.melinkbackend.payment.domain.Subscription;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -11,31 +11,37 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface PaymentMapper {
 
-    // ===== 빌링키 =====
-    void insertBillingKey(BillingKey billingKey);
+    Long findPremiumPlanId();
 
-    BillingKey findActiveBillingKeyByMemberId(@Param("memberId") Long memberId);
+    void upsertPaymentMethod(PaymentMethod paymentMethod);
 
-    // ===== 구독 =====
+    PaymentMethod findActivePaymentMethodByMemberId(@Param("memberId") Long memberId);
+
     void insertSubscription(Subscription subscription);
 
     Subscription findActiveSubscriptionByMemberId(@Param("memberId") Long memberId);
 
-    // 정기결제 스케줄러가 "오늘 결제해야 할 구독"을 찾을 때 쓰는 쿼리
+    Subscription findLatestSubscriptionByMemberId(@Param("memberId") Long memberId);
+
     List<Subscription> findDueSubscriptions(@Param("now") LocalDateTime now);
 
-    int updateNextBillingAt(@Param("subscriptionId") Long subscriptionId,
-                            @Param("nextBillingAt") LocalDateTime nextBillingAt);
+    int updateSubscriptionPeriod(@Param("subscriptionId") Long subscriptionId,
+                                  @Param("endDate") LocalDateTime endDate,
+                                  @Param("nextPaymentAt") LocalDateTime nextPaymentAt);
 
     int updateSubscriptionStatus(@Param("subscriptionId") Long subscriptionId, @Param("status") String status);
 
-    // ===== 결제 내역 =====
+    int updateFailedPaymentCount(@Param("subscriptionId") Long subscriptionId, @Param("failedPaymentCount") int failedPaymentCount);
+
+    int cancelSubscription(@Param("subscriptionId") Long subscriptionId, @Param("canceledAt") LocalDateTime canceledAt);
+
     void insertPayment(Payment payment);
 
     int updatePaymentResult(@Param("paymentId") Long paymentId, @Param("paymentKey") String paymentKey,
                             @Param("status") String status, @Param("approvedAt") LocalDateTime approvedAt,
-                            @Param("failReason") String failReason);
+                            @Param("failureReason") String failureReason);
 
-    // school 도메인 SchoolMapper의 isPremiumMember TODO를 대체할 메서드. 시그니처를 그대로 맞춤.
+    List<Payment> findPaymentsByMemberId(@Param("memberId") Long memberId);
+
     boolean isPremiumMember(@Param("memberId") Long memberId);
 }

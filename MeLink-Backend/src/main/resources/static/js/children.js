@@ -42,6 +42,61 @@
         }
     }
 
+    // 검색 순서나 현재 편집 중인 선택값 대신 저장된 자녀의 학교를 사용한다.
+    async function showFollow(container, child) {
+        const url = '/api/school-follows';
+        const labels = list.dataset;
+        const label = value => value.replace('{school}', () => child.schoolName);
+        const button = MelinkApi.el('button', 'follow-child', label(labels.follow));
+        button.type = 'button';
+        button.disabled = true;
+        container.replaceChildren(button);
+
+        function display(follows) {
+            const match = follows.find(item => item.schoolId === child.schoolId);
+            if (match && match.schoolName === child.schoolName) {
+                container.replaceChildren(MelinkApi.el('strong', '', label(labels.following)));
+            } else if (!match && follows.length === 1) {
+                const other = follows[0];
+                const link = MelinkApi.el('a', '', labels.other.replace('{school}', () => other.schoolName));
+                link.href = '/schools/' + other.schoolId;
+                container.replaceChildren(link);
+            } else if (follows.length) {
+                container.textContent = labels.unverified;
+            } else {
+                button.disabled = false;
+            }
+        }
+
+        button.onclick = async () => {
+            button.disabled = true;
+            status.textContent = '';
+            try {
+                const school = await MelinkApi.get('/api/schools/' + child.schoolId);
+                if (!button.isConnected) return;
+                if (school.schoolId !== child.schoolId || school.schoolName !== child.schoolName) {
+                    container.textContent = labels.unverified;
+                    return;
+                }
+                if (!school.followed) await MelinkApi.post(url, {schoolId: child.schoolId});
+                const follows = await MelinkApi.get(url);
+                if (!button.isConnected) return;
+                display(follows);
+                if (!follows.length) status.textContent = labels.unverified;
+                form.dispatchEvent(new Event('child-saved'));
+            } catch {
+                status.textContent = labels.unverified;
+                retry.hidden = false;
+            }
+        };
+        try {
+            display(await MelinkApi.get(url));
+        } catch {
+            container.textContent = labels.unverified;
+            retry.hidden = false;
+        }
+    }
+
     function render(data) {
         family = data;
         root.querySelector('#plan').textContent = data.premium ? text.paid : text.free;
@@ -52,8 +107,18 @@
             const edit = MelinkApi.el('button', '', text.edit);
             edit.onclick = () => openForm(child);
             const level = grade.querySelector('[value="' + child.grade + '"]').textContent;
-            row.append(MelinkApi.el('span', '', [child.childName, child.schoolName, level].join(' · ')), edit);
+            const actions = MelinkApi.el('div', 'child-actions');
+            const allergy = MelinkApi.el('button', '', root.querySelector('#allergies').dataset.label);
+            allergy.dataset.child = child.childId;
+            allergy.dataset.name = child.childName;
+            actions.append(edit, allergy);
+            row.append(MelinkApi.el('span', '', [child.childName, child.schoolName, level].join(' · ')), actions);
             list.append(row);
+            if (!data.premium) {
+                const follow = MelinkApi.el('div', 'child-follow');
+                row.append(follow);
+                showFollow(follow, child);
+            }
         }
         if (skip) {
             skip.hidden = data.children.length > 0;

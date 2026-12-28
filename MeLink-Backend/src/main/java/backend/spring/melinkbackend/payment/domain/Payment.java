@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-// payments 테이블과 1:1
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,19 +14,27 @@ public class Payment {
     public static final String STATUS_SUCCESS = "SUCCESS";
     public static final String STATUS_FAILED = "FAILED";
 
+    public static final String TYPE_SUBSCRIBE = "SUBSCRIBE";
+    public static final String TYPE_RECURRING = "RECURRING";
+
     private Long paymentId;
+    private Long memberId;
+    private Long planId;
     private Long subscriptionId;
-    private String paymentKey;    // 토스 승인 성공 후 채워짐
+    private Long paymentMethodId;
+    private String paymentKey;
     private String orderId;
     private int amount;
-    private String status;        // PENDING, SUCCESS, FAILED
+    private String status;
+    private String paymentType;
+    private LocalDateTime requestedAt;
     private LocalDateTime approvedAt;
-    private String failReason;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private LocalDateTime canceledAt;
+    private String failureReason;
 
-    // 결제 요청 직후, 승인 전 상태로 저장할 결제 1건 (ID·일시는 DB가 채움)
-    public static Payment ready(Long subscriptionId, String orderId, int amount) {
-        return new Payment(null, subscriptionId, null, orderId, amount, STATUS_PENDING, null, null, null, null);
+    public static Payment ready(Long memberId, Long planId, Long subscriptionId, Long paymentMethodId,
+                                 String orderId, int amount, String paymentType) {
+        return new Payment(null, memberId, planId, subscriptionId, paymentMethodId, null, orderId, amount,
+                STATUS_PENDING, paymentType, null, null, null, null);
     }
 }

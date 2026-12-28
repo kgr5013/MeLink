@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{letter.upload.title}">가정통신문 사진 업로드</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/letter/letter-upload.js')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/letter.css}">
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <a class="back-link" th:href="@{/letters}" th:text="#{letter.backToList}">← 목록으로</a>
+    <p class="feed-eyebrow" th:text="#{letter.upload.eyebrow}">가정통신문 · 유료</p>
+    <h2 class="feed-title"><span th:text="#{letter.upload.title}">가정통신문 사진 업로드</span> <span class="todo-paid" th:text="#{todo.paid}">(유료)</span></h2>
+
+    <!-- 무료 회원일 때 -->
+    <div class="info-box" th:unless="${premium}">
+        <div class="card-title" th:text="#{letter.upload.locked.title}">사진 업로드는 유료 회원만 이용할 수 있어요</div>
+        <div class="card-meta" th:text="#{letter.upload.locked.sub}">구독하면 종이로 받은 가정통신문과 알림장을 사진으로 올려 베트남어로 볼 수 있어요.</div>
+        <div class="info-actions">
+            <a class="btn btn-primary" th:href="@{/subscription}" th:text="#{letter.locked.button}">요금제 보기</a>
+        </div>
+    </div>
+
+    <!-- 팔로우한 학교가 없을 때 -->
+    <div class="info-box" th:if="${premium and #lists.isEmpty(schools)}">
+        <div class="card-title" th:text="#{letter.upload.noSchool}">먼저 학교를 팔로우해 주세요.</div>
+        <div class="info-actions">
+            <a class="btn btn-primary" th:href="@{/schools}" th:text="#{letter.upload.findSchool}">학교 찾기</a>
+        </div>
+    </div>
+
+    <form id="uploadForm" class="upload-layout" th:if="${premium and not #lists.isEmpty(schools)}"
+          th:data-lang="${#locale.language}"
+          th:data-pick="#{letter.upload.pick}" th:data-pick-more="#{letter.upload.pickMore}"
+          th:data-remove="#{letter.upload.remove}"
+          th:data-retry="#{letter.upload.retry}" th:data-retake="#{letter.upload.retake}"
+          th:data-error-format="#{letter.upload.error.format}" th:data-error-size="#{letter.upload.error.size}"
+          th:data-error-count="#{letter.upload.error.count}"
+          th:data-state-ocr="#{letter.upload.state.ocr}" th:data-state-masking="#{letter.upload.state.masking}"
+          th:data-state-summary="#{letter.upload.state.summary}" th:data-state-delayed="#{letter.upload.state.delayed}"
+          th:data-state-completed="#{letter.upload.state.completed}"
+          th:data-state-unreadable="#{letter.upload.state.unreadable}"
+          th:data-state-failed="#{letter.upload.state.failed}">
+
+        <div class="upload-main">
+            <fieldset class="upload-types">
+                <legend th:text="#{letter.upload.type}">문서 종류</legend>
+                <label class="upload-type">
+                    <input type="radio" name="noticeType" value="LETTER">
+                    <span>
+                        <strong th:text="#{letter.upload.type.letter}">가정통신문</strong>
+                        <small th:text="#{letter.upload.type.letter.scope}">같은 학교 팔로워에게 공유돼요</small>
+                    </span>
+                </label>
+                <label class="upload-type">
+                    <input type="radio" name="noticeType" value="DIARY">
+                    <span>
+                        <strong th:text="#{letter.upload.type.diary}">알림장</strong>
+                        <small th:text="#{letter.upload.type.diary.scope}">나만 볼 수 있어요</small>
+                    </span>
+                </label>
+            </fieldset>
+
+            <label class="field">
+                <span th:text="#{letter.upload.school}">학교 선택 (팔로우한 학교)</span>
+                <select id="schoolSelect" name="schoolId">
+                    <option th:each="school : ${schools}" th:value="${school.schoolId()}"
+                            th:text="${school.schoolName()}">화성초등학교</option>
+                </select>
+            </label>
+
+            <!-- 고른 사진 미리보기는 letter-upload.js가 앞에 채운다. -->
+            <div id="photoBox" class="upload-photos">
+                <label class="upload-pick" id="photoPick">
+                    <svg width="56" height="46" viewBox="0 0 56 46" aria-hidden="true">
+                        <rect width="56" height="46" rx="10" fill="#fff"></rect>
+                        <circle cx="38" cy="13" r="5" fill="#E8601C"></circle>
+                        <path d="M10 36 22 20l9 11 5-5 10 10z" fill="#E8601C"></path>
+                    </svg>
+                    <span id="photoPickText" th:text="#{letter.upload.pick}">사진 촬영 · 파일 선택</span>
+                    <input type="file" id="photoInput" accept="image/jpeg,image/png" multiple>
+                </label>
+            </div>
+            <p class="upload-guide" th:text="#{letter.upload.guide}">글자가 잘 보이게 찍어 주세요 · JPG, PNG · 최대 3장 · 한 장에 10MB, 모두 합쳐 14MB까지</p>
+        </div>
+
+        <div class="upload-side">
+            <section class="feed-box">
+                <h3 class="feed-box-title" th:text="#{letter.upload.notice.title}">개인정보 · 공개 범위 안내</h3>
+                <ul class="upload-notices">
+                    <li th:text="#{letter.upload.notice.1}">이름·연락처는 가리고 촬영해 주세요.</li>
+                    <li th:text="#{letter.upload.notice.2}">원본 사진은 글자를 읽은 뒤 바로 삭제돼요.</li>
+                    <li th:text="#{letter.upload.notice.3}">가정통신문은 같은 학교 팔로워에게 공유되고, 알림장은 나만 볼 수 있어요.</li>
+                </ul>
+                <label class="upload-confirm">
+                    <input type="checkbox" id="confirmCheck">
+                    <span th:text="#{letter.upload.confirm}">위 내용을 확인했습니다</span>
+                </label>
+            </section>
+
+            <button type="submit" id="submitButton" class="btn btn-primary upload-submit" disabled
+                    th:text="#{letter.upload.submit}">업로드</button>
+            <p id="uploadError" class="upload-error hidden" role="alert"></p>
+
+            <ol class="upload-steps" id="uploadSteps">
+                <li><span>1</span><em th:text="#{letter.upload.step.ocr}">글자 인식</em></li>
+                <li><span>2</span><em th:text="#{letter.upload.step.masking}">개인정보 가림</em></li>
+                <li><span>3</span><em th:text="#{letter.upload.step.summary}">정리</em></li>
+            </ol>
+
+            <section class="feed-box upload-result">
+                <h3 class="feed-box-title" th:text="#{letter.upload.result}">처리 결과 미리보기</h3>
+                <p id="stateText" class="card-meta" role="status" th:text="#{letter.upload.result.empty}">정리가 끝나면 여기에 요약이 보여요.</p>
+                <div id="resultBox" class="hidden">
+                    <p class="letter-summary" id="resultSummary"></p>
+                    <ul id="resultTasks"></ul>
+                </div>
+                <div class="info-actions">
+                    <button type="button" id="retryButton" class="btn hidden"></button>
+                    <a id="detailLink" class="btn btn-primary hidden" href="#" th:text="#{letter.upload.detail}">상세 보기</a>
+                </div>
+            </section>
+        </div>
+    </form>
+</main>
+</body>
+</html>

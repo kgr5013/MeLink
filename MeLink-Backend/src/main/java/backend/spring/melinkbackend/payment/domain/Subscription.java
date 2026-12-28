@@ -10,29 +10,29 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class Subscription {
 
-    public static final String PLAN_FREE = "FREE";
-    public static final String PLAN_PAID = "PAID";
     public static final String STATUS_ACTIVE = "ACTIVE";
-    public static final String STATUS_CANCELLED = "CANCELLED";
     public static final String STATUS_EXPIRED = "EXPIRED";
 
     private Long subscriptionId;
     private Long memberId;
-    private Long billingKeyId;
-    private String planType;
+    private Long planId;
+    private LocalDateTime startDate;
+    private LocalDateTime endDate;
     private String status;
-    private LocalDateTime startedAt;
-    private LocalDateTime nextBillingAt;
+    private LocalDateTime nextPaymentAt;
     private int failedPaymentCount;
-    private LocalDateTime cancelledAt;
+    private LocalDateTime canceledAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public static Subscription startPaid(Long memberId, Long billingKeyId, LocalDateTime startedAt, LocalDateTime nextBillingAt) {
-        return new Subscription(null, memberId, billingKeyId, PLAN_PAID, STATUS_ACTIVE, startedAt, nextBillingAt, 0, null, null, null);
+    public static Subscription startPaid(Long memberId, Long planId, LocalDateTime startDate, LocalDateTime endDate) {
+        return new Subscription(null, memberId, planId, startDate, endDate, STATUS_ACTIVE, endDate, 0, null, null, null);
     }
 
+    // subscriptions 테이블에는 FREE 요금제 구독은 저장하지 않는다(유료 시작할 때만 행이 생김).
+    // 그래서 "지금 유료 이용중"인지는 status==ACTIVE && end_date가 아직 안 지났는지로 판단한다.
+    // (School/Todo/Feed 등 다른 도메인의 isPremiumMember 쿼리도 같은 기준으로 판단한다.)
     public boolean isPaidActive() {
-        return PLAN_PAID.equals(planType) && STATUS_ACTIVE.equals(status);
+        return STATUS_ACTIVE.equals(status) && endDate != null && endDate.isAfter(LocalDateTime.now());
     }
 }

@@ -28,7 +28,7 @@ public class SubscriptionScheduler {
         for (Subscription subscription : due) {
             try {
                 boolean expired;
-                if (subscription.getCancelledAt() != null) {
+                if (subscription.getCanceledAt() != null) {
                     paymentService.expireCancelledSubscription(subscription);
                     expired = true;
                 } else {

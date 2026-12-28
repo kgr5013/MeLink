@@ -4,8 +4,8 @@ import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.common.util.AesEncryptor;
 import backend.spring.melinkbackend.payment.client.TossPaymentClient;
-import backend.spring.melinkbackend.payment.domain.BillingKey;
 import backend.spring.melinkbackend.payment.domain.Payment;
+import backend.spring.melinkbackend.payment.domain.PaymentMethod;
 import backend.spring.melinkbackend.payment.domain.Subscription;
 import backend.spring.melinkbackend.payment.dto.BillingConfirmRequest;
 import backend.spring.melinkbackend.payment.dto.OrderResponse;
@@ -80,14 +80,18 @@ public class PaymentService {
         String cardIssuerCode = billing.card() != null ? billing.card().issuerCode() : null;
         String cardNumberMasked = billing.card() != null ? billing.card().number() : null;
 
-        BillingKey billingKey = BillingKey.register(memberId, encryptedBillingKey, cardIssuerCode, cardNumberMasked);
-        paymentMapper.insertBillingKey(billingKey);
+        PaymentMethod paymentMethod = PaymentMethod.register(
+                memberId, request.customerKey(), encryptedBillingKey, cardIssuerCode, cardNumberMasked);
+        paymentMapper.upsertPaymentMethod(paymentMethod);
 
+        Long planId = paymentMapper.findPremiumPlanId();
         LocalDateTime now = LocalDateTime.now();
-        Subscription subscription = Subscription.startPaid(memberId, billingKey.getBillingKeyId(), now, now.plusMonths(1));
+        LocalDateTime endDate = now.plusMonths(1);
+        Subscription subscription = Subscription.startPaid(memberId, planId, now, endDate);
         paymentMapper.insertSubscription(subscription);
 
-        Payment payment = Payment.ready(subscription.getSubscriptionId(), request.orderId(), PAID_PLAN_MONTHLY_PRICE);
+        Payment payment = Payment.ready(memberId, planId, subscription.getSubscriptionId(), paymentMethod.getPaymentMethodId(),
+                request.orderId(), PAID_PLAN_MONTHLY_PRICE, Payment.TYPE_SUBSCRIBE);
         paymentMapper.insertPayment(payment);
 
         try {
@@ -101,7 +105,7 @@ public class PaymentService {
         } catch (TossApiException e) {
             log.warn("첫 결제 승인 실패. memberId={}, tossCode={}, message={}", memberId, e.getTossCode(), e.getMessage());
             paymentMapper.updatePaymentResult(payment.getPaymentId(), null, Payment.STATUS_FAILED, null, e.getMessage());
-            paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_CANCELLED);
+            paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
 
             return new SubscribeResult(false, null, "결제 실패: " + e.getMessage());
         }
@@ -113,10 +117,10 @@ public class PaymentService {
         if (subscription == null) {
             return SubscriptionStatusResponse.free();
         }
-        BillingKey billingKey = subscription.isPaidActive()
-                ? paymentMapper.findActiveBillingKeyByMemberId(memberId)
+        PaymentMethod paymentMethod = subscription.isPaidActive()
+                ? paymentMapper.findActivePaymentMethodByMemberId(memberId)
                 : null;
-        return SubscriptionStatusResponse.from(subscription, billingKey);
+        return SubscriptionStatusResponse.from(subscription, paymentMethod);
     }
 
     @Transactional
@@ -125,7 +129,7 @@ public class PaymentService {
         if (subscription == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "해지할 구독이 없습니다.");
         }
-        if (subscription.getCancelledAt() != null) {
+        if (subscription.getCanceledAt() != null) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "이미 해지 신청된 구독입니다.");
         }
         paymentMapper.cancelSubscription(subscription.getSubscriptionId(), LocalDateTime.now());
@@ -145,19 +149,20 @@ public class PaymentService {
 
     @Transactional
     public boolean chargeSubscription(Subscription subscription) {
-        BillingKey billingKey = paymentMapper.findActiveBillingKeyByMemberId(subscription.getMemberId());
-        if (billingKey == null) {
-            log.warn("정기결제 대상인데 활성 빌링키가 없음. subscriptionId={}", subscription.getSubscriptionId());
+        PaymentMethod paymentMethod = paymentMapper.findActivePaymentMethodByMemberId(subscription.getMemberId());
+        if (paymentMethod == null) {
+            log.warn("정기결제 대상인데 활성 결제 수단이 없음. subscriptionId={}", subscription.getSubscriptionId());
             paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
             return true;
         }
 
         String orderId = "ORDER-" + UUID.randomUUID();
-        Payment payment = Payment.ready(subscription.getSubscriptionId(), orderId, PAID_PLAN_MONTHLY_PRICE);
+        Payment payment = Payment.ready(subscription.getMemberId(), subscription.getPlanId(), subscription.getSubscriptionId(),
+                paymentMethod.getPaymentMethodId(), orderId, PAID_PLAN_MONTHLY_PRICE, Payment.TYPE_RECURRING);
         paymentMapper.insertPayment(payment);
 
         String customerKey = buildCustomerKey(subscription.getMemberId());
-        String decryptedBillingKey = aesEncryptor.decrypt(billingKey.getBillingKey());
+        String decryptedBillingKey = aesEncryptor.decrypt(paymentMethod.getBillingKey());
 
         try {
             TossPaymentResponse result = tossPaymentClient.approveBillingPayment(
@@ -166,7 +171,9 @@ public class PaymentService {
             LocalDateTime approvedAt = LocalDateTime.parse(result.approvedAt(), DateTimeFormatter.ISO_OFFSET_DATE_TIME);
             paymentMapper.updatePaymentResult(payment.getPaymentId(), result.paymentKey(), Payment.STATUS_SUCCESS, approvedAt, null);
             paymentMapper.updateFailedPaymentCount(subscription.getSubscriptionId(), 0);
-            paymentMapper.updateNextBillingAt(subscription.getSubscriptionId(), subscription.getNextBillingAt().plusMonths(1));
+
+            LocalDateTime newEndDate = subscription.getEndDate().plusMonths(1);
+            paymentMapper.updateSubscriptionPeriod(subscription.getSubscriptionId(), newEndDate, newEndDate);
             return false;
         } catch (TossApiException e) {
             int failedCount = subscription.getFailedPaymentCount() + 1;
@@ -179,6 +186,11 @@ public class PaymentService {
                 paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
                 return true;
             }
+            // 3회 미만이면 바로 만료시키지 않고, 재시도하는 동안에도 유료 혜택이 유지되도록 하루만 유예 연장한다.
+            // (다른 도메인들은 end_date > NOW() 기준으로 유료 여부를 판단하기 때문에, 연장을 안 하면
+            //  재시도 중인데도 바로 무료 회원 취급을 받아버린다.)
+            LocalDateTime graceEndDate = subscription.getEndDate().plusDays(1);
+            paymentMapper.updateSubscriptionPeriod(subscription.getSubscriptionId(), graceEndDate, graceEndDate);
             return false;
         }
     }

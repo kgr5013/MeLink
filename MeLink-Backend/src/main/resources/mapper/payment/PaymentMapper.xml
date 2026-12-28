@@ -2,34 +2,46 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="backend.spring.melinkbackend.payment.mapper.PaymentMapper">
 
-    <insert id="insertBillingKey" useGeneratedKeys="true" keyProperty="billingKeyId">
-        INSERT INTO billing_keys (member_id, billing_key, card_company, card_number_masked, is_active)
-        VALUES (#{memberId}, #{billingKey}, #{cardCompany}, #{cardNumberMasked}, #{active})
+    <select id="findPremiumPlanId" resultType="long">
+        SELECT plan_id FROM subscription_plans WHERE plan_name = 'PREMIUM_MONTHLY' LIMIT 1
+    </select>
+
+    <insert id="upsertPaymentMethod" useGeneratedKeys="true" keyProperty="paymentMethodId">
+        INSERT INTO payment_methods (member_id, customer_key, billing_key, card_company, card_number_masked, is_active)
+        VALUES (#{memberId}, #{customerKey}, #{billingKey}, #{cardCompany}, #{cardNumberMasked}, #{active})
+        ON DUPLICATE KEY UPDATE
+            payment_method_id = LAST_INSERT_ID(payment_method_id),
+            billing_key = VALUES(billing_key),
+            card_company = VALUES(card_company),
+            card_number_masked = VALUES(card_number_masked),
+            is_active = VALUES(is_active)
     </insert>
 
-    <select id="findActiveBillingKeyByMemberId" resultType="backend.spring.melinkbackend.payment.domain.BillingKey">
-        SELECT billing_key_id, member_id, billing_key, card_company, card_number_masked,
-               is_active AS active, created_at, updated_at
-        FROM billing_keys
+    <select id="findActivePaymentMethodByMemberId" resultType="backend.spring.melinkbackend.payment.domain.PaymentMethod">
+        SELECT payment_method_id, member_id, customer_key, billing_key, card_company, card_number_masked,
+               is_active AS active, created_at
+        FROM payment_methods
         WHERE member_id = #{memberId} AND is_active = TRUE
         LIMIT 1
     </select>
 
     <insert id="insertSubscription" useGeneratedKeys="true" keyProperty="subscriptionId">
-        INSERT INTO subscriptions (member_id, billing_key_id, plan_type, status, started_at, next_billing_at)
-        VALUES (#{memberId}, #{billingKeyId}, #{planType}, #{status}, #{startedAt}, #{nextBillingAt})
+        INSERT INTO subscriptions (member_id, plan_id, start_date, end_date, status, next_payment_at, failed_payment_count)
+        VALUES (#{memberId}, #{planId}, #{startDate}, #{endDate}, #{status}, #{nextPaymentAt}, #{failedPaymentCount})
     </insert>
 
     <select id="findActiveSubscriptionByMemberId" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
-        SELECT subscription_id, member_id, billing_key_id, plan_type, status,
-               started_at, next_billing_at, failed_payment_count, cancelled_at, created_at, updated_at
+        SELECT subscription_id, member_id, plan_id, start_date, end_date, status,
+               next_payment_at, failed_payment_count, canceled_at, created_at, updated_at
         FROM subscriptions
         WHERE member_id = #{memberId} AND status = 'ACTIVE'
+        ORDER BY subscription_id DESC
         LIMIT 1
     </select>
+
     <select id="findLatestSubscriptionByMemberId" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
-        SELECT subscription_id, member_id, billing_key_id, plan_type, status,
-               started_at, next_billing_at, failed_payment_count, cancelled_at, created_at, updated_at
+        SELECT subscription_id, member_id, plan_id, start_date, end_date, status,
+               next_payment_at, failed_payment_count, canceled_at, created_at, updated_at
         FROM subscriptions
         WHERE member_id = #{memberId}
         ORDER BY created_at DESC
@@ -37,15 +49,15 @@
     </select>
 
     <select id="findDueSubscriptions" resultType="backend.spring.melinkbackend.payment.domain.Subscription">
-        SELECT subscription_id, member_id, billing_key_id, plan_type, status,
-               started_at, next_billing_at, failed_payment_count, cancelled_at, created_at, updated_at
+        SELECT subscription_id, member_id, plan_id, start_date, end_date, status,
+               next_payment_at, failed_payment_count, canceled_at, created_at, updated_at
         FROM subscriptions
-        WHERE status = 'ACTIVE' AND next_billing_at &lt;= #{now}
+        WHERE status = 'ACTIVE' AND next_payment_at &lt;= #{now}
     </select>
 
-    <update id="updateNextBillingAt">
+    <update id="updateSubscriptionPeriod">
         UPDATE subscriptions
-        SET next_billing_at = #{nextBillingAt}
+        SET end_date = #{endDate}, next_payment_at = #{nextPaymentAt}
         WHERE subscription_id = #{subscriptionId}
     </update>
 
@@ -54,39 +66,43 @@
         SET status = #{status}
         WHERE subscription_id = #{subscriptionId}
     </update>
+
     <update id="updateFailedPaymentCount">
         UPDATE subscriptions
         SET failed_payment_count = #{failedPaymentCount}
         WHERE subscription_id = #{subscriptionId}
     </update>
+
     <update id="cancelSubscription">
         UPDATE subscriptions
-        SET cancelled_at = #{cancelledAt}
+        SET canceled_at = #{canceledAt}
         WHERE subscription_id = #{subscriptionId}
     </update>
 
     <insert id="insertPayment" useGeneratedKeys="true" keyProperty="paymentId">
-        INSERT INTO payments (subscription_id, order_id, amount, status)
-        VALUES (#{subscriptionId}, #{orderId}, #{amount}, #{status})
+        INSERT INTO payments (member_id, plan_id, subscription_id, payment_method_id, order_id, amount, status, payment_type)
+        VALUES (#{memberId}, #{planId}, #{subscriptionId}, #{paymentMethodId}, #{orderId}, #{amount}, #{status}, #{paymentType})
     </insert>
 
     <update id="updatePaymentResult">
         UPDATE payments
-        SET payment_key = #{paymentKey}, status = #{status}, approved_at = #{approvedAt}, fail_reason = #{failReason}
+        SET payment_key = #{paymentKey}, status = #{status}, approved_at = #{approvedAt}, failure_reason = #{failureReason}
         WHERE payment_id = #{paymentId}
     </update>
+
     <select id="findPaymentsByMemberId" resultType="backend.spring.melinkbackend.payment.domain.Payment">
-        SELECT p.payment_id, p.subscription_id, p.payment_key, p.order_id, p.amount, p.status,
-               p.approved_at, p.fail_reason, p.created_at, p.updated_at
-        FROM payments p
-        JOIN subscriptions s ON s.subscription_id = p.subscription_id
-        WHERE s.member_id = #{memberId}
-        ORDER BY p.created_at DESC
+        SELECT payment_id, member_id, plan_id, subscription_id, payment_method_id, payment_key, order_id,
+               amount, status, payment_type, requested_at, approved_at, canceled_at, failure_reason
+        FROM payments
+        WHERE member_id = #{memberId}
+        ORDER BY requested_at DESC
     </select>
+
     <select id="isPremiumMember" resultType="boolean">
         SELECT EXISTS (
-            SELECT 1 FROM subscriptions
-            WHERE member_id = #{memberId} AND plan_type = 'PAID' AND status = 'ACTIVE'
+            SELECT 1 FROM subscriptions s
+            JOIN subscription_plans p ON p.plan_id = s.plan_id
+            WHERE s.member_id = #{memberId} AND s.status = 'ACTIVE' AND s.end_date > NOW() AND p.price > 0
         )
     </select>
 

@@ -19,8 +19,8 @@ public record PaymentHistoryResponse(
                 payment.getAmount(),
                 payment.getStatus(),
                 payment.getApprovedAt(),
-                payment.getFailReason(),
-                payment.getCreatedAt()
+                payment.getFailureReason(),
+                payment.getRequestedAt()
         );
     }
 }

@@ -1,6 +1,6 @@
 package backend.spring.melinkbackend.payment.dto;
 
-import backend.spring.melinkbackend.payment.domain.BillingKey;
+import backend.spring.melinkbackend.payment.domain.PaymentMethod;
 import backend.spring.melinkbackend.payment.domain.Subscription;
 import java.time.LocalDateTime;
 
@@ -15,19 +15,19 @@ public record SubscriptionStatusResponse(
         String cardNumberMasked
 ) {
     public static SubscriptionStatusResponse free() {
-        return new SubscriptionStatusResponse(false, Subscription.PLAN_FREE, null, null, null, null, null, null);
+        return new SubscriptionStatusResponse(false, "FREE", null, null, null, null, null, null);
     }
 
-    public static SubscriptionStatusResponse from(Subscription subscription, BillingKey billingKey) {
+    public static SubscriptionStatusResponse from(Subscription subscription, PaymentMethod paymentMethod) {
         return new SubscriptionStatusResponse(
                 subscription.isPaidActive(),
-                subscription.getPlanType(),
+                "PAID",
                 subscription.getStatus(),
-                subscription.getStartedAt(),
-                subscription.getNextBillingAt(),
-                subscription.getCancelledAt(),
-                billingKey != null ? billingKey.getCardCompany() : null,
-                billingKey != null ? billingKey.getCardNumberMasked() : null
+                subscription.getStartDate(),
+                subscription.getNextPaymentAt(),
+                subscription.getCanceledAt(),
+                paymentMethod != null ? paymentMethod.getCardCompany() : null,
+                paymentMethod != null ? paymentMethod.getCardNumberMasked() : null
         );
     }
 }

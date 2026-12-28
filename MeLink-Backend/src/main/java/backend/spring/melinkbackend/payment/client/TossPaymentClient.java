@@ -4,7 +4,6 @@ import backend.spring.melinkbackend.payment.dto.TossBillingKeyResponse;
 import backend.spring.melinkbackend.payment.dto.TossErrorResponse;
 import backend.spring.melinkbackend.payment.dto.TossPaymentResponse;
 import backend.spring.melinkbackend.payment.exception.TossApiException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
@@ -14,26 +13,26 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 
-
+// 토스페이먼츠 "자동결제(빌링)" API 호출 전담 클래스.
+// 참고: https://docs.tosspayments.com/reference#자동결제
 @Component
 public class TossPaymentClient {
 
     private final RestClient restClient;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final String authorizationHeader;
 
-    public TossPaymentClient(ObjectMapper objectMapper,
+    public TossPaymentClient(JsonMapper jsonMapper,
                               @Value("${toss.api.base-url}") String baseUrl,
                               @Value("${toss.secret-key}") String secretKey) {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
-        this.objectMapper = objectMapper;
-
+        this.jsonMapper = jsonMapper;
         String credentials = secretKey + ":";
         this.authorizationHeader = "Basic " + Base64.getEncoder()
                 .encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
     }
-
 
     public TossBillingKeyResponse issueBillingKey(String authKey, String customerKey) {
         return restClient.post()
@@ -47,7 +46,6 @@ public class TossPaymentClient {
                 })
                 .body(TossBillingKeyResponse.class);
     }
-
 
     public TossPaymentResponse approveBillingPayment(String billingKey, String customerKey,
                                                       int amount, String orderId, String orderName) {
@@ -68,10 +66,9 @@ public class TossPaymentClient {
                 .body(TossPaymentResponse.class);
     }
 
-
     private TossApiException toTossApiException(byte[] body) {
         try {
-            TossErrorResponse error = objectMapper.readValue(body, TossErrorResponse.class);
+            TossErrorResponse error = jsonMapper.readValue(body, TossErrorResponse.class);
             return new TossApiException(error.code(), error.message());
         } catch (Exception e) {
             return new TossApiException("UNKNOWN", "토스 API 호출 중 오류가 발생했습니다.");

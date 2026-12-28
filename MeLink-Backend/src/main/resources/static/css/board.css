@@ -197,3 +197,95 @@
 .btn-write { display: flex; justify-content: center; align-items: center; height: 64px; border-radius: 16px;
     background: #1f1f1f; color: #fff; font-size: 18px; font-weight: 700; }
 .btn-write:hover { background: #000; }
+
+
+/* ===== 쪽지 ===== */
+.post-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-message { height: 40px; border-radius: 999px; background: #1f1f1f; border-color: #1f1f1f; color: #fff; }
+.btn-message:hover { background: #000; border-color: #000; }
+
+/* 쪽지 보내기 창 */
+.message-dialog { width: min(480px, calc(100vw - 32px)); margin: auto; padding: 28px; border: none; border-radius: 20px; color: var(--text); }
+.message-dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+.message-dialog textarea {
+    width: 100%; margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px;
+    font-family: inherit; font-size: 15px; resize: vertical;
+}
+.message-dialog textarea:focus { outline: none; border-color: var(--orange); }
+.message-error { margin-bottom: 12px; color: #C62828; font-size: 14px; }
+
+/* 쪽지함 */
+.message-layout { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 24px; align-items: start; }
+.message-main { min-width: 0; }
+.conversation-list, .message-list { list-style: none; }
+.conversation-item {
+    display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 16px 12px;
+    border: none; border-bottom: 1px solid var(--line); background: none; color: var(--text);
+    font-family: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.conversation-item:hover { background: var(--bg); }
+.conversation-item.is-active { background: #FDEBE1; }
+.conversation-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.conversation-unread { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--orange); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.conversation-name, .conversation-preview { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.conversation-preview { color: var(--text-sub); }
+.conversation-item.is-unread .conversation-preview { color: var(--text); font-weight: 700; }
+
+.message-head { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.message-avatar { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #F6B08D; font-weight: 700; }
+.message-scroll { height: 420px; padding: 20px 4px 4px; overflow-y: auto; }
+.message-older { display: flex; margin: 0 auto 16px; }
+.message { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 14px; }
+.message.mine { align-items: flex-end; }
+.message-bubble { max-width: 75%; padding: 12px 18px; border-radius: 18px; background: var(--bg); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.message.mine .message-bubble { background: var(--orange); color: #fff; }
+.message-time { color: var(--text-sub); font-size: 12px; }
+.message-check { margin-left: 6px; font-weight: 700; letter-spacing: -4px; padding-right: 4px; }
+.message-check.is-read { color: var(--orange); }
+.message-reply { margin: 16px 0 12px; }
+.message-delete { width: 100%; }
+@media (max-width: 960px) {
+    .message-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ===== 신고 ===== */
+.btn-report { height: 40px; margin-left: auto; border-color: transparent; background: none; color: var(--text-sub); font-weight: 400; }
+.report-reasons { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+.report-reasons label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.report-reasons input { width: 18px; height: 18px; accent-color: var(--orange); }
+.message-report { margin-left: 8px; font-size: 12px; }
+.toast {
+    position: fixed; left: 50%; bottom: 40px; z-index: 10; transform: translateX(-50%);
+    max-width: calc(100vw - 32px); padding: 14px 24px; border-radius: 12px; background: #1f1f1f; color: #fff; font-size: 15px;
+}
+
+
+/* ===== 할 일 ===== */
+.todo-paid { color: var(--text-sub); font-size: 16px; font-weight: 400; }
+.todo-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; list-style: none; }
+.todo-summary li { display: flex; flex-direction: column; gap: 10px; }
+.todo-summary span { color: var(--text-sub); font-size: 15px; font-weight: 700; }
+.todo-summary strong { font-size: 32px; }
+.todo-box { min-height: 360px; }
+.todo-list { list-style: none; }
+.todo-item { display: flex; align-items: flex-start; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.todo-item:last-child { border-bottom: none; }
+.todo-check { flex: none; width: 22px; height: 22px; margin-top: 2px; accent-color: #2F7D5B; cursor: pointer; }
+.todo-main { flex: 1; min-width: 0; }
+.todo-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.todo-title { overflow-wrap: anywhere; font-weight: 700; }
+.todo-description { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.todo-source { display: inline-block; margin-top: 6px; color: var(--text-sub); font-size: 14px; text-decoration: underline; }
+.todo-source:hover { color: var(--orange); }
+.todo-actions { display: flex; flex: none; gap: 12px; margin-top: 4px; }
+.todo-item.is-done .todo-title { color: var(--text-sub); font-weight: 400; }
+.todo-note { margin-top: 16px; padding: 14px 20px; border-radius: 10px; background: #EFE6DC; color: var(--text-sub); font-size: 14px; }
+.todo-side { display: flex; flex-direction: column; gap: 16px; }
+.todo-calendar { min-height: 200px; }
+.todo-calendar .card-meta { margin-bottom: 10px; line-height: 1.6; }
+.todo-calendar-button { width: 100%; height: 56px; border-color: var(--text); border-radius: 12px; }
+.todo-field { margin: 16px 0; }
+@media (max-width: 960px) {
+    .todo-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.todo-calendar-email { overflow-wrap: anywhere; }

@@ -7,6 +7,7 @@ import backend.spring.melinkbackend.ai.dto.LetterCategory;
 import backend.spring.melinkbackend.ai.dto.LetterExtraction;
 import backend.spring.melinkbackend.ai.dto.LetterSummary;
 import backend.spring.melinkbackend.ai.mapper.AiMapper;
+import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
 import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import java.time.LocalDate;
@@ -76,6 +77,7 @@ public class AiLetterServiceImpl implements AiLetterService {
     private final AiMapper aiMapper;
     private final JsonMapper jsonMapper;
     private final TransactionTemplate transactionTemplate;
+    private final AlarmNotifyService alarmNotifyService;
 
     // ===== 할 일·마감일 추출 =====
 
@@ -146,6 +148,8 @@ public class AiLetterServiceImpl implements AiLetterService {
                 summary.contentKo(),
                 summary.contentVi(),
                 AiProcessingStatus.COMPLETED.name());
+        // 정리가 끝난 통신문을 팔로워에게 알림 (실패해도 정리 결과에는 영향 없음)
+        alarmNotifyService.notifyNewNotice(noticeId);
         return summary;
     }
 

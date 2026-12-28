@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/admin}">
+<head>
+    <title th:text="${reports} ? '신고 처리 · MẹLink' : '게시글·댓글 관리 · MẹLink'"></title>
+    <link rel="stylesheet" th:href="@{/css/admin-users.css}">
+    <link rel="stylesheet" th:href="@{/css/admin-moderation.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/admin-moderation.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" class="admin-page users moderation" th:data-reports="${reports}">
+    <p class="eyebrow">관리자</p>
+    <h1 th:text="${reports} ? '신고 처리' : '게시글·댓글 관리'"></h1>
+    <form id="filters">
+        <label>유형
+            <select name="type">
+                <option th:if="${reports}" value="">전체 유형</option>
+                <option value="POST">게시글</option>
+                <option value="COMMENT">댓글</option>
+                <th:block th:if="${reports}">
+                    <option value="MESSAGE">쪽지</option>
+                    <option value="NOTICE">정리 오류</option>
+                    <option value="MEAL_ITEM">메뉴 오류</option>
+                </th:block>
+            </select>
+        </label>
+        <label th:if="${reports}">처리 상태
+            <select name="status">
+                <option value="">전체 상태</option>
+                <option value="PENDING">미처리</option>
+                <option value="RESOLVED">처리 완료</option>
+            </select>
+        </label>
+        <label th:unless="${reports}">학교
+            <select name="schoolId" id="school"><option value="">전체 학교</option></select>
+        </label>
+        <label th:unless="${reports}" class="term">검색어
+            <input type="search" name="keyword" placeholder="제목 · 내용 · 닉네임" maxlength="100">
+        </label>
+        <button type="submit">조회</button>
+        <button type="reset">초기화</button>
+    </form>
+    <p id="notice" role="status"></p>
+    <div class="panels">
+        <section class="panel list">
+            <h2 th:text="${reports} ? '신고 목록' : '게시물 목록'"></h2>
+            <div class="scroll">
+                <table>
+                    <thead><tr>
+                        <th th:text="${reports} ? '유형' : '학교'"></th>
+                        <th th:text="${reports} ? '신고 사유' : '내용'"></th>
+                        <th th:text="${reports} ? '처리 상태' : '작성자'"></th>
+                        <th th:text="${reports} ? '접수일' : '작성일'"></th>
+                    </tr></thead>
+                    <tbody id="rows"></tbody>
+                </table>
+            </div>
+            <p id="empty" hidden>해당 항목이 없습니다. 검색 조건을 변경해 주세요.</p>
+            <nav aria-label="목록 페이지">
+                <button id="prev" disabled>이전</button><span id="page"></span><button id="next" disabled>다음</button>
+            </nav>
+        </section>
+        <section class="panel">
+            <h2 th:text="${reports} ? '신고 상세' : '원본 상세'"></h2>
+            <p id="hint">목록에서 항목을 선택하세요.</p>
+            <dl id="detail"></dl>
+            <a id="review" hidden>AI 결과 검수로 이동 ›</a>
+            <div class="actions">
+                <button id="finish" hidden>처리 완료</button>
+                <button id="hide" hidden th:text="${reports} ? '숨김 후 완료' : '숨김 처리'"></button>
+            </div>
+        </section>
+    </div>
+    <dialog id="confirm" aria-labelledby="question">
+        <h2 id="question"></h2>
+        <p id="target"></p>
+        <p id="error" role="alert"></p>
+        <div class="actions"><button id="cancel">취소</button><button id="apply">확인</button></div>
+    </dialog>
+</main>
+</body>
+</html>

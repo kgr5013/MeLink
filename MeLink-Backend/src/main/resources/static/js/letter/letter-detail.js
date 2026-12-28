@@ -60,22 +60,24 @@ document.addEventListener('DOMContentLoaded', () => {
             show('lockedBox');
             return;
         }
-        showContent(pick(letter.contentKo, letter.contentVi));
+        const content = pick(letter.contentKo, letter.contentVi);
+        if (content) {
+            showContent('contentRows', content);
+            show('contentBox');
+        }
         showTasks(letter);
     }
 
     // "- 항목: 내용" 한 줄을 항목과 내용으로 나눠 보여 준다.
-    function showContent(content) {
-        if (!content) return;
+    function showContent(id, content) {
         content.split('\n').map(line => line.trim()).filter(Boolean).forEach(line => {
             const text = line.replace(/^[-•]\s*/, '');
             const colon = text.indexOf(': ');
             const row = MelinkApi.el('div', 'letter-row');
             if (colon > 0) row.appendChild(MelinkApi.el('dt', '', text.substring(0, colon)));
             row.appendChild(MelinkApi.el('dd', '', colon > 0 ? text.substring(colon + 2) : text));
-            find('contentRows').appendChild(row);
+            find(id).appendChild(row);
         });
-        show('contentBox');
     }
 
     function showTasks(letter) {
@@ -95,6 +97,49 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         show('taskBox');
     }
+
+    // ===== 원문과 비교 (유료) =====
+    // 처음 열 때 한 번만 불러오고, 그 뒤에는 정리문과 비교 화면을 바꿔 보여 준다.
+    let compareLoaded = false;
+
+    find('compareButton').addEventListener('click', async () => {
+        const button = find('compareButton');
+        const open = find('compareBox').classList.contains('hidden');
+
+        if (open && !compareLoaded) {
+            button.disabled = true;
+            try {
+                const compare = await MelinkApi.get('/api/letters/' + root.dataset.noticeId + '/compare');
+                find('compareOriginal').textContent = compare.originalText || '';
+                showContent('compareRows', pick(compare.contentKo, compare.contentVi) || '');
+                compareLoaded = true;
+            } catch (e) {
+                alert(e.message);
+                return;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        find('compareBox').classList.toggle('hidden', !open);
+        find('contentRows').classList.toggle('hidden', open);
+        button.textContent = open ? button.dataset.close : button.dataset.open;
+        button.setAttribute('aria-expanded', String(open));
+    });
+
+    // ===== 다시 시도 =====
+    find('retryButton').addEventListener('click', async () => {
+        const button = find('retryButton');
+        button.disabled = true;
+        try {
+            await MelinkApi.post('/api/letters/' + root.dataset.noticeId + '/retry');
+            find('failedBox').classList.add('hidden');
+            show('pendingBox');
+        } catch (e) {
+            alert(e.message);
+            button.disabled = false;
+        }
+    });
 
     // ===== 날짜 =====
     // "2026-10-01T23:59:00" → "2026-10-01"

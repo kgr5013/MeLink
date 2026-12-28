@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.admin.mapper.ModerationMapper">
+    <select id="schools" resultType="backend.spring.melinkbackend.admin.dto.ModerationDto$School">
+        SELECT school_id, school_name FROM schools ORDER BY school_name, school_id
+    </select>
+
+    <sql id="publicContent">
+        <choose>
+            <when test="type == 'POST'">
+                SELECT p.post_id AS id, s.school_name, m.nickname, p.title, p.content, p.is_deleted, p.created_at
+                FROM posts p JOIN members m ON m.member_id = p.member_id
+            </when>
+            <otherwise>
+                SELECT c.comment_id AS id, s.school_name, m.nickname, p.title, c.content,
+                       (c.is_deleted OR p.is_deleted) AS hidden, c.created_at
+                FROM comments c JOIN posts p ON p.post_id = c.post_id
+                JOIN members m ON m.member_id = c.member_id
+            </otherwise>
+        </choose>
+        JOIN schools s ON s.school_id = p.school_id
+    </sql>
+
+    <select id="search" resultType="backend.spring.melinkbackend.admin.dto.ModerationDto$Content">
+        <include refid="publicContent"/>
+        WHERE p.is_deleted = FALSE
+        <if test="type == 'COMMENT'">AND c.is_deleted = FALSE</if>
+        <if test="schoolId != null">AND p.school_id = #{schoolId}</if>
+        <if test="keyword != ''">
+            AND (LOCATE(#{keyword}, m.nickname) > 0 OR LOCATE(#{keyword}, p.title) > 0 OR
+            <choose>
+                <when test="type == 'POST'">LOCATE(#{keyword}, p.content) > 0</when>
+                <otherwise>LOCATE(#{keyword}, c.content) > 0</otherwise>
+            </choose>)
+        </if>
+        ORDER BY <choose><when test="type == 'POST'">p.created_at</when><otherwise>c.created_at</otherwise></choose> DESC, id DESC LIMIT 21 OFFSET #{offset}
+    </select>
+
+    <select id="original" resultType="backend.spring.melinkbackend.admin.dto.ModerationDto$Content">
+        <choose>
+            <when test="type == 'POST' or type == 'COMMENT'">
+                <include refid="publicContent"/>
+                <choose>
+                    <when test="type == 'POST'">WHERE p.post_id = #{id}</when>
+                    <otherwise>WHERE c.comment_id = #{id}</otherwise>
+                </choose>
+            </when>
+            <when test="type == 'MESSAGE'">
+                SELECT message_id, NULL, NULL, '신고된 쪽지', content,
+                       (sender_deleted AND receiver_deleted), created_at
+                FROM messages WHERE message_id = #{id}
+            </when>
+            <when test="type == 'NOTICE'">
+                SELECT notice_id, NULL, NULL, '가정통신문 정리',
+                       CONCAT_WS(CHAR(10), summary_ko, summary_vi, content_ko, content_vi), FALSE, NULL
+                FROM notice_ai_results WHERE notice_id = #{id} ORDER BY ai_result_id DESC LIMIT 1
+            </when>
+            <when test="type == 'MEAL_ITEM'">
+                SELECT meal_item_id, NULL, NULL, menu_name_ko,
+                       CONCAT_WS(CHAR(10), menu_name_vi, ingredient_description_vi), FALSE, NULL
+                FROM meal_items WHERE meal_item_id = #{id}
+            </when>
+            <otherwise>SELECT NULL, NULL, NULL, NULL, NULL, NULL, NULL WHERE 1 = 0</otherwise>
+        </choose>
+        <if test="lock">FOR UPDATE</if>
+    </select>
+
+    <sql id="reportColumns">
+        report_id, target_type, target_id, report_reason, report_content, status, processed_by, processed_at, created_at
+    </sql>
+    <select id="reports" resultType="backend.spring.melinkbackend.admin.dto.ModerationDto$Report">
+        SELECT <include refid="reportColumns"/> FROM reports
+        <where>
+            <if test="type != ''">AND target_type = #{type}</if>
+            <if test="status != ''">AND status = #{status}</if>
+        </where>
+        ORDER BY created_at DESC, report_id DESC LIMIT 21 OFFSET #{offset}
+    </select>
+    <select id="report" resultType="backend.spring.melinkbackend.admin.dto.ModerationDto$Report">
+        SELECT <include refid="reportColumns"/> FROM reports WHERE report_id = #{id}
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <update id="hideMessage">
+        UPDATE messages SET sender_deleted = TRUE, receiver_deleted = TRUE
+        WHERE message_id = #{id} AND (sender_deleted = FALSE OR receiver_deleted = FALSE)
+    </update>
+    <update id="resolve">
+        UPDATE reports SET status = 'RESOLVED', processed_by = #{adminId}, processed_at = CURRENT_TIMESTAMP
+        WHERE report_id = #{id} AND processed_at IS NULL
+    </update>
+    <insert id="log">
+        INSERT INTO admin_moderation_actions (admin_id, target_type, target_id, report_id, action_type)
+        VALUES (#{adminId}, #{type}, #{id}, #{reportId}, #{action})
+    </insert>
+</mapper>

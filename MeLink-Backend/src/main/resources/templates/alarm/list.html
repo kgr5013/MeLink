@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{alarm.title}">알림함</title>
+    <link rel="stylesheet" th:href="@{/css/alarm.css}">
+</head>
+<body>
+<main layout:fragment="content">
+    <section id="alarm-page" class="alarm-page"
+             th:attr="data-lang=${#locale.language},
+                      data-msg-loading=#{alarm.loading},
+                      data-msg-empty=#{alarm.empty},
+                      data-msg-empty-desc=#{alarm.empty.desc},
+                      data-msg-error=#{alarm.error},
+                      data-msg-retry=#{alarm.retry},
+                      data-msg-more=#{alarm.more},
+                      data-msg-just-now=#{alarm.time.just},
+                      data-msg-minutes=#{alarm.time.minutes},
+                      data-msg-hours=#{alarm.time.hours},
+                      data-msg-days=#{alarm.time.days},
+                      data-msg-type-letter=#{alarm.type.letter},
+                      data-msg-type-deadline=#{alarm.type.deadline},
+                      data-msg-type-meal=#{alarm.type.meal},
+                      data-msg-type-comment=#{alarm.type.comment},
+                      data-msg-type-message=#{alarm.type.message},
+                      data-msg-type-payment=#{alarm.type.payment},
+                      data-msg-setting-on=#{alarm.setting.email.on},
+                      data-msg-setting-off=#{alarm.setting.email.off},
+                      data-msg-setting-error=#{alarm.setting.error},
+                      data-msg-delete=#{alarm.delete},
+                      data-msg-delete-error=#{alarm.delete.error}">
+
+        <p class="alarm-eyebrow" th:text="#{alarm.eyebrow}">알림</p>
+        <h1 class="alarm-title" th:text="#{alarm.title}">알림함</h1>
+
+        <!-- 마감 임박 알림 (안 읽은 마감 알림이 있을 때만) -->
+        <article class="alarm-card alarm-pinned" data-role="pinned" hidden>
+            <h2 class="alarm-card-title" th:text="#{alarm.pinned.title}">마감 임박 알림</h2>
+            <div data-role="pinned-list"></div>
+        </article>
+
+        <!-- 유형 필터 · 모두 읽음 -->
+        <div class="alarm-controls">
+            <div class="alarm-filters" role="tablist">
+                <button type="button" class="alarm-filter is-active" data-type="" th:text="#{alarm.filter.all}">전체</button>
+                <button type="button" class="alarm-filter" data-type="LETTER" th:text="#{alarm.type.letter}">가정통신문</button>
+                <button type="button" class="alarm-filter" data-type="DEADLINE" th:text="#{alarm.type.deadline}">마감</button>
+                <button type="button" class="alarm-filter" data-type="MEAL" th:text="#{alarm.type.meal}">급식</button>
+                <button type="button" class="alarm-filter" data-type="COMMENT" th:text="#{alarm.type.comment}">댓글</button>
+                <button type="button" class="alarm-filter" data-type="MESSAGE" th:text="#{alarm.type.message}">쪽지</button>
+                <button type="button" class="alarm-filter" data-type="PAYMENT" th:text="#{alarm.type.payment}">구독·결제</button>
+            </div>
+            <button type="button" class="alarm-read-all" data-role="read-all" th:text="#{alarm.read.all}">모두 읽음</button>
+        </div>
+
+        <div class="alarm-grid">
+            <!-- 왼쪽: 알림 목록 -->
+            <article class="alarm-card">
+                <h2 class="alarm-card-title" th:text="#{alarm.list.title}">알림 목록</h2>
+                <div data-role="list"></div>
+                <div class="alarm-more-wrap">
+                    <button type="button" class="alarm-more" data-role="more" hidden th:text="#{alarm.more}">더 보기</button>
+                </div>
+            </article>
+
+            <!-- 오른쪽: 알림 수신 설정 -->
+            <aside class="alarm-card">
+                <h2 class="alarm-card-title" th:text="#{alarm.setting.title}">알림 수신 설정</h2>
+
+                <!-- 실시간 알림: 항상 켜짐 -->
+                <div class="alarm-setting">
+                    <span class="alarm-setting-text">
+                        <strong th:text="#{alarm.setting.realtime}">실시간 알림</strong>
+                        <span th:text="#{alarm.setting.realtime.desc}">사이트에 접속해 있을 때 바로 알려 드려요.</span>
+                    </span>
+                    <span class="alarm-setting-always" th:text="#{alarm.setting.always}">항상 켜짐</span>
+                </div>
+
+                <!-- 이메일 알림: 켜기·끄기 -->
+                <label class="alarm-setting">
+                    <span class="alarm-setting-text">
+                        <strong th:text="#{alarm.setting.email}">이메일 알림</strong>
+                        <span th:text="#{alarm.setting.email.desc}">마감·급식 알레르기·새 가정통신문·결제 소식을 메일로도 보내 드려요.</span>
+                    </span>
+                    <input type="checkbox" class="alarm-switch" data-role="email-toggle" disabled>
+                </label>
+                <p class="alarm-setting-msg" data-role="setting-msg" aria-live="polite"></p>
+
+                <ul class="alarm-guide">
+                    <li th:text="#{alarm.guide.free}">무료: 마감 D-1, 알레르기 급식 전날 알림</li>
+                    <li th:text="#{alarm.guide.premium}">유료: 마감 D-3 알림까지</li>
+                </ul>
+            </aside>
+        </div>
+    </section>
+
+    <script th:src="@{/js/alarm/alarm-list.js}"></script>
+</main>
+</body>
+</html>

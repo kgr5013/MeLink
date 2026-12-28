@@ -79,6 +79,22 @@ class NoticeAiSchedulerTest {
         verify(geminiClient, never()).ask(anyString(), anyString(), any());
     }
 
+    @Test
+    @DisplayName("TEST-LETTER-047 계속 실패하면 자동 재시도는 2번에서 멈춘다")
+    void 자동_재시도는_2번까지만_한다() {
+        Long noticeId = insertNotice("TEXT_READY");
+        given(geminiClient.ask(anyString(), anyString(), eq(LetterExtraction.class)))
+                .willThrow(new RuntimeException("429 Too Many Requests"));
+
+        for (int i = 0; i < 5; i++) {
+            noticeAiScheduler.processPendingNotices();
+        }
+
+        assertThat(findStatus(noticeId)).isEqualTo("FAILED");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT retry_count FROM notice_ai_results WHERE notice_id = ?", Integer.class, noticeId)).isEqualTo(2);
+    }
+
     private Long insertNotice(String status) {
         jdbcTemplate.update("INSERT INTO schools (school_code, office_code, school_name) "
                 + "VALUES ('TEST-AI', 'J10', '테스트초등학교') "

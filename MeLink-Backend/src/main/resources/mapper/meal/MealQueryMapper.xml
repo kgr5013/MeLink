@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="backend.spring.melinkbackend.meal.mapper.MealQueryMapper">
 
-    <!-- 급식 → 메뉴 → 알레르기 연결 → 알레르기 고정 매핑(allergy_items) -->
-    <!-- LEFT JOIN: 메뉴나 알레르기가 없어도 급식 줄은 나오게 -->
-    <select id="findMealsWithAllergies" resultType="backend.spring.melinkbackend.meal.dto.MealMenuAllergyRow">
+    <select id="findMealsWithAllergies"
+            resultType="backend.spring.melinkbackend.meal.dto.MealMenuAllergyRow">
         SELECT sm.meal_id,
                sm.meal_date,
                sm.meal_type,
@@ -14,6 +13,8 @@
                mi.meal_item_id,
                mi.menu_name_ko,
                mi.menu_name_vi,
+               mi.ingredient_description_ko,
+               mi.ingredient_description_vi,
                a.allergy_number,
                a.allergy_name_ko,
                a.allergy_name_vi
@@ -24,6 +25,37 @@
         WHERE sm.school_id = #{schoolId}
           AND sm.meal_date BETWEEN #{from} AND #{to}
         ORDER BY sm.meal_date, sm.meal_type, mi.meal_item_id, a.allergy_number
+    </select>
+
+    <select id="findFollowedSchools"
+            resultType="backend.spring.melinkbackend.meal.dto.MealSchoolOption">
+        SELECT s.school_id,
+               s.school_name,
+               f.is_representative AS representative
+        FROM school_follows f
+                 JOIN schools s ON s.school_id = f.school_id
+        WHERE f.member_id = #{memberId}
+        ORDER BY f.is_representative DESC, f.followed_at ASC
+    </select>
+
+    <select id="existsActivePremium" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM subscriptions s
+                     JOIN subscription_plans p ON p.plan_id = s.plan_id
+            WHERE s.member_id = #{memberId}
+              AND s.status = 'ACTIVE'
+              AND s.end_date &gt; NOW()
+              AND p.price &gt; 0
+        )
+    </select>
+
+    <select id="findChildAllergyCodes" resultType="string">
+        SELECT allergy_codes_enc
+        FROM children
+        WHERE member_id = #{memberId}
+          AND school_id = #{schoolId}
+          AND allergy_codes_enc IS NOT NULL
     </select>
 
 </mapper>

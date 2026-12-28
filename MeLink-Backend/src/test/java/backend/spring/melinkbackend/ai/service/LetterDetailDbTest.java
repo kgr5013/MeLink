@@ -90,6 +90,39 @@ class LetterDetailDbTest extends DbTestSupport {
         assertFails(ErrorCode.NOT_FOUND, () -> letterService.findLetter(outsiderId, noticeId));
     }
 
+    @Test
+    @DisplayName("TEST-LETTER-024 실패한 통신문을 다시 시도하면 처리 대기 상태가 된다")
+    void retryFailedLetter() {
+        Long noticeId = insertNotice("LETTER", null, "FAILED");
+
+        letterService.retryLetter(freeId, noticeId);
+
+        assertThat(findStatus(noticeId)).isEqualTo("TEXT_READY");
+    }
+
+    @Test
+    @DisplayName("TEST-LETTER-045 실패하지 않은 통신문은 다시 시도할 수 없다")
+    void retryCompletedLetter() {
+        Long noticeId = insertCompletedLetter();
+
+        assertFails(ErrorCode.INVALID_REQUEST, () -> letterService.retryLetter(freeId, noticeId));
+        assertThat(findStatus(noticeId)).isEqualTo("COMPLETED");
+    }
+
+    @Test
+    @DisplayName("TEST-LETTER-046 다른 회원의 알림장은 다시 시도할 수 없다")
+    void retryOthersMemo() {
+        Long noticeId = insertNotice("DIARY", premiumId, "FAILED");
+
+        assertFails(ErrorCode.NOT_FOUND, () -> letterService.retryLetter(freeId, noticeId));
+        assertThat(findStatus(noticeId)).isEqualTo("FAILED");
+    }
+
+    private String findStatus(Long noticeId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT processing_status FROM notices WHERE notice_id = ?", String.class, noticeId);
+    }
+
     private Long insertCompletedLetter() {
         Long noticeId = insertNotice("LETTER", null, "COMPLETED");
         insert("INSERT INTO notice_ai_results (notice_id, title_vi, summary_ko, summary_vi, content_ko, content_vi, "

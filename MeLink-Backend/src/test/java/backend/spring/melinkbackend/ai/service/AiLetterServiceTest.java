@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 // AI 응답 검증만 확인한다. DB와 Gemini가 필요 없다.
 class AiLetterServiceTest {
 
-    private final AiLetterServiceImpl service = new AiLetterServiceImpl(null, null, null, null);
+    private final AiLetterServiceImpl service = new AiLetterServiceImpl(null, null, null, null, null);
 
     @Test
     @DisplayName("TEST-LETTER-016 마감일이 없으면 비워 둔다")

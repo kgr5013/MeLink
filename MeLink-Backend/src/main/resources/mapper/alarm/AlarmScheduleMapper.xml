@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.alarm.mapper.AlarmScheduleMapper">
+
+    <!-- 마감일이 [from, to) 사이인 미완료 할 일 -->
+    <!-- premiumOnly면 유료 구독 중인 회원만 (MealQueryMapper.existsActivePremium과 같은 조건) -->
+    <select id="findDeadlineTasks" resultType="backend.spring.melinkbackend.alarm.dto.AlarmDeadlineTask">
+        SELECT t.task_id, t.member_id, m.language, t.notice_id,
+        t.task_title, t.task_title_vi, t.due_date
+        FROM tasks t
+        JOIN members m ON m.member_id = t.member_id
+        WHERE t.is_completed = FALSE
+        AND t.due_date &gt;= #{from}
+        AND t.due_date &lt; #{to}
+        AND m.status = 'ACTIVE'
+        <if test="premiumOnly">
+            AND EXISTS (
+            SELECT 1
+            FROM subscriptions s
+            JOIN subscription_plans p ON p.plan_id = s.plan_id
+            WHERE s.member_id = t.member_id
+            AND s.status = 'ACTIVE'
+            AND s.end_date &gt; NOW()
+            AND p.price &gt; 0
+            )
+        </if>
+        ORDER BY t.member_id, t.task_id
+    </select>
+
+    <select id="findChildAllergies" resultType="backend.spring.melinkbackend.alarm.dto.AlarmChildAllergy">
+        SELECT c.member_id, c.school_id, m.language, c.allergy_codes_enc
+        FROM children c
+        JOIN members m ON m.member_id = c.member_id
+        WHERE c.allergy_codes_enc IS NOT NULL
+        AND c.allergy_codes_enc &lt;&gt; ''
+        AND m.status = 'ACTIVE'
+        ORDER BY c.member_id, c.child_id
+    </select>
+
+    <!-- 그날 급식 메뉴 중 알레르기가 있는 메뉴만 -->
+    <select id="findMealMenus" resultType="backend.spring.melinkbackend.alarm.dto.AlarmMealMenu">
+        SELECT sm.meal_id, mi.meal_item_id, mi.menu_name_ko, mi.menu_name_vi,
+        ai.allergy_number, ai.allergy_name_ko, ai.allergy_name_vi
+        FROM school_meals sm
+        JOIN meal_items mi ON mi.meal_id = sm.meal_id
+        JOIN meal_item_allergies mia ON mia.meal_item_id = mi.meal_item_id
+        JOIN allergy_items ai ON ai.allergy_id = mia.allergy_id
+        WHERE sm.school_id = #{schoolId}
+        AND sm.meal_date = #{mealDate}
+        AND sm.is_no_meal = FALSE
+        ORDER BY mi.meal_item_id, ai.allergy_number
+    </select>
+
+    <!-- 오늘 이미 같은 알림을 보냈는지 (스케줄러가 두 번 돌아도 중복 생성 방지) -->
+    <select id="existsAlarmSince" resultType="boolean">
+        SELECT EXISTS (
+        SELECT 1
+        FROM notifications
+        WHERE member_id = #{memberId}
+        AND notification_type = #{type}
+        AND related_type = #{relatedType}
+        AND related_id = #{relatedId}
+        AND created_at &gt;= #{since}
+        )
+    </select>
+
+</mapper>

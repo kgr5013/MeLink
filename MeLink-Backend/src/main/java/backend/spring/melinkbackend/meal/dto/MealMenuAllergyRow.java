@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 // 급식 + 메뉴 + 알레르기를 JOIN한 결과 한 줄
-// (메뉴 하나에 알레르기가 3개면 같은 메뉴가 3줄로 나옴)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -22,6 +21,8 @@ public class MealMenuAllergyRow {
     private Long mealItemId;
     private String menuNameKo;
     private String menuNameVi;
+    private String ingredientDescriptionKo;
+    private String ingredientDescriptionVi;
 
     private Integer allergyNumber;
     private String allergyNameKo;

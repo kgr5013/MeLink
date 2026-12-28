@@ -1,6 +1,7 @@
 package backend.spring.melinkbackend.ai.controller;
 
 import backend.spring.melinkbackend.ai.dto.LetterCategory;
+import backend.spring.melinkbackend.ai.dto.LetterCompareResponse;
 import backend.spring.melinkbackend.ai.dto.LetterDetailResponse;
 import backend.spring.melinkbackend.ai.dto.LetterListResponse;
 import backend.spring.melinkbackend.ai.dto.LetterSort;
@@ -8,10 +9,7 @@ import backend.spring.melinkbackend.ai.service.LetterService;
 import backend.spring.melinkbackend.common.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -35,5 +33,20 @@ public class LetterController {
             @PathVariable Long noticeId,
             @AuthenticationPrincipal(expression = "memberId") Long memberId) {
         return ApiResponse.success("가정통신문 조회 성공", letterService.findLetter(memberId, noticeId));
+    }
+
+    @GetMapping("/api/letters/{noticeId}/compare")
+    public ApiResponse<LetterCompareResponse> compareLetter(
+            @PathVariable Long noticeId,
+            @AuthenticationPrincipal(expression = "memberId") Long memberId) {
+        return ApiResponse.success("원문·정리문 조회 성공", letterService.compareLetter(memberId, noticeId));
+    }
+
+    @PostMapping("/api/letters/{noticeId}/retry")
+    public ApiResponse<Void> retryLetter(
+            @PathVariable Long noticeId,
+            @AuthenticationPrincipal(expression = "memberId") Long memberId) {
+        letterService.retryLetter(memberId, noticeId);
+        return ApiResponse.success("다시 정리를 요청했습니다.", null);
     }
 }

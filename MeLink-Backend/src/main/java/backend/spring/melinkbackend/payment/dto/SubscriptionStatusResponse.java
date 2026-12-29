@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.payment.dto;
 
+import backend.spring.melinkbackend.payment.domain.CardCompany;
 import backend.spring.melinkbackend.payment.domain.PaymentMethod;
 import backend.spring.melinkbackend.payment.domain.Subscription;
 import java.time.LocalDateTime;
@@ -26,7 +27,7 @@ public record SubscriptionStatusResponse(
                 subscription.getStartDate(),
                 subscription.getNextPaymentAt(),
                 subscription.getCanceledAt(),
-                paymentMethod != null ? paymentMethod.getCardCompany() : null,
+                paymentMethod != null ? CardCompany.nameOf(paymentMethod.getCardCompany()) : null,
                 paymentMethod != null ? paymentMethod.getCardNumberMasked() : null
         );
     }

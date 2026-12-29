@@ -29,7 +29,7 @@ const MelinkApi = (() => {
         }
 
         if (response.status === 401 && !url.startsWith('/api/auth/')) {
-            location.assign('/login?next=' + encodeURIComponent(location.pathname));
+            location.assign('/login?next=' + encodeURIComponent(location.pathname + location.search));
         }
         if (!response.ok) {
             const error = new Error((json && json.message) || '요청을 처리하지 못했어요.');

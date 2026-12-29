@@ -1,6 +1,7 @@
 package backend.spring.melinkbackend.alarm.mapper;
 
 import backend.spring.melinkbackend.alarm.dto.AlarmChildAllergy;
+import backend.spring.melinkbackend.alarm.dto.AlarmDeadlineNotice;
 import backend.spring.melinkbackend.alarm.dto.AlarmDeadlineTask;
 import backend.spring.melinkbackend.alarm.dto.AlarmMealMenu;
 import org.apache.ibatis.annotations.Mapper;
@@ -17,6 +18,10 @@ public interface AlarmScheduleMapper {
     List<AlarmDeadlineTask> findDeadlineTasks(@Param("from") LocalDateTime from,
                                               @Param("to") LocalDateTime to,
                                               @Param("premiumOnly") boolean premiumOnly);
+
+    // 무료 회원에게 알릴, 마감일이 [from, to) 사이인 가정통신문
+    List<AlarmDeadlineNotice> findFreeDeadlineNotices(@Param("from") LocalDateTime from,
+                                                      @Param("to") LocalDateTime to);
 
     List<AlarmChildAllergy> findChildAllergies();
 

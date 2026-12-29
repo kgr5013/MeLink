@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.language}" lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MẹLink</title>
+    <link rel="icon" th:href="@{/images/favicon.svg}" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+    <link rel="stylesheet" th:href="@{/css/board.css}">
+</head>
+<!-- 403 · 404 · 500 공통 오류 화면. 오류가 난 상태에서 열리므로 로그인 정보를 쓰는 공통 헤더는 넣지 않는다. -->
+<body>
+<main class="page" th:with="kind=${status == 403 ? 'forbidden' : (status == 404 ? 'notFound' : 'server')}">
+    <h1 class="board-title" th:text="#{${'error.' + kind + '.title'}}">문제가 발생했어요</h1>
+    <p class="board-sub" th:text="#{${'error.' + kind + '.desc'}}">잠시 후 다시 시도해 주세요.</p>
+    <a class="btn btn-primary" th:href="@{/}" th:text="#{error.home}">메인으로 가기</a>
+</main>
+</body>
+</html>

@@ -21,7 +21,7 @@ public final class AuthRequest {
                               Boolean remember) {}
 
     public record Registration(@NotBlank @Size(max = 255) String email,
-                               @NotBlank @Size(max = 50) String nickname,
+                               @NotBlank @Size(max = 30) String nickname,
                                @NotBlank @Size(min = 8, max = 72) String password,
                                @NotBlank String confirm,
                                @NotBlank @Pattern(regexp = "[0-9]{6}") String code,
@@ -33,7 +33,7 @@ public final class AuthRequest {
                         @NotBlank @Size(min = 8, max = 72) String password,
                         @NotBlank String confirm) {}
 
-    public record Check(@NotBlank @Size(max = 50) String nickname) {}
+    public record Check(@NotBlank @Size(max = 30) String nickname) {}
 
     public static String normalize(String email) {
         return email == null ? null : email.strip().toLowerCase(Locale.ROOT);

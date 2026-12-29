@@ -13,6 +13,16 @@
             document.getElementById(button.getAttribute('aria-controls')).showModal();
         });
     }
+    // 로그인 후 원래 보려던 화면으로 이동 (다른 사이트 주소는 무시)
+    function nextPage() {
+        try {
+            const url = new URL(params.get('next') || '/', location.origin);
+            return url.origin === location.origin ? url.href : '/';
+        } catch {
+            return '/';
+        }
+    }
+
     let sentTo = '';
     let checkedName = '';
     let timer;
@@ -33,7 +43,7 @@
                 });
                 if (signedIn) {
                     credential = null;
-                    location.replace(extra.nickname ? '/onboarding' : '/');
+                    location.replace(extra.nickname ? '/onboarding' : nextPage());
                     return;
                 }
                 signup.hidden = signup.disabled = false;
@@ -181,7 +191,7 @@
             await MelinkApi.post('/api/auth/' + mode, data);
             if (mode === 'reset') location.replace('/login?reset=1');
             else if (mode === 'signup') location.replace('/onboarding');
-            else location.replace('/');
+            else location.replace(nextPage());
         } catch (error) {
             result.textContent = authError(error, text, mode === 'login' ? text.badLogin : text.badCode);
             submit.disabled = false;

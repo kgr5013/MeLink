@@ -7,7 +7,7 @@ services:
       context: .
       dockerfile_inline: |
         FROM mysql:8.0
-        COPY sql/01_schema_1228.sql /docker-entrypoint-initdb.d/01_schema.sql
+        COPY sql/01_schema_1229_v5.sql /docker-entrypoint-initdb.d/01_schema.sql
     container_name: melink-db
     restart: unless-stopped
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-time-zone=+09:00

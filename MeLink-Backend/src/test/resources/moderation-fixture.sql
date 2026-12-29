@@ -24,6 +24,7 @@ INSERT INTO messages (message_id,content) VALUES (1,'쪽지 원문');
 INSERT INTO notice_ai_results VALUES (42,1,'정리 원문',NULL,NULL,NULL);
 INSERT INTO meal_items VALUES (1,'밥','Cơm',NULL);
 ALTER TABLE meal_items ADD ingredient_description_ko TEXT;
+ALTER TABLE notice_ai_results ADD title_vi VARCHAR(255);
 ALTER TABLE notice_ai_results ADD reviewed_by BIGINT;
 ALTER TABLE notice_ai_results ADD reviewed_at TIMESTAMP;
 INSERT INTO reports (reporter_id,target_type,target_id,report_reason,report_content) VALUES

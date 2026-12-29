@@ -28,6 +28,14 @@ public class ModerationController {
         return ApiResponse.success("검수 완료", null);
     }
 
+    @PatchMapping("/review/{id}/content")
+    public ApiResponse<Void> editReview(@AuthenticationPrincipal(expression = "memberId") Long adminId,
+                                        @PathVariable long id, @RequestParam String type,
+                                        @Valid @RequestBody ReviewEdit edit) {
+        service.editReview(adminId, type, id, edit);
+        return ApiResponse.success("수정 완료", null);
+    }
+
     @GetMapping("/posts/schools")
     public ApiResponse<List<School>> schools() {
         return ApiResponse.success("학교 목록", service.schools());

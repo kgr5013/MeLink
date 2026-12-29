@@ -4,6 +4,8 @@
     const reports = document.querySelector('.moderation').dataset.reports === 'true';
     const base = reports ? '/api/admin/reports' : '/api/admin/posts';
     const types = {POST: '게시글', COMMENT: '댓글', MESSAGE: '쪽지', NOTICE: '정리 오류', MEAL_ITEM: '메뉴 오류'};
+    const reasons = {SPAM: '스팸·광고', ABUSE: '욕설·비방', PERSONAL_INFO: '개인정보 노출', INAPPROPRIATE: '부적절한 내용',
+        WRONG_CONTENT: '내용이 원문과 달라요', WRONG_TRANSLATION: '번역이 이상해요', ETC: '기타'};
     const filters = byId('filters');
     const dialog = byId('confirm');
     const detail = byId('detail');
@@ -40,7 +42,7 @@
             if (reports) {
                 const r = data.report;
                 field('신고 번호', '#' + r.reportId);
-                field('신고 사유', r.reason);
+                field('신고 사유', reasons[r.reason] || r.reason);
                 field('신고 내용', r.description);
                 field('접수 시각', formatDate(r.createdAt));
                 field('처리 상태', completed(r) ? '처리 완료' : '미처리');
@@ -75,7 +77,7 @@
     function addRow(item) {
         const row = el('tr');
         const type = query.get('type');
-        const label = (reports ? item.reason : (type === 'POST' ? item.title : item.body)) || '내용 없음';
+        const label = (reports ? reasons[item.reason] || item.reason : (type === 'POST' ? item.title : item.body)) || '내용 없음';
         const button = el('button', '', label.slice(0, 40) + (label.length > 40 ? '…' : ''));
         const cell = el('td');
         cell.append(button);

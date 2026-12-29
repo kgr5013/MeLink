@@ -12,5 +12,5 @@ public record AdminMemberDto(long memberId, String nickname, String email, Strin
     public record Detail(AdminMemberDto member, List<String> followedSchools, List<String> childSchools,
                          String suspensionReason) {}
 
-    public record StatusRequest(@NotNull Boolean suspended, @Size(max = 300) String reason) {}
+    public record StatusRequest(@NotNull Boolean suspended, @Size(max = 255) String reason) {}
 }

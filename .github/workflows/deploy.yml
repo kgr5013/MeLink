@@ -46,9 +46,7 @@ jobs:
         run: |
           DB="mysql -h 127.0.0.1 -uroot --default-character-set=utf8mb4"
           $DB -e "SET GLOBAL time_zone = '+09:00'"
-          $DB < sql/01_schema_1228.sql
-          # PaymentServiceTest가 쓰는 회원
-          $DB melink -e "INSERT INTO members (member_id, email, password_hash, nickname, language, role, status) VALUES (1001, 'ci1001@test.com', 'hash', 'ci1001', 'vi', 'USER', 'ACTIVE')"
+          $DB < sql/01_schema_1229_v5.sql
 
       - name: 테스트용 가짜 설정 만들기
         run: |

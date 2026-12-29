@@ -49,7 +49,8 @@ document.addEventListener('DOMContentLoaded', () => {
         head.appendChild(MelinkApi.el('span', 'fbadge fbadge-soft', item.itemType === 'DIARY' ? '알림장' : '가정통신문'));
         if (item.replyRequired) head.appendChild(MelinkApi.el('span', 'fbadge fbadge-orange', '회신 필요'));
         if (item.dueDate) head.appendChild(MelinkApi.el('span', 'fbadge fbadge-yellow', dDay(item.dueDate)));
-        if (item.category) head.appendChild(MelinkApi.el('span', 'fbadge fbadge-line', item.category));
+        if (item.category) head.appendChild(MelinkApi.el('span', 'fbadge fbadge-line',
+            cards.dataset[item.category.toLowerCase()] || item.category));
         link.appendChild(head);
 
         link.appendChild(MelinkApi.el('div', 'feed-card-title', item.title));

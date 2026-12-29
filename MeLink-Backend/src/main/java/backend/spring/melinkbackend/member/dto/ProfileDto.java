@@ -11,7 +11,7 @@ public final class ProfileDto {
     public record School(long schoolId, String schoolName, boolean representative) {}
     public record Plan(boolean premium, LocalDateTime endsAt, LocalDateTime nextBillingAt) {}
     public record Profile(Account account, List<School> schools, Plan plan) {}
-    public record Changes(@NotBlank @Size(max = 50) String nickname, @NotNull Boolean notifications) {}
+    public record Changes(@NotBlank @Size(max = 30) String nickname, @NotNull Boolean notifications) {}
     public record Withdrawal(@NotBlank @Size(max = 72) String password, @AssertTrue boolean confirmed) {
         @Override public String toString() { return "Withdrawal[redacted]"; }
     }

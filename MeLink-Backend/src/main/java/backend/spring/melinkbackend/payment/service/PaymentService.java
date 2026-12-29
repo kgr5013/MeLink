@@ -1,5 +1,6 @@
 package backend.spring.melinkbackend.payment.service;
 
+import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
 import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.common.util.AesEncryptor;
@@ -38,6 +39,7 @@ public class PaymentService {
     private final PaymentMapper paymentMapper;
     private final TossPaymentClient tossPaymentClient;
     private final AesEncryptor aesEncryptor;
+    private final AlarmNotifyService alarmNotifyService;
 
     @Transactional(readOnly = true)
     public boolean isPremiumMember(Long memberId) {
@@ -101,6 +103,8 @@ public class PaymentService {
             LocalDateTime approvedAt = LocalDateTime.parse(result.approvedAt(), DateTimeFormatter.ISO_OFFSET_DATE_TIME);
             paymentMapper.updatePaymentResult(payment.getPaymentId(), result.paymentKey(), Payment.STATUS_SUCCESS, approvedAt, null);
 
+            alarmNotifyService.notifyPaymentApproved(memberId, payment.getPaymentId(), PAID_PLAN_MONTHLY_PRICE);
+
             return new SubscribeResult(true, subscription.getSubscriptionId(), "구독이 시작되었습니다.");
         } catch (TossApiException e) {
             log.warn("첫 결제 승인 실패. memberId={}, tossCode={}, message={}", memberId, e.getTossCode(), e.getMessage());
@@ -133,6 +137,8 @@ public class PaymentService {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "이미 해지 신청된 구독입니다.");
         }
         paymentMapper.cancelSubscription(subscription.getSubscriptionId(), LocalDateTime.now());
+        alarmNotifyService.notifySubscriptionCanceled(
+                memberId, subscription.getSubscriptionId(), subscription.getEndDate());
     }
 
     @Transactional(readOnly = true)
@@ -174,6 +180,8 @@ public class PaymentService {
 
             LocalDateTime newEndDate = subscription.getEndDate().plusMonths(1);
             paymentMapper.updateSubscriptionPeriod(subscription.getSubscriptionId(), newEndDate, newEndDate);
+            alarmNotifyService.notifyPaymentApproved(
+                    subscription.getMemberId(), payment.getPaymentId(), PAID_PLAN_MONTHLY_PRICE);
             return false;
         } catch (TossApiException e) {
             int failedCount = subscription.getFailedPaymentCount() + 1;
@@ -181,6 +189,7 @@ public class PaymentService {
                     failedCount, MAX_PAYMENT_RETRY, subscription.getSubscriptionId(), e.getTossCode(), e.getMessage());
             paymentMapper.updatePaymentResult(payment.getPaymentId(), null, Payment.STATUS_FAILED, null, e.getMessage());
             paymentMapper.updateFailedPaymentCount(subscription.getSubscriptionId(), failedCount);
+            alarmNotifyService.notifyPaymentFailed(subscription.getMemberId(), payment.getPaymentId());
 
             if (failedCount >= MAX_PAYMENT_RETRY) {
                 paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);

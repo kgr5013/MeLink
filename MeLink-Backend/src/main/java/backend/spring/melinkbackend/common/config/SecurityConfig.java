@@ -60,8 +60,10 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, exception) -> {
                             if ("GET".equals(request.getMethod()) && !request.getRequestURI().startsWith("/api/")
                                     && String.valueOf(request.getHeader("Accept")).contains("text/html")) {
+                                String query = request.getQueryString();
+                                String next = request.getRequestURI() + (query == null ? "" : "?" + query);
                                 response.sendRedirect("/login?next=" + java.net.URLEncoder.encode(
-                                        request.getRequestURI(), java.nio.charset.StandardCharsets.UTF_8));
+                                        next, java.nio.charset.StandardCharsets.UTF_8));
                             } else {
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED).commence(request, response, exception);
                             }

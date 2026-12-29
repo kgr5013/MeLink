@@ -4,27 +4,35 @@
     <update id="copyKnownMenus">
         UPDATE meal_items t
         JOIN (SELECT menu_name_ko, MAX(menu_name_vi) AS menu_name_vi,
+        MAX(ingredient_description_ko) AS ingredient_description_ko,
         MAX(ingredient_description_vi) AS ingredient_description_vi
         FROM meal_items
         WHERE menu_name_vi IS NOT NULL
         GROUP BY menu_name_ko) known ON known.menu_name_ko = t.menu_name_ko
         SET t.menu_name_vi = known.menu_name_vi,
+        t.ingredient_description_ko = known.ingredient_description_ko,
         t.ingredient_description_vi = known.ingredient_description_vi
         WHERE t.menu_name_vi IS NULL
+        OR (t.ingredient_description_ko IS NULL AND known.ingredient_description_ko IS NOT NULL)
     </update>
 
+    <!-- 번역이나 한국어 재료 설명이 없는 메뉴를 오늘과 가까운 급식부터 찾는다 -->
     <select id="findPendingMenuNames" resultType="String">
-        SELECT DISTINCT menu_name_ko
-        FROM meal_items
-        WHERE menu_name_vi IS NULL
+        SELECT mi.menu_name_ko
+        FROM meal_items mi
+        JOIN school_meals sm ON sm.meal_id = mi.meal_id
+        WHERE mi.menu_name_vi IS NULL OR mi.ingredient_description_ko IS NULL
+        GROUP BY mi.menu_name_ko
+        ORDER BY MIN(ABS(DATEDIFF(sm.meal_date, CURDATE())))
         LIMIT #{limit}
     </select>
 
     <update id="saveMenu">
         UPDATE meal_items
         SET menu_name_vi = #{menuNameVi},
+        ingredient_description_ko = #{ingredientDescriptionKo},
         ingredient_description_vi = #{ingredientDescriptionVi}
         WHERE menu_name_ko = #{menuNameKo}
-        AND menu_name_vi IS NULL
+        AND (menu_name_vi IS NULL OR ingredient_description_ko IS NULL)
     </update>
 </mapper>

@@ -11,5 +11,6 @@ public interface AiMealMapper {
     List<String> findPendingMenuNames(@Param("limit") int limit);
     int saveMenu(@Param("menuNameKo") String menuNameKo,
                  @Param("menuNameVi") String menuNameVi,
+                 @Param("ingredientDescriptionKo") String ingredientDescriptionKo,
                  @Param("ingredientDescriptionVi") String ingredientDescriptionVi);
 }

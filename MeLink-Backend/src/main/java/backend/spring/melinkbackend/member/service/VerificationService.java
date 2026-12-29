@@ -79,7 +79,7 @@ public class VerificationService {
         // 시도 횟수와 해시만 저장한다. 재발송 시 마지막 행만 유효하다.
         mapper.saveCode(email, purpose.name(), "0:" + encoder.encode(code), LocalDateTime.now().plusMinutes(5));
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(sender);
+        message.setFrom("MeLink <" + sender + ">");
         message.setTo(email);
         String title = switch (purpose) {
             case SIGNUP -> "회원가입";

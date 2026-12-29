@@ -51,24 +51,28 @@ class AiMealServiceDbTest {
         Long second = insertMenu("테스트달걀찜", null);
         given(geminiClient.ask(anyString(), anyString(), eq(MealDescriptionResponse.class)))
                 .willReturn(new MealDescriptionResponse(List.of(
-                        new MealMenu("테스트달걀찜", "Trứng hấp", "Thường có trứng và hành lá."))));
+                        new MealMenu("테스트달걀찜", "Trứng hấp", "보통 달걀과 파가 들어가요.", "Thường có trứng và hành lá."))));
 
         int count = aiMealService.translatePendingMenus();
 
         assertThat(count).isEqualTo(2);
         assertThat(findNameVi(first)).isEqualTo("Trứng hấp");
         assertThat(findNameVi(second)).isEqualTo("Trứng hấp");
+        assertThat(findDescriptionKo(first)).isEqualTo("보통 달걀과 파가 들어가요.");
     }
 
     @Test
     @DisplayName("TEST-MEAL-015 이미 번역한 메뉴는 AI를 부르지 않고 복사한다")
     void 이미_번역한_메뉴는_AI를_부르지_않고_복사한다() {
-        insertMenu("테스트김치", "Kim chi");
+        Long known = insertMenu("테스트김치", "Kim chi");
+        jdbcTemplate.update("UPDATE meal_items SET ingredient_description_ko = ? WHERE meal_item_id = ?",
+                "보통 배추와 고춧가루가 들어가요.", known);
         Long newMenu = insertMenu("테스트김치", null);
 
         aiMealService.translatePendingMenus();
 
         assertThat(findNameVi(newMenu)).isEqualTo("Kim chi");
+        assertThat(findDescriptionKo(newMenu)).isEqualTo("보통 배추와 고춧가루가 들어가요.");
         verify(geminiClient, never()).ask(anyString(), anyString(), any());
     }
 
@@ -77,7 +81,7 @@ class AiMealServiceDbTest {
     void 번역이_비어_있으면_저장하지_않는다() {
         Long menu = insertMenu("테스트쌀밥", null);
         given(geminiClient.ask(anyString(), anyString(), eq(MealDescriptionResponse.class)))
-                .willReturn(new MealDescriptionResponse(List.of(new MealMenu("테스트쌀밥", " ", null))));
+                .willReturn(new MealDescriptionResponse(List.of(new MealMenu("테스트쌀밥", " ", null, null))));
 
         int count = aiMealService.translatePendingMenus();
 
@@ -93,6 +97,11 @@ class AiMealServiceDbTest {
     private Long insert(String sql, Object... args) {
         jdbcTemplate.update(sql, args);
         return jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    private String findDescriptionKo(Long mealItemId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT ingredient_description_ko FROM meal_items WHERE meal_item_id = ?", String.class, mealItemId);
     }
 
     private String findNameVi(Long mealItemId) {

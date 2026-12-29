@@ -20,6 +20,7 @@ public class ModerationService {
     private static final Set<String> PUBLIC_TYPES = Set.of("POST", "COMMENT");
     private static final Set<String> REVIEW_TYPES = Set.of("NOTICE", "MEAL_ITEM");
     private static final int SIZE = 20;
+    private static final int MAX_MENU_NAME = 150;
     private final ModerationMapper mapper;
     private final PostService posts;
     private final CommentService comments;
@@ -37,6 +38,40 @@ public class ModerationService {
         if (rows.getFirst().reviewedAt() != null) return;
         if ("NOTICE".equals(type) && mapper.markReviewed(id, adminId) != 1) throw new BusinessException(INVALID_REQUEST);
         mapper.log(adminId, type, id, null, "REVIEW");
+    }
+
+    // 수정한 내용은 관리자가 확인한 것이므로 검수 완료로 함께 기록한다.
+    @Transactional
+    public void editReview(long adminId, String type, long id, ReviewEdit edit) {
+        if (!REVIEW_TYPES.contains(type) || id <= 0) throw new BusinessException(INVALID_REQUEST);
+        var rows = mapper.reviews(type, id, 0, true);
+        if (rows.isEmpty()) throw new BusinessException(NOT_FOUND);
+        Review before = rows.getFirst();
+        ReviewEdit after = new ReviewEdit(
+                edited(before.titleVi(), edit.titleVi()),
+                edited(before.summaryKo(), edit.summaryKo()),
+                edited(before.summaryVi(), edit.summaryVi()),
+                edited(before.contentKo(), edit.contentKo()),
+                edited(before.contentVi(), edit.contentVi()));
+        if ("NOTICE".equals(type)) {
+            mapper.editNotice(id, adminId, after);
+        } else {
+            if (after.titleVi() != null && after.titleVi().length() > MAX_MENU_NAME) {
+                throw new BusinessException(INVALID_REQUEST, "메뉴 이름은 150자까지 쓸 수 있습니다.");
+            }
+            // 메뉴 번역은 이름 단위로 재사용되므로 같은 이름의 메뉴를 모두 고친다.
+            mapper.editMenu(before.title(), after);
+        }
+        mapper.log(adminId, type, id, null, "EDIT");
+    }
+
+    // 있던 내용을 실수로 비우지 못하게 한다. 원래 없던 칸은 비워 둘 수 있다.
+    private String edited(String before, String after) {
+        if (after != null && !after.isBlank()) return after.strip();
+        if (before != null && !before.isBlank()) {
+            throw new BusinessException(INVALID_REQUEST, "원래 있던 내용은 비워 둘 수 없습니다.");
+        }
+        return null;
     }
 
     public List<School> schools() {

@@ -98,6 +98,11 @@ class MemberFlowTest {
         }
 
         @Bean
+        backend.spring.melinkbackend.payment.service.PaymentService paymentService() {
+            return mock(backend.spring.melinkbackend.payment.service.PaymentService.class);
+        }
+
+        @Bean
         SchoolService schoolService() {
             return mock(SchoolService.class);
         }
@@ -452,6 +457,53 @@ class MemberFlowTest {
             mvc.perform(get(path).param("type", type).cookie(admin)).andExpect(jsonPath("$.data.items[0].reviewedAt").exists());
         }
         assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM admin_moderation_actions", Integer.class));
+    }
+
+    private ResultActions editReview(Cookie access, String type, int id, String body) throws Exception {
+        return mvc.perform(patch("/api/admin/review/" + id + "/content").param("type", type).cookie(access, csrfCookie)
+                .header("X-XSRF-TOKEN", csrfHeader).contentType("application/json").content(body));
+    }
+
+    @Test
+    void adminEditsNoticeTranslation() throws Exception {
+        Cookie admin = moderationAdmin();
+        editReview(admin, "NOTICE", 1, """
+                {"titleVi":"Thông báo","summaryKo":"고친 요약","summaryVi":" Tóm tắt ","contentVi":"- Ngày: 1/2"}
+                """).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/review").param("type", "NOTICE").param("id", "1").cookie(admin))
+                .andExpect(jsonPath("$.data.items[0].titleVi").value("Thông báo"))
+                .andExpect(jsonPath("$.data.items[0].summaryKo").value("고친 요약"))
+                .andExpect(jsonPath("$.data.items[0].summaryVi").value("Tóm tắt"))
+                .andExpect(jsonPath("$.data.items[0].contentVi").value("- Ngày: 1/2"))
+                .andExpect(jsonPath("$.data.items[0].reviewedAt").exists());
+        // 검수가 끝난 뒤에도 다시 고칠 수 있고, 있던 내용은 비울 수 없다.
+        editReview(admin, "NOTICE", 1, """
+                {"titleVi":"Sửa lại","summaryKo":"고친 요약","summaryVi":"Tóm tắt","contentVi":"- Ngày: 1/3"}
+                """).andExpect(status().isOk());
+        editReview(admin, "NOTICE", 1, "{\"titleVi\":\"A\",\"summaryKo\":\" \"}").andExpect(status().isBadRequest());
+        assertEquals("- Ngày: 1/3", db.queryForObject("SELECT content_vi FROM notice_ai_results", String.class));
+        assertEquals(1, db.queryForObject("SELECT reviewed_by FROM notice_ai_results", Integer.class));
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM admin_moderation_actions WHERE action_type='EDIT'", Integer.class));
+        editReview(admin, "NOTICE", 99, "{}").andExpect(status().isNotFound());
+        editReview(admin, "POST", 1, "{}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void adminEditsEveryMenuWithSameName() throws Exception {
+        Cookie admin = moderationAdmin();
+        db.update("INSERT INTO meal_items (meal_item_id,menu_name_ko,menu_name_vi) VALUES (2,'밥','Cơm'),(3,'국','Canh')");
+        editReview(admin, "MEAL_ITEM", 1, "{\"titleVi\":\"" + "a".repeat(151) + "\"}").andExpect(status().isBadRequest());
+        editReview(admin, "MEAL_ITEM", 1, "{\"titleVi\":\"Cơm trắng\",\"contentVi\":\"Gạo\"}").andExpect(status().isOk());
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM meal_items WHERE menu_name_vi='Cơm trắng' AND ingredient_description_vi='Gạo'", Integer.class));
+        assertEquals("Canh", db.queryForObject("SELECT menu_name_vi FROM meal_items WHERE meal_item_id=3", String.class));
+        mvc.perform(get("/api/admin/review").param("type", "MEAL_ITEM").param("id", "1").cookie(admin))
+                .andExpect(jsonPath("$.data.items[0].reviewedAt").exists());
+    }
+
+    @Test
+    void onlyAdminCanEditTranslation() throws Exception {
+        var access = signup(send("SIGNUP")).andReturn().getResponse().getCookie("accessToken");
+        editReview(access, "NOTICE", 1, "{}").andExpect(status().isForbidden());
     }
 
     private Cookie moderationAdmin() throws Exception {

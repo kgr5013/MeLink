@@ -10,7 +10,8 @@
             <when test="type == 'NOTICE'">
                 SELECT n.notice_id AS id, n.title, n.original_text AS source,
                        CONCAT_WS(CHAR(10), r.summary_ko, r.content_ko) AS korean,
-                       CONCAT_WS(CHAR(10), r.summary_vi, r.content_vi) AS vietnamese, r.reviewed_at
+                       CONCAT_WS(CHAR(10), r.summary_vi, r.content_vi) AS vietnamese, r.reviewed_at,
+                       r.title_vi, r.summary_ko, r.summary_vi, r.content_ko, r.content_vi
                 FROM notices n JOIN notice_ai_results r ON r.notice_id = n.notice_id
                 WHERE r.ai_result_id = (SELECT MAX(a.ai_result_id) FROM notice_ai_results a WHERE a.notice_id=n.notice_id)
                   AND COALESCE(r.summary_ko,r.summary_vi,r.content_ko,r.content_vi) IS NOT NULL
@@ -21,7 +22,9 @@
                        m.ingredient_description_ko AS korean,
                        CONCAT_WS(CHAR(10), m.menu_name_vi, m.ingredient_description_vi) AS vietnamese,
                        (SELECT MAX(a.created_at) FROM admin_moderation_actions a
-                        WHERE a.target_type='MEAL_ITEM' AND a.target_id=m.meal_item_id AND a.action_type='REVIEW') AS reviewed_at
+                        WHERE a.target_type='MEAL_ITEM' AND a.target_id=m.meal_item_id AND a.action_type IN ('REVIEW','EDIT')) AS reviewed_at,
+                       m.menu_name_vi AS title_vi, NULL AS summary_ko, NULL AS summary_vi,
+                       NULL AS content_ko, m.ingredient_description_vi AS content_vi
                 FROM meal_items m WHERE COALESCE(m.menu_name_vi,m.ingredient_description_vi,m.ingredient_description_ko) IS NOT NULL
                 <if test="id != null">AND m.meal_item_id = #{id}</if>
             </otherwise>
@@ -32,6 +35,19 @@
     <update id="markReviewed">
         UPDATE notice_ai_results SET reviewed_by=#{adminId}, reviewed_at=CURRENT_TIMESTAMP
         WHERE notice_id=#{id} AND reviewed_at IS NULL
+    </update>
+
+    <update id="editNotice">
+        UPDATE notice_ai_results
+        SET title_vi=#{edit.titleVi}, summary_ko=#{edit.summaryKo}, summary_vi=#{edit.summaryVi},
+            content_ko=#{edit.contentKo}, content_vi=#{edit.contentVi},
+            reviewed_by=#{adminId}, reviewed_at=CURRENT_TIMESTAMP
+        WHERE notice_id=#{id}
+    </update>
+    <update id="editMenu">
+        UPDATE meal_items
+        SET menu_name_vi=#{edit.titleVi}, ingredient_description_vi=#{edit.contentVi}
+        WHERE menu_name_ko=#{menuNameKo}
     </update>
 
     <sql id="publicContent">

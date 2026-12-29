@@ -1,0 +1,56 @@
+# 젠킨스가 배포 직전에 테스트를 돌릴 때만 쓴다. 끝나면 모두 지워진다.
+name: melink-test
+
+services:
+  test-db:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM mysql:8.0
+        COPY sql/01_schema_1229_v5.sql /docker-entrypoint-initdb.d/01_schema.sql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-time-zone=+09:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ci-test
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=ci-test mysql -h 127.0.0.1 -uroot melink -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  test:
+    # Dockerfile의 빌드 단계를 그대로 쓴다
+    build:
+      context: .
+      target: build
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Seoul
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Seoul
+    configs:
+      - source: test-secret
+        target: /app/src/main/resources/application-secret.properties
+    # 실제 Gemini를 부르는 테스트는 제외 (비용이 들고 결과가 매번 다름)
+    command: ["bash", "./mvnw", "-B", "-ntp", "verify", "-Dtest=!*GeminiTest,!GeminiClientTest"]
+
+# 테스트에서만 쓰는 가짜 값
+configs:
+  test-secret:
+    content: |
+      spring.datasource.url=jdbc:mysql://test-db:3306/melink?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true
+      spring.datasource.username=root
+      spring.datasource.password=ci-test
+      spring.mail.username=ci@test.com
+      spring.mail.password=ci-test
+      jwt.secret=ci-only-secret-0123456789012345678901234567890123456789
+      jwt.cookie-secure=false
+      app.encryption-key=ci-only-encryption-key-0123456789
+      app.allergy-key=ci-only-allergy-key-0123456789012345
+      spring.ai.google.genai.api-key=dummy
+      neis.api-key=dummy
+      todaytimetable.api-key=dummy
+      clova.ocr.url=http://localhost:9/ocr
+      clova.ocr.secret=dummy
+      toss.secret-key=dummy
+      toss.client-key=dummy

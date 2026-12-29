@@ -2,19 +2,22 @@ name: melink
 
 services:
   db:
-    image: mysql:8.0
+    # DB가 처음 만들어질 때 스키마 파일이 한 번 실행된다
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM mysql:8.0
+        COPY sql/01_schema_1228.sql /docker-entrypoint-initdb.d/01_schema.sql
     container_name: melink-db
     restart: unless-stopped
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-time-zone=+09:00
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env에 DB_ROOT_PASSWORD가 필요합니다}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD가 필요합니다}
       MYSQL_DATABASE: melink
       MYSQL_USER: melink
-      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD가 필요합니다}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 필요합니다}
     volumes:
       - db-data:/var/lib/mysql
-      # DB가 처음 만들어질 때 한 번만 실행된다
-      - ./sql/01_schema_1228.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
     ports:
       - "127.0.0.1:3307:3306"
     healthcheck:
@@ -28,19 +31,23 @@ services:
     build: .
     container_name: melink-app
     restart: unless-stopped
-    user: "${APP_UID:-1000}"
     depends_on:
       db:
         condition: service_healthy
     environment:
-      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/application-secret.properties
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/run/secrets/application-secret.properties
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/melink?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: melink
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-    volumes:
-      - ${MELINK_HOME:?MELINK_HOME이 필요합니다}/application-secret.properties:/config/application-secret.properties:ro
+    secrets:
+      - application-secret.properties
     ports:
       - "8080:8080"
 
 volumes:
   db-data:
+
+# 비밀값은 젠킨스가 APP_SECRET 환경변수로 넘겨준다
+secrets:
+  application-secret.properties:
+    environment: APP_SECRET

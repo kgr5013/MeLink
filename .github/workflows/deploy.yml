@@ -80,37 +80,3 @@ jobs:
         with:
           name: test-reports
           path: MeLink-Backend/target/surefire-reports
-
-  # main에 머지되면 WSL에 배포 (self-hosted runner에서 실행)
-  deploy:
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, linux]
-    timeout-minutes: 30
-    concurrency:
-      group: deploy
-    defaults:
-      run:
-        working-directory: MeLink-Backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: 배포
-        run: |
-          export MELINK_HOME="$HOME/melink"
-          export APP_UID="$(id -u)"
-          test -f "$MELINK_HOME/.env" || { echo "$MELINK_HOME/.env 파일이 없습니다"; exit 1; }
-          test -f "$MELINK_HOME/application-secret.properties" || { echo "$MELINK_HOME/application-secret.properties 파일이 없습니다"; exit 1; }
-          docker compose --env-file "$MELINK_HOME/.env" up -d --build
-
-      - name: 서버가 켜졌는지 확인
-        run: |
-          for i in $(seq 1 40); do
-            if curl -fsS -o /dev/null http://localhost:8080/; then echo "배포 성공"; exit 0; fi
-            sleep 3
-          done
-          docker logs --tail 100 melink-app
-          exit 1
-
-      - name: 안 쓰는 이미지 정리
-        run: docker image prune -f

@@ -35,7 +35,7 @@ class AiMealServiceGeminiTest {
 
         int count = aiMealService.translatePendingMenus();
 
-        jdbcTemplate.queryForList("SELECT menu_name_ko, menu_name_vi, ingredient_description_vi "
+        jdbcTemplate.queryForList("SELECT menu_name_ko, menu_name_vi, ingredient_description_ko, ingredient_description_vi "
                         + "FROM meal_items WHERE meal_id = ?", mealId)
                 .forEach(System.out::println);
         assertThat(count).isGreaterThanOrEqualTo(5);

@@ -18,7 +18,9 @@
         </if>
         <choose>
             <when test="sort == 'DEADLINE'">
-                ORDER BY n.due_date IS NULL, n.due_date &lt; NOW(), n.due_date, n.notice_id DESC
+                <!-- 다가올 마감(가까운 순) → 지난 마감(최근 순) → 마감 없음 -->
+                ORDER BY n.due_date IS NULL, n.due_date &lt; NOW(),
+                CASE WHEN n.due_date &gt;= NOW() THEN n.due_date END, n.due_date DESC, n.notice_id DESC
             </when>
             <otherwise>
                 ORDER BY n.published_at DESC, n.notice_id DESC

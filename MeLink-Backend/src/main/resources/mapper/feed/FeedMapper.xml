@@ -98,8 +98,10 @@
             (like_count + comment_count) DESC,
         </if>
         <if test="sort == 'DEADLINE'">
-            (due_date IS NULL OR due_date &lt; CURDATE()) ASC,
-            due_date ASC,
+            <!-- 다가올 마감(가까운 순) → 지난 마감(최근 순) → 마감 없음 -->
+            CASE WHEN due_date &gt;= CURDATE() THEN 0 WHEN due_date IS NOT NULL THEN 1 ELSE 2 END,
+            CASE WHEN due_date &gt;= CURDATE() THEN due_date END ASC,
+            due_date DESC,
         </if>
         created_at DESC, item_id DESC
         LIMIT #{limit} OFFSET #{offset}

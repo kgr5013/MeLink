@@ -172,6 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
         today.setHours(0, 0, 0, 0);
         const due = new Date(dateText + 'T00:00:00');
         const days = Math.round((due - today) / 86400000);
+        if (days < 0) return cards.dataset.lang === 'vi' ? 'Đã hết hạn' : '마감 지남';
         return days === 0 ? 'D-Day' : 'D-' + days;
     }
 

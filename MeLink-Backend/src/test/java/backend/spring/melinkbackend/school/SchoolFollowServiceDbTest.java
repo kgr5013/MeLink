@@ -1,10 +1,8 @@
 package backend.spring.melinkbackend.school;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 
-import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.school.client.NeisSchoolClient;
 import backend.spring.melinkbackend.school.domain.School;
@@ -128,8 +126,7 @@ class SchoolFollowServiceDbTest extends DbTestSupport {
     void changeRepresentativeToNotFollowed() {
         insertFollow(memberId, schoolA, true);
 
-        assertThatThrownBy(() -> schoolFollowService.changeRepresentative(memberId, schoolB))
-                .isInstanceOf(BusinessException.class);
+        assertFails(ErrorCode.INVALID_REQUEST, () -> schoolFollowService.changeRepresentative(memberId, schoolB));
         assertThat(findRepresentatives()).containsExactly(schoolA);
     }
 

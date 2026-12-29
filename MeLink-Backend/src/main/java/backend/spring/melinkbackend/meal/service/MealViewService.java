@@ -1,9 +1,10 @@
 package backend.spring.melinkbackend.meal.service;
 
+import backend.spring.melinkbackend.common.exception.BusinessException;
+import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.meal.dto.MealDayResponse;
 import backend.spring.melinkbackend.meal.dto.MealPageResponse;
 import backend.spring.melinkbackend.meal.dto.MealSchoolOption;
-import backend.spring.melinkbackend.meal.exception.MealPremiumRequiredException;
 import backend.spring.melinkbackend.meal.mapper.MealQueryMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +39,7 @@ public class MealViewService {
     public MealPageResponse getWeekMeals(Long memberId, Long schoolId, LocalDate date) {
         boolean premium = mealQueryMapper.existsActivePremium(memberId);
         if (!premium) {
-            throw new MealPremiumRequiredException();
+            throw new BusinessException(ErrorCode.PAID_ONLY, "주간 급식은 유료 회원만 볼 수 있어요.");
         }
         LocalDate base = (date != null) ? date : LocalDate.now(SEOUL);
         LocalDate monday = base.with(DayOfWeek.MONDAY);

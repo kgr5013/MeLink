@@ -17,8 +17,9 @@ public class ModerationController {
 
     @GetMapping("/review")
     public ApiResponse<Page<Review>> reviews(@RequestParam String type, @RequestParam(required = false) Long id,
+                                             @RequestParam(defaultValue = "") String status,
                                              @RequestParam(defaultValue = "0") int page) {
-        return ApiResponse.success("AI 결과 목록", service.reviews(type, id, page));
+        return ApiResponse.success("AI 결과 목록", service.reviews(type, id, status, page));
     }
 
     @PatchMapping("/review/{id}")

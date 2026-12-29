@@ -144,10 +144,7 @@
 
     // ----- GNB 빨간 점 갱신 -----
     function updateBadge(unreadCount) {
-        const badges = document.querySelectorAll('[data-role="alarm-badge"]');
-        for (let i = 0; i < badges.length; i++) {
-            badges[i].hidden = unreadCount === 0;
-        }
+        window.updateAlarmBadge(unreadCount);
     }
 
     // ----- 삭제 실패 안내 (3초 뒤 사라짐) -----

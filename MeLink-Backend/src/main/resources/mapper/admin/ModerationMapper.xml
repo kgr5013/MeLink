@@ -16,6 +16,10 @@
                 WHERE r.ai_result_id = (SELECT MAX(a.ai_result_id) FROM notice_ai_results a WHERE a.notice_id=n.notice_id)
                   AND COALESCE(r.summary_ko,r.summary_vi,r.content_ko,r.content_vi) IS NOT NULL
                 <if test="id != null">AND n.notice_id = #{id}</if>
+                <if test="status == 'WAITING'">AND r.reviewed_at IS NULL</if>
+                <if test="status == 'DONE'">AND r.reviewed_at IS NOT NULL</if>
+                <if test="status == 'REPORTED'">AND EXISTS (SELECT 1 FROM reports p
+                    WHERE p.target_type='NOTICE' AND p.target_id=n.notice_id AND p.processed_at IS NULL)</if>
             </when>
             <otherwise>
                 SELECT m.meal_item_id AS id, m.menu_name_ko AS title, m.menu_name_ko AS source,
@@ -27,6 +31,12 @@
                        NULL AS content_ko, m.ingredient_description_vi AS content_vi
                 FROM meal_items m WHERE COALESCE(m.menu_name_vi,m.ingredient_description_vi,m.ingredient_description_ko) IS NOT NULL
                 <if test="id != null">AND m.meal_item_id = #{id}</if>
+                <if test="status == 'WAITING'">AND NOT EXISTS (SELECT 1 FROM admin_moderation_actions a
+                    WHERE a.target_type='MEAL_ITEM' AND a.target_id=m.meal_item_id AND a.action_type IN ('REVIEW','EDIT'))</if>
+                <if test="status == 'DONE'">AND EXISTS (SELECT 1 FROM admin_moderation_actions a
+                    WHERE a.target_type='MEAL_ITEM' AND a.target_id=m.meal_item_id AND a.action_type IN ('REVIEW','EDIT'))</if>
+                <if test="status == 'REPORTED'">AND EXISTS (SELECT 1 FROM reports p
+                    WHERE p.target_type='MEAL_ITEM' AND p.target_id=m.meal_item_id AND p.processed_at IS NULL)</if>
             </otherwise>
         </choose>
         ORDER BY id DESC LIMIT 21 OFFSET #{offset}

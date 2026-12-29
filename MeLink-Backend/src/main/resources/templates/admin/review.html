@@ -14,6 +14,7 @@
     <h1>AI 결과 검수</h1>
     <form id="filters">
         <label>유형 <select name="type"><option value="NOTICE">가정통신문</option><option value="MEAL_ITEM">급식 메뉴</option></select></label>
+        <label>검수 상태 <select name="status"><option value="">전체</option><option value="WAITING">검수 대기</option><option value="REPORTED">신고 있음</option><option value="DONE">검수 완료</option></select></label>
         <label>대상 번호 <input type="number" min="1" name="id" placeholder="전체"></label>
         <button type="submit">조회</button>
         <a th:href="@{/admin/reports}">신고 처리로 이동</a>

@@ -28,6 +28,37 @@
         ORDER BY t.member_id, t.task_id
     </select>
 
+    <!-- 무료 회원은 할 일(tasks)이 만들어지지 않으므로 가정통신문 마감일을 직접 본다. -->
+    <!-- 유료였을 때 만든 할 일이 남아 있으면 findDeadlineTasks가 맡으므로 제외 (완료한 일은 다시 알리지 않음) -->
+    <select id="findFreeDeadlineNotices" resultType="backend.spring.melinkbackend.alarm.dto.AlarmDeadlineNotice">
+        SELECT n.notice_id, m.member_id, m.language, n.title, r.title_vi
+        FROM notices n
+        JOIN members m ON m.status = 'ACTIVE'
+        LEFT JOIN notice_ai_results r ON r.notice_id = n.notice_id
+        WHERE n.due_date &gt;= #{from}
+        AND n.due_date &lt; #{to}
+        AND n.processing_status = 'COMPLETED'
+        AND (
+            n.uploader_id = m.member_id
+            OR (n.visibility &lt;&gt; 'PRIVATE' AND EXISTS (
+                SELECT 1 FROM school_follows f
+                WHERE f.school_id = n.school_id AND f.member_id = m.member_id))
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM subscriptions s
+            JOIN subscription_plans p ON p.plan_id = s.plan_id
+            WHERE s.member_id = m.member_id
+            AND s.status = 'ACTIVE'
+            AND s.end_date &gt; NOW()
+            AND p.price &gt; 0
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM tasks t
+            WHERE t.notice_id = n.notice_id AND t.member_id = m.member_id)
+        ORDER BY m.member_id, n.notice_id
+    </select>
+
     <select id="findChildAllergies" resultType="backend.spring.melinkbackend.alarm.dto.AlarmChildAllergy">
         SELECT c.member_id, c.school_id, m.language, c.allergy_codes_enc
         FROM children c

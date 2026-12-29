@@ -54,6 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
         loadSchools();
     });
 
-    // 처음 들어오면 전체 목록
+    // 메인에서 넘어온 검색어(/schools?keyword=...)가 있으면 그 결과, 없으면 전체 목록
+    keyword = (new URLSearchParams(location.search).get('keyword') || '').trim();
+    keywordInput.value = keyword;
     loadSchools();
 });

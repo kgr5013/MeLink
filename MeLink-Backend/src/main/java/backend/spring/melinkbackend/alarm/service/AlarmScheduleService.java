@@ -2,6 +2,7 @@ package backend.spring.melinkbackend.alarm.service;
 
 import backend.spring.melinkbackend.alarm.domain.AlarmType;
 import backend.spring.melinkbackend.alarm.dto.AlarmChildAllergy;
+import backend.spring.melinkbackend.alarm.dto.AlarmDeadlineNotice;
 import backend.spring.melinkbackend.alarm.dto.AlarmDeadlineTask;
 import backend.spring.melinkbackend.alarm.dto.AlarmMealMenu;
 import backend.spring.melinkbackend.alarm.mapper.AlarmScheduleMapper;
@@ -30,6 +31,7 @@ public class AlarmScheduleService {
     // 알림 누르면 갈 화면 종류 (alarm-list.js linkOf와 같은 이름)
     private static final String RELATED_TASK = "TASK";
     private static final String RELATED_MEAL = "MEAL";
+    private static final String RELATED_LETTER = "LETTER";
 
     private final AlarmService alarmService;
     private final AlarmScheduleMapper alarmScheduleMapper;
@@ -39,8 +41,37 @@ public class AlarmScheduleService {
     // ===== 마감 알림 (ALARM-009) =====
 
     // today 기준 마감 알림. D-1은 모든 회원, D-3은 유료 회원만. 만든 알림 수를 돌려줌
+    // 할 일은 유료 회원에게만 만들어지므로, 무료 회원의 D-1은 가정통신문 마감일로 알린다.
     public int sendDeadlineAlarms(LocalDate today) {
-        return sendDeadlineAlarms(today, 1, false) + sendDeadlineAlarms(today, 3, true);
+        return sendDeadlineAlarms(today, 1, false) + sendFreeDeadlineAlarms(today)
+                + sendDeadlineAlarms(today, 3, true);
+    }
+
+    private int sendFreeDeadlineAlarms(LocalDate today) {
+        LocalDate dueDay = today.plusDays(1);
+        LocalDateTime todayStart = today.atStartOfDay();
+        int count = 0;
+
+        for (AlarmDeadlineNotice notice : alarmScheduleMapper.findFreeDeadlineNotices(
+                dueDay.atStartOfDay(), dueDay.plusDays(1).atStartOfDay())) {
+            try {
+                if (alarmScheduleMapper.existsAlarmSince(notice.getMemberId(), AlarmType.DEADLINE,
+                        RELATED_LETTER, notice.getNoticeId(), todayStart)) {
+                    continue;
+                }
+                Locale locale = localeOf(notice.getLanguage());
+                String title = isVietnamese(locale) && notice.getTitleVi() != null && !notice.getTitleVi().isBlank()
+                        ? notice.getTitleVi() : notice.getTitle();
+                alarmService.createAlarm(notice.getMemberId(), AlarmType.DEADLINE,
+                        message("alarm.schedule.deadline.d1.letter.title", locale), title,
+                        RELATED_LETTER, notice.getNoticeId());
+                count++;
+            } catch (Exception e) {
+                log.warn("[alarm] 무료 회원 마감 알림 생성 실패 (memberId={}, noticeId={}): {}",
+                        notice.getMemberId(), notice.getNoticeId(), e.getMessage());
+            }
+        }
+        return count;
     }
 
     private int sendDeadlineAlarms(LocalDate today, int daysLeft, boolean premiumOnly) {

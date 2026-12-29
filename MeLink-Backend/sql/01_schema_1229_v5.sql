@@ -1,5 +1,8 @@
--- MẹLink 물리 스키마 (물리 ERD v3 기준)
+-- MẹLink 물리 스키마 (물리 ERD v5 기준)
 -- v3 (12/28): children 테이블에 child_name(자녀 이름) 컬럼 추가
+-- v4 (12/28): 관리자 조치 이력 admin_moderation_actions 테이블 추가
+--             유료 요금제 가격을 팀 확정 금액 4,500원으로 변경 (이미 4,900원으로 들어간 DB도 4,500원으로 맞춤)
+-- v5 (12/29): notices 테이블에 source_type(데이터 수집 유형) 컬럼 추가
 -- MySQL 8.0.13 이상 / InnoDB / utf8mb4
 -- 여러 번 실행해도 기존 테이블과 데이터는 지워지지 않습니다.
 --   · 테이블: 없을 때만 만듭니다(CREATE TABLE IF NOT EXISTS).
@@ -117,6 +120,7 @@ CREATE TABLE IF NOT EXISTS school_follows (
     CONSTRAINT fk_school_follows_member_id FOREIGN KEY (member_id) REFERENCES members (member_id) ON DELETE CASCADE,
     CONSTRAINT fk_school_follows_school_id FOREIGN KEY (school_id) REFERENCES schools (school_id),
     CONSTRAINT uq_school_follows_member_id_school_id UNIQUE (member_id, school_id),
+    -- 대표 학교는 회원당 1개: is_representative = TRUE인 행만 member_id가 들어가고, 나머지는 NULL이라 중복 검사에서 빠짐
     UNIQUE KEY uq_school_follows_representative ((CASE WHEN is_representative THEN member_id END))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='학교 팔로우 - 회원의 관심 학교 및 대표 학교';
 
@@ -205,6 +209,7 @@ CREATE TABLE IF NOT EXISTS notices (
     category VARCHAR(30) NULL COMMENT '카테고리(신청·회신·동의·행사)',
     due_date DATETIME NULL COMMENT '마감 일시',
     is_reply_required BOOLEAN NOT NULL DEFAULT FALSE COMMENT '회신 필요 여부',
+    source_type VARCHAR(20) NOT NULL DEFAULT 'API' COMMENT '데이터 수집 유형',
     source_url VARCHAR(1000) NULL COMMENT '원본 URL',
     original_text LONGTEXT NULL COMMENT '원문 텍스트',
     ocr_text LONGTEXT NULL COMMENT 'OCR 추출 텍스트',
@@ -220,6 +225,18 @@ CREATE TABLE IF NOT EXISTS notices (
     CONSTRAINT fk_notices_uploader_id FOREIGN KEY (uploader_id) REFERENCES members (member_id) ON DELETE SET NULL,
     INDEX idx_notices_school_id_published_at (school_id, published_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='가정통신문 - 학교 가정통신문 및 알림장';
+
+-- [v5 변경] 이미 만든 notices 테이블에 source_type 컬럼 추가 (컬럼이 없을 때만 실행)
+SET @source_type_exists := (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notices' AND COLUMN_NAME = 'source_type'
+);
+SET @add_source_type := IF(@source_type_exists = 0,
+    'ALTER TABLE notices ADD COLUMN source_type VARCHAR(20) NOT NULL DEFAULT ''API'' COMMENT ''데이터 수집 유형'' AFTER is_reply_required',
+    'SELECT 1');
+PREPARE stmt_add_source_type FROM @add_source_type;
+EXECUTE stmt_add_source_type;
+DEALLOCATE PREPARE stmt_add_source_type;
 
 CREATE TABLE IF NOT EXISTS notice_ai_results (
     ai_result_id BIGINT NOT NULL AUTO_INCREMENT COMMENT 'AI 결과 ID',
@@ -456,10 +473,26 @@ CREATE TABLE IF NOT EXISTS member_suspensions (
     CONSTRAINT fk_member_suspensions_released_by FOREIGN KEY (released_by) REFERENCES members (member_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='회원 정지 이력 - 관리자의 회원 정지 기록';
 
+CREATE TABLE IF NOT EXISTS admin_moderation_actions (
+    action_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '조치 ID',
+    admin_id BIGINT NULL COMMENT '처리 관리자 ID',
+    target_type VARCHAR(30) NOT NULL COMMENT '조치 대상 유형(POST, COMMENT, MESSAGE, NOTICE, MEAL_ITEM)',
+    target_id BIGINT NOT NULL COMMENT '조치 대상 ID',
+    report_id BIGINT NULL COMMENT '관련 신고 ID(검수는 NULL)',
+    action_type VARCHAR(30) NOT NULL COMMENT '조치 유형',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '조치 일시',
+    PRIMARY KEY (action_id),
+    CONSTRAINT fk_admin_moderation_actions_admin_id FOREIGN KEY (admin_id) REFERENCES members (member_id) ON DELETE SET NULL,
+    CONSTRAINT fk_admin_moderation_actions_report_id FOREIGN KEY (report_id) REFERENCES reports (report_id) ON DELETE SET NULL,
+    INDEX idx_admin_moderation_actions_target (target_type, target_id, action_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='관리자 조치 이력 - 검수·숨김·신고 처리 기록';
+
 -- ============================================================
 -- 기초 데이터
 -- ============================================================
 
+-- 급식 알레르기 표시 기준 19종 (나이스 알레르기 번호와 같음)
+-- 지역마다 부르는 말이 다른 항목은 두 표현을 함께 적음 (예: 북부 lạc / 남부 đậu phộng)
 INSERT INTO allergy_items (allergy_number, allergy_name_ko, allergy_name_vi) VALUES
 (1, '난류', 'Trứng (trứng gia cầm)'),
 (2, '우유', 'Sữa bò'),
@@ -485,20 +518,45 @@ ON DUPLICATE KEY UPDATE
     allergy_name_ko = new_row.allergy_name_ko,
     allergy_name_vi = new_row.allergy_name_vi;
 
+-- 요금제: 무료(기간 제한 없음 = 0일), 유료 월 구독(30일, 월 4,500원)
 INSERT INTO subscription_plans (plan_name, price, duration_days, description, is_active)
 SELECT 'FREE', 0, 0, '무료: 자녀 1명, 대표 학교 1곳 팔로우, 게시판·쪽지 이용', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM subscription_plans WHERE plan_name = 'FREE');
 
 INSERT INTO subscription_plans (plan_name, price, duration_days, description, is_active)
-SELECT 'PREMIUM_MONTHLY', 4900, 30, '유료(월 4,900원): 자녀 여러 명, 자녀 학교 자동 팔로우, 가정통신문 정리문 전체·마감 알림', TRUE
+SELECT 'PREMIUM_MONTHLY', 4500, 30, '유료(월 4,500원): 자녀 여러 명, 자녀 학교 자동 팔로우, 가정통신문 정리문 전체·마감 알림', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM subscription_plans WHERE plan_name = 'PREMIUM_MONTHLY');
 
+-- 예전 시드(4,900원)로 이미 들어간 요금제를 4,500원으로 맞춤 (이미 4,500원이면 바뀌는 것 없음)
+UPDATE subscription_plans
+SET price = 4500,
+    description = '유료(월 4,500원): 자녀 여러 명, 자녀 학교 자동 팔로우, 가정통신문 정리문 전체·마감 알림'
+WHERE plan_name = 'PREMIUM_MONTHLY' AND price <> 4500;
+
 -- ============================================================
--- [도윤 메모] 아래 트리거는 일부러 뺐습니다.
--- 이 트리거는 subscriptions.plan_id / subscriptions.end_date 컬럼을 참조하는데,
--- 결제 도메인(sql/payment_schema.sql)에서 이미 만든 실제 subscriptions 테이블은
--- plan_type / status / next_billing_at 컬럼을 쓰고 있어서 저 컬럼이 없습니다.
--- 그대로 실행하면 자녀를 2명째 등록하는 순간 트리거가 존재하지 않는 컬럼을 찾다가 에러를 냅니다.
--- 같은 제한(무료 회원 자녀 1명)은 ChildService.save()에서 이미 애플리케이션 레벨로 걸려 있어서
--- (profiles.premium(memberId) 체크, ProfileService가 실제 스키마를 보고 판단) 이 트리거가 없어도 안전합니다.
+-- 트리거: 무료 회원은 자녀 1명까지
+-- 유료 회원 = 유료 요금제(price > 0) 구독이 status = 'ACTIVE'이고 end_date가 아직 지나지 않은 회원
+-- (구독을 해지해도 end_date까지는 status를 'ACTIVE'로 두는 것을 전제로 함)
+-- 막힐 때 오류: SQLSTATE 45000, 메시지 'FREE_MEMBER_CHILD_LIMIT'
 -- ============================================================
+DROP TRIGGER IF EXISTS trg_children_free_limit;
+
+DELIMITER $$
+CREATE TRIGGER trg_children_free_limit
+BEFORE INSERT ON children
+FOR EACH ROW
+BEGIN
+    IF (SELECT COUNT(*) FROM children WHERE member_id = NEW.member_id) >= 1
+       AND NOT EXISTS (
+           SELECT 1
+           FROM subscriptions s
+           JOIN subscription_plans p ON p.plan_id = s.plan_id
+           WHERE s.member_id = NEW.member_id
+             AND s.status = 'ACTIVE'
+             AND s.end_date > NOW()
+             AND p.price > 0
+       ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'FREE_MEMBER_CHILD_LIMIT';
+    END IF;
+END$$
+DELIMITER ;

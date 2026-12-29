@@ -45,6 +45,8 @@ public class SecurityConfig {
                         // 처음 요청에서 이미 인증을 거쳤기 때문에 다시 막을 필요 없음
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/error").permitAll()
+                        // 프로메테우스 수집용. 배포할 때만 켜지고, 밖으로 열지 않은 8081 포트로만 나간다
+                        .requestMatchers(HttpMethod.GET, "/actuator/prometheus").permitAll()
                         .requestMatchers(HttpMethod.POST, "/logout", "/api/auth/login", "/api/auth/signup",
                                 "/api/auth/code", "/api/auth/nickname", "/api/auth/reset",
                                 "/api/auth/id-codes", "/api/auth/ids", "/api/auth/google",
@@ -58,8 +60,10 @@ public class SecurityConfig {
                         .authenticationEntryPoint((request, response, exception) -> {
                             if ("GET".equals(request.getMethod()) && !request.getRequestURI().startsWith("/api/")
                                     && String.valueOf(request.getHeader("Accept")).contains("text/html")) {
+                                String query = request.getQueryString();
+                                String next = request.getRequestURI() + (query == null ? "" : "?" + query);
                                 response.sendRedirect("/login?next=" + java.net.URLEncoder.encode(
-                                        request.getRequestURI(), java.nio.charset.StandardCharsets.UTF_8));
+                                        next, java.nio.charset.StandardCharsets.UTF_8));
                             } else {
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED).commence(request, response, exception);
                             }

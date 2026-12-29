@@ -7,6 +7,7 @@
     <th:block th:replace="~{fragments/board-head :: assets('/js/letter/letter-detail.js')}"></th:block>
     <link rel="stylesheet" th:href="@{/css/letter.css}">
     <script th:src="@{/js/letter/letter-delete.js}" defer></script>
+    <script th:src="@{/js/report/report-dialog.js}" defer></script>
 </head>
 <body>
 <main class="page letter-page" layout:fragment="content">
@@ -71,6 +72,7 @@
             <section id="contentBox" class="hidden">
                 <div class="letter-content-head">
                     <h3 class="section-title" th:text="#{letter.content}">정리문</h3>
+                    <button type="button" class="btn btn-report" id="reportButton" th:text="#{report.button}">신고</button>
                     <button type="button" class="btn btn-small" id="compareButton"
                             aria-expanded="false" aria-controls="compareBox"
                             th:data-open="#{letter.compare.open}" th:data-close="#{letter.compare.close}"
@@ -103,6 +105,8 @@
             <p class="letter-notice" th:text="#{letter.teacherNotice}">AI가 정리한 내용이라 틀릴 수 있어요. 중요한 내용은 담임교사에게 확인하세요.</p>
         </div>
     </section>
+
+    <dialog th:replace="~{fragments/report-dialog :: dialog}"></dialog>
 </main>
 </body>
 </html>

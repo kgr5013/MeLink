@@ -1,0 +1,68 @@
+// main에 새 커밋이 올라오면 배포한다. 테스트는 GitHub Actions가 PR에서 먼저 돌린다.
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
+    environment {
+        DB_ROOT_PASSWORD = credentials('melink-db-root-password')
+        DB_PASSWORD = credentials('melink-db-password')
+    }
+
+    stages {
+        stage('도구 확인') {
+            steps {
+                sh 'docker version && docker compose version'
+            }
+        }
+
+        stage('배포') {
+            steps {
+                withCredentials([file(credentialsId: 'melink-app-secret', variable: 'APP_SECRET_PATH')]) {
+                    dir('MeLink-Backend') {
+                        sh '''
+                            set +x
+                            APP_SECRET="$(cat "$APP_SECRET_PATH")"
+                            export APP_SECRET
+                            docker compose up -d --build --force-recreate app
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('서버 확인') {
+            steps {
+                sh '''
+                    set +x
+                    for i in $(seq 1 40); do
+                        if docker exec melink-app curl -fsS -o /dev/null http://localhost:8080/ 2>/dev/null; then
+                            echo "배포 성공"
+                            exit 0
+                        fi
+                        sleep 3
+                    done
+                    echo "서버가 켜지지 않았습니다"
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            sh 'docker image prune -f'
+        }
+        failure {
+            sh 'docker logs --tail 100 melink-app || true'
+        }
+    }
+}

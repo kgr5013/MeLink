@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import backend.spring.melinkbackend.alarm.service.AlarmNotifyService;
@@ -88,6 +89,30 @@ class PaymentAlarmDbTest extends DbTestSupport {
 
         verify(alarmNotifyService).notifySubscriptionCanceled(
                 memberId, subscription.getSubscriptionId(), subscription.getEndDate());
+    }
+
+    @Test
+    @DisplayName("정기결제가 3번 연속 실패하면 구독 만료 알림을 보낸다")
+    void expiredAfterFailures() {
+        TossApiException failure = Mockito.mock(TossApiException.class);
+        given(failure.getMessage()).willReturn("한도 초과");
+        given(tossPaymentClient.approveBillingPayment(anyString(), anyString(), anyInt(), anyString(), anyString()))
+                .willThrow(failure);
+
+        for (int i = 0; i < 3; i++) {
+            verify(alarmNotifyService, never()).notifySubscriptionExpired(any(), any());
+            paymentService.chargeSubscription(paymentMapper.findActiveSubscriptionByMemberId(memberId));
+        }
+
+        verify(alarmNotifyService).notifySubscriptionExpired(memberId, subscription.getSubscriptionId());
+    }
+
+    @Test
+    @DisplayName("해지한 구독의 기간이 끝나면 만료 알림을 보낸다")
+    void expiredAfterCancel() {
+        paymentService.expireCancelledSubscription(subscription);
+
+        verify(alarmNotifyService).notifySubscriptionExpired(memberId, subscription.getSubscriptionId());
     }
 
     @Test

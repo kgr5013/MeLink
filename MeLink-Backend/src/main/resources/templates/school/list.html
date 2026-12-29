@@ -17,7 +17,10 @@
     </form>
 
     <ul id="schoolList" class="card-list"></ul>
-    <p id="emptyMessage" class="empty hidden" th:text="#{school.search.empty}">검색 결과가 없어요.</p>
+    <p id="emptyMessage" class="empty hidden">
+        <span th:text="#{school.search.empty}">검색 결과가 없어요.</span><br>
+        <span th:text="#{school.search.region}">지금은 경기도 화성시 초등학교만 지원해요.</span>
+    </p>
     <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
 </main>
 </body>

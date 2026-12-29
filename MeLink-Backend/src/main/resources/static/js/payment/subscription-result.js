@@ -5,6 +5,7 @@
     const title = root.querySelector('#result-title');
     const desc = root.querySelector('#result-desc');
     const home = root.querySelector('#result-home');
+    const retry = root.querySelector('#result-retry');
     const ORDER_ID_KEY = 'melink-pending-order-id';
 
     function show(isSuccess, message) {
@@ -12,6 +13,7 @@
         desc.textContent = message || (isSuccess ? text.successDesc : text.failDesc);
         home.textContent = text.goHome;
         home.hidden = false;
+        retry.hidden = isSuccess;
     }
 
     // successUrl로 돌아온 경우: authKey·customerKey를 받아서 서버에 결제 승인을 요청한다

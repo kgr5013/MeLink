@@ -110,6 +110,7 @@ public class PaymentService {
             log.warn("첫 결제 승인 실패. memberId={}, tossCode={}, message={}", memberId, e.getTossCode(), e.getMessage());
             paymentMapper.updatePaymentResult(payment.getPaymentId(), null, Payment.STATUS_FAILED, null, e.getMessage());
             paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+            alarmNotifyService.notifyPaymentFailed(memberId, payment.getPaymentId());
 
             return new SubscribeResult(false, null, "결제 실패: " + e.getMessage());
         }
@@ -159,6 +160,8 @@ public class PaymentService {
         if (paymentMethod == null) {
             log.warn("정기결제 대상인데 활성 결제 수단이 없음. subscriptionId={}", subscription.getSubscriptionId());
             paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+            alarmNotifyService.notifySubscriptionExpired(
+                    subscription.getMemberId(), subscription.getSubscriptionId());
             return true;
         }
 
@@ -193,6 +196,8 @@ public class PaymentService {
 
             if (failedCount >= MAX_PAYMENT_RETRY) {
                 paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+                alarmNotifyService.notifySubscriptionExpired(
+                        subscription.getMemberId(), subscription.getSubscriptionId());
                 return true;
             }
             // 3회 미만이면 바로 만료시키지 않고, 재시도하는 동안에도 유료 혜택이 유지되도록 하루만 유예 연장한다.
@@ -207,6 +212,8 @@ public class PaymentService {
     @Transactional
     public void expireCancelledSubscription(Subscription subscription) {
         paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+        alarmNotifyService.notifySubscriptionExpired(
+                subscription.getMemberId(), subscription.getSubscriptionId());
     }
 
     private String buildCustomerKey(Long memberId) {

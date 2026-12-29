@@ -1,4 +1,4 @@
-// 실시간 알림 (SSE): 배너 표시, 헤더 점 켜기, 알림함 새로고침 신호
+// 실시간 알림 (SSE): 배너 표시, 헤더 개수 갱신, 알림함 새로고침 신호
 (function () {
     const root = document.getElementById('alarm-toast-root');
     if (!root || !window.EventSource) {
@@ -60,13 +60,6 @@
         }
     }
 
-    function showBadge() {
-        const badge = document.querySelector('[data-role="alarm-badge"]');
-        if (badge) {
-            badge.hidden = false;
-        }
-    }
-
     function hideToast(toast) {
         toast.classList.remove('is-show');
         setTimeout(function () {
@@ -108,7 +101,7 @@
 
     source.addEventListener('alarm', function (event) {
         const alarm = JSON.parse(event.data);
-        showBadge();
+        window.refreshAlarmBadge();
         showToast(alarm);
         // 알림함 화면이면 목록 새로고침 (alarm-list.js가 받음)
         window.dispatchEvent(new CustomEvent('melink:alarm', { detail: alarm }));

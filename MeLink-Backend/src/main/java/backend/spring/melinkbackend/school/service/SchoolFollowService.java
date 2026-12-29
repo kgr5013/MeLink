@@ -97,7 +97,7 @@ public class SchoolFollowService {
     public void changeRepresentative(Long memberId, Long schoolId) {
         schoolMapper.lockFollowsByMemberId(memberId);
         if (!schoolMapper.existsFollow(memberId, schoolId)) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "팔로우한 학교만 대표 학교로 지정할 수 있습니다.");
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, "팔로우한 학교만 대표 학교로 지정할 수 있습니다.");
         }
         // 대표 학교 UNIQUE 인덱스 충돌을 막기 위해 기존 대표를 먼저 해제한다.
         schoolMapper.clearRepresentative(memberId);

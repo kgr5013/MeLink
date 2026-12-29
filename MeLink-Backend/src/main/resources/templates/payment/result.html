@@ -20,6 +20,7 @@
     <div class="result-card">
         <h1 id="result-title"></h1>
         <p id="result-desc"></p>
+        <a th:href="@{/subscription}" id="result-retry" class="btn-dark" th:text="#{subscription.result.retry}" hidden>다시 시도하기</a>
         <a th:href="@{/feed}" id="result-home" class="btn-dark" hidden></a>
     </div>
 </main>

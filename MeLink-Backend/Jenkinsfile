@@ -33,6 +33,7 @@ pipeline {
                             APP_SECRET="$(cat "$APP_SECRET_PATH")"
                             export APP_SECRET
                             docker compose up -d --build --force-recreate app
+                            docker compose up -d --build --no-deps prometheus grafana
                         '''
                     }
                 }

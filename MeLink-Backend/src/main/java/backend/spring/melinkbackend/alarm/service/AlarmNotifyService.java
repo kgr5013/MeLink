@@ -147,6 +147,21 @@ public class AlarmNotifyService {
         });
     }
 
+    // 구독 만료 (해지 후 기간이 끝났거나 정기결제가 계속 실패한 경우)
+    public void notifySubscriptionExpired(Long memberId, Long subscriptionId) {
+        runAfterCommit("subscription expired " + subscriptionId, () -> {
+            AlarmRecipient recipient = alarmNotifyMapper.findRecipient(memberId);
+            if (recipient == null) {
+                return;
+            }
+            Locale locale = localeOf(recipient);
+            create(memberId, AlarmType.PAYMENT,
+                    message("alarm.notify.subscription.expired.title", locale),
+                    message("alarm.notify.subscription.expired.content", locale),
+                    RELATED_SUBSCRIPTION, subscriptionId);
+        });
+    }
+
     // 구독 해지 (endDate까지는 프리미엄 이용 가능)
     public void notifySubscriptionCanceled(Long memberId, Long subscriptionId, LocalDateTime endDate) {
         runAfterCommit("subscription canceled " + subscriptionId, () -> {

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.server.ResponseStatusException;
 
 @Slf4j
 @RestControllerAdvice(annotations = RestController.class)
@@ -46,6 +47,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException e) {
         return toResponse(ErrorCode.FORBIDDEN, ErrorCode.FORBIDDEN.getMessage());
+    }
+
+    // 상태 코드를 직접 지정한 예외도 같은 형식으로 응답한다.
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiResponse<Void>> handleResponseStatus(ResponseStatusException e) {
+        ErrorCode errorCode = switch (e.getStatusCode().value()) {
+            case 400 -> ErrorCode.INVALID_REQUEST;
+            case 401 -> ErrorCode.UNAUTHORIZED;
+            case 403 -> ErrorCode.FORBIDDEN;
+            case 404 -> ErrorCode.NOT_FOUND;
+            case 409 -> ErrorCode.DUPLICATED;
+            default -> null;
+        };
+        if (errorCode == null) {
+            return handleUnexpected(e);
+        }
+        return toResponse(errorCode, e.getReason() != null ? e.getReason() : errorCode.getMessage());
     }
 
     // 브라우저 탭을 닫거나 페이지를 이동해서 실시간 알림(SSE) 연결이 끊긴 경우

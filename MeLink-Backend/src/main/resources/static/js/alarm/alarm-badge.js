@@ -1,21 +1,25 @@
-// GNB 알림 배지: 안 읽은 알림이 있으면 점 표시
+// 헤더 "알림" 옆 안 읽은 개수
 (function () {
-    const badge = document.querySelector('[data-role="alarm-badge"]');
-    if (!badge) {
-        return;
-    }
-
-    fetch('/api/alarms/unread-count', { headers: { Accept: 'application/json' } })
-        .then(function (res) {
-            if (!res.ok) {
-                throw new Error('HTTP ' + res.status);
-            }
-            return res.json();
-        })
-        .then(function (count) {
+    window.updateAlarmBadge = function (count) {
+        document.querySelectorAll('[data-role="alarm-badge"]').forEach(function (badge) {
+            badge.textContent = count > 99 ? '99+' : count;
             badge.hidden = count <= 0;
-        })
-        .catch(function () {
-            badge.hidden = true;   // 로그인 안 했거나 실패하면 숨김
         });
+    };
+
+    window.refreshAlarmBadge = function () {
+        fetch('/api/alarms/unread-count', { headers: { Accept: 'application/json' } })
+            .then(function (res) {
+                if (!res.ok) {
+                    throw new Error('HTTP ' + res.status);
+                }
+                return res.json();
+            })
+            .then(window.updateAlarmBadge)
+            .catch(function () {
+                window.updateAlarmBadge(0);   // 로그인 안 했거나 실패하면 숨김
+            });
+    };
+
+    window.refreshAlarmBadge();
 })();

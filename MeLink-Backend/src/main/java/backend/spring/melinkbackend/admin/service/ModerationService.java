@@ -19,21 +19,25 @@ import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 public class ModerationService {
     private static final Set<String> PUBLIC_TYPES = Set.of("POST", "COMMENT");
     private static final Set<String> REVIEW_TYPES = Set.of("NOTICE", "MEAL_ITEM");
+    // 검수 대기 · 처리 안 된 신고 있음 · 검수 완료 (빈 값은 전체)
+    private static final Set<String> REVIEW_STATUSES = Set.of("", "WAITING", "REPORTED", "DONE");
     private static final int SIZE = 20;
     private static final int MAX_MENU_NAME = 150;
     private final ModerationMapper mapper;
     private final PostService posts;
     private final CommentService comments;
 
-    public Page<Review> reviews(String type, Long id, int page) {
-        if (!REVIEW_TYPES.contains(type) || id != null && id <= 0) throw new BusinessException(INVALID_REQUEST);
-        return page(mapper.reviews(type, id, offset(page), false));
+    public Page<Review> reviews(String type, Long id, String status, int page) {
+        if (!REVIEW_TYPES.contains(type) || !REVIEW_STATUSES.contains(status) || id != null && id <= 0) {
+            throw new BusinessException(INVALID_REQUEST);
+        }
+        return page(mapper.reviews(type, id, status, offset(page), false));
     }
 
     @Transactional
     public void review(long adminId, String type, long id) {
         if (!REVIEW_TYPES.contains(type) || id <= 0) throw new BusinessException(INVALID_REQUEST);
-        var rows = mapper.reviews(type, id, 0, true);
+        var rows = mapper.reviews(type, id, "", 0, true);
         if (rows.isEmpty()) throw new BusinessException(NOT_FOUND);
         if (rows.getFirst().reviewedAt() != null) return;
         if ("NOTICE".equals(type) && mapper.markReviewed(id, adminId) != 1) throw new BusinessException(INVALID_REQUEST);
@@ -44,7 +48,7 @@ public class ModerationService {
     @Transactional
     public void editReview(long adminId, String type, long id, ReviewEdit edit) {
         if (!REVIEW_TYPES.contains(type) || id <= 0) throw new BusinessException(INVALID_REQUEST);
-        var rows = mapper.reviews(type, id, 0, true);
+        var rows = mapper.reviews(type, id, "", 0, true);
         if (rows.isEmpty()) throw new BusinessException(NOT_FOUND);
         Review before = rows.getFirst();
         ReviewEdit after = new ReviewEdit(

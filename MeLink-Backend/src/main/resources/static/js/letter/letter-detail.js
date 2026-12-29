@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
             show('pendingBox');
             return;
         }
+        show('reportButton'); // 무료 회원도 한 줄 요약과 마감일은 보므로 신고할 수 있다.
         if (!letter.premium) {
             show('lockedBox');
             return;
@@ -138,6 +139,9 @@ document.addEventListener('DOMContentLoaded', () => {
             button.disabled = false;
         }
     });
+
+    // ===== 정리 오류 신고 =====
+    find('reportButton').addEventListener('click', () => ReportDialog.open('NOTICE', Number(root.dataset.noticeId)));
 
     // ===== 날짜 =====
     // "2026-10-01T23:59:00" → "2026-10-01"

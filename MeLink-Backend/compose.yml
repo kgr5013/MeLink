@@ -1,0 +1,46 @@
+name: melink
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: melink-db
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-time-zone=+09:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env에 DB_ROOT_PASSWORD가 필요합니다}
+      MYSQL_DATABASE: melink
+      MYSQL_USER: melink
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD가 필요합니다}
+    volumes:
+      - db-data:/var/lib/mysql
+      # DB가 처음 만들어질 때 한 번만 실행된다
+      - ./sql/01_schema_1228.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      # 초기화가 끝나야 melink 계정으로 TCP 접속이 된다
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -umelink melink -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  app:
+    build: .
+    container_name: melink-app
+    restart: unless-stopped
+    user: "${APP_UID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/application-secret.properties
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/melink?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: melink
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${MELINK_HOME:?MELINK_HOME이 필요합니다}/application-secret.properties:/config/application-secret.properties:ro
+    ports:
+      - "8080:8080"
+
+volumes:
+  db-data:

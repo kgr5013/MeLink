@@ -1,0 +1,116 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  # 빌드와 테스트 (GitHub 서버에서 실행)
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: MeLink-Backend
+    env:
+      TZ: Asia/Seoul
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: '25'
+          cache: maven
+
+      - name: 테스트 DB 만들기
+        env:
+          MYSQL_PWD: ci-test
+        run: |
+          DB="mysql -h 127.0.0.1 -uroot --default-character-set=utf8mb4"
+          $DB -e "SET GLOBAL time_zone = '+09:00'"
+          $DB < sql/01_schema_1228.sql
+          # PaymentServiceTest가 쓰는 회원
+          $DB melink -e "INSERT INTO members (member_id, email, password_hash, nickname, language, role, status) VALUES (1001, 'ci1001@test.com', 'hash', 'ci1001', 'vi', 'USER', 'ACTIVE')"
+
+      - name: 테스트용 가짜 설정 만들기
+        run: |
+          cat > src/main/resources/application-secret.properties <<'EOF'
+          spring.datasource.username=root
+          spring.datasource.password=ci-test
+          spring.mail.username=ci@test.com
+          spring.mail.password=ci-test
+          jwt.secret=ci-only-secret-0123456789012345678901234567890123456789
+          jwt.cookie-secure=false
+          app.encryption-key=ci-only-encryption-key-0123456789
+          app.allergy-key=ci-only-allergy-key-0123456789012345
+          spring.ai.google.genai.api-key=dummy
+          neis.api-key=dummy
+          todaytimetable.api-key=dummy
+          clova.ocr.url=http://localhost:9/ocr
+          clova.ocr.secret=dummy
+          toss.secret-key=dummy
+          toss.client-key=dummy
+          EOF
+
+      # 실제 Gemini를 부르는 테스트는 제외 (비용이 들고 결과가 매번 다름)
+      - name: 빌드와 테스트
+        run: bash ./mvnw -B -ntp verify '-Dtest=!*GeminiTest,!GeminiClientTest'
+
+      - name: 실패하면 테스트 결과 보관
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: MeLink-Backend/target/surefire-reports
+
+  # main에 머지되면 WSL에 배포 (self-hosted runner에서 실행)
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux]
+    timeout-minutes: 30
+    concurrency:
+      group: deploy
+    defaults:
+      run:
+        working-directory: MeLink-Backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 배포
+        run: |
+          export MELINK_HOME="$HOME/melink"
+          export APP_UID="$(id -u)"
+          test -f "$MELINK_HOME/.env" || { echo "$MELINK_HOME/.env 파일이 없습니다"; exit 1; }
+          test -f "$MELINK_HOME/application-secret.properties" || { echo "$MELINK_HOME/application-secret.properties 파일이 없습니다"; exit 1; }
+          docker compose --env-file "$MELINK_HOME/.env" up -d --build
+
+      - name: 서버가 켜졌는지 확인
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS -o /dev/null http://localhost:8080/; then echo "배포 성공"; exit 0; fi
+            sleep 3
+          done
+          docker logs --tail 100 melink-app
+          exit 1
+
+      - name: 안 쓰는 이미지 정리
+        run: docker image prune -f

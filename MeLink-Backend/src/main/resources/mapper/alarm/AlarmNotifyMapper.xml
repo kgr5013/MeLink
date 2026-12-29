@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.alarm.mapper.AlarmNotifyMapper">
+
+    <select id="findRecipient" resultType="backend.spring.melinkbackend.alarm.dto.AlarmRecipient">
+        SELECT member_id, language
+        FROM members
+        WHERE member_id = #{memberId}
+    </select>
+
+    <select id="findSchoolFollowers" resultType="backend.spring.melinkbackend.alarm.dto.AlarmRecipient">
+        SELECT m.member_id, m.language
+        FROM school_follows sf
+        JOIN members m ON m.member_id = sf.member_id
+        WHERE sf.school_id = #{schoolId}
+    </select>
+
+    <!-- AI 분석 전이면 title_vi는 NULL. 알림장(PRIVATE)은 올린 본인만 보므로 팔로워에게 알리지 않는다. -->
+    <select id="findNoticeInfo" resultType="backend.spring.melinkbackend.alarm.dto.AlarmNoticeInfo">
+        SELECT n.school_id, n.uploader_id, n.title, r.title_vi
+        FROM notices n
+        LEFT JOIN notice_ai_results r ON r.notice_id = n.notice_id
+        WHERE n.notice_id = #{noticeId}
+        AND n.visibility &lt;&gt; 'PRIVATE'
+    </select>
+
+    <select id="findPostWriterId" resultType="java.lang.Long">
+        SELECT member_id
+        FROM posts
+        WHERE post_id = #{postId}
+    </select>
+
+    <select id="findCommentWriterId" resultType="java.lang.Long">
+        SELECT member_id
+        FROM comments
+        WHERE comment_id = #{commentId}
+    </select>
+
+    <select id="findNickname" resultType="java.lang.String">
+        SELECT nickname
+        FROM members
+        WHERE member_id = #{memberId}
+    </select>
+
+</mapper>

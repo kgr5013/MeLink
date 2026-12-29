@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{post.list.title}">학부모 게시판</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/post/post-detail.js')}"></th:block>
+    <script th:src="@{/js/message/message-compose.js}" defer></script>
+    <script th:src="@{/js/report/report-dialog.js}" defer></script>
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <section id="postDetail" th:data-post-id="${postId}">
+
+        <a id="backLink" class="back-link" th:href="@{/posts}" th:text="#{post.backToList}">← 목록으로</a>
+
+        <!-- 글 본문 -->
+        <article class="info-box">
+            <div class="row-between">
+                <p class="card-meta" id="schoolName"></p>
+                <!-- 내 글일 때만 보임 -->
+                <div id="ownerMenu" class="owner-menu hidden">
+                    <a id="editLink" class="btn btn-small" th:text="#{common.edit}">수정</a>
+                    <button type="button" id="deleteButton" class="btn btn-small" th:text="#{common.delete}">삭제</button>
+                </div>
+            </div>
+            <h2 class="board-title" id="postTitle">...</h2>
+            <p class="card-meta" id="postMeta"></p>
+            <div class="post-content" id="postContent"></div>
+
+            <div class="post-actions">
+                <button type="button" id="likeButton" class="like-button">
+                    <span class="like-heart">♥</span> <span id="likeCount">0</span>
+                </button>
+                <!-- 남의 글일 때만 보임 -->
+                <button type="button" id="messageButton" class="btn btn-message hidden" th:text="#{message.compose.toAuthor}">작성자에게 쪽지</button>
+                <button type="button" id="reportButton" class="btn btn-report hidden" th:text="#{report.button}">신고</button>
+            </div>
+        </article>
+
+        <!-- 댓글 -->
+        <h3 class="section-title"><span th:text="#{comment.title}">댓글</span> <span id="commentCount">0</span></h3>
+
+        <form id="commentForm" class="comment-form">
+            <textarea id="commentInput" rows="3" maxlength="1000" th:placeholder="#{comment.placeholder}" placeholder="댓글을 남겨 보세요"></textarea>
+            <button type="submit" class="btn btn-primary" th:text="#{comment.submit}">등록</button>
+        </form>
+
+        <ul id="commentList" class="comment-list"></ul>
+        <p id="commentEmpty" class="empty hidden" th:text="#{comment.empty}">첫 댓글을 남겨 보세요.</p>
+    </section>
+
+    <dialog th:replace="~{fragments/message-compose :: dialog}"></dialog>
+    <dialog th:replace="~{fragments/report-dialog :: dialog}"></dialog>
+</main>
+</body>
+</html>

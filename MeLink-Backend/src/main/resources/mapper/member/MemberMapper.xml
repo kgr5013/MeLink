@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.member.mapper.MemberMapper">
+    <sql id="account">
+        SELECT member_id, email, nickname, password_hash, language, role, status, email_verified
+        FROM members WHERE email = #{email}
+    </sql>
+    <select id="byEmail" resultType="backend.spring.melinkbackend.member.entity.Member">
+        <include refid="account"/>
+    </select>
+    <select id="suspensionReason" resultType="string">
+        SELECT reason FROM member_suspensions WHERE member_id = #{memberId} AND released_at IS NULL
+        ORDER BY suspension_id DESC LIMIT 1
+    </select>
+    <select id="lockMember" resultType="backend.spring.melinkbackend.member.entity.Member">
+        <include refid="account"/> FOR UPDATE
+    </select>
+    <select id="verifiedEmailByNickname" resultType="string">
+        SELECT email FROM members WHERE nickname = #{nickname} AND email_verified = TRUE
+    </select>
+    <select id="nicknameExists" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM members WHERE nickname = #{nickname})
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="member.memberId" keyColumn="member_id">
+        INSERT INTO members (email, nickname, password_hash, language, role, status,
+                             email_verified, email_notification_enabled, created_at, updated_at)
+        VALUES (#{member.email}, #{member.nickname}, #{member.passwordHash}, #{member.language}, 'USER',
+                'ACTIVE', TRUE, #{notifications}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    </insert>
+    <insert id="consent">
+        INSERT INTO member_consents (member_id, consent_type, is_agreed, agreed_at, created_at)
+        VALUES (#{memberId}, 'TERMS', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+               (#{memberId}, 'PRIVACY', TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    </insert>
+    <update id="updatePassword">
+        UPDATE members SET password_hash = #{hash}, updated_at = CURRENT_TIMESTAMP WHERE member_id = #{memberId}
+    </update>
+    <select id="findLanguage" resultType="string">
+        SELECT language
+        FROM members
+        WHERE member_id = #{memberId}
+    </select>
+
+    <update id="updateLanguage">
+        UPDATE members
+        SET language = #{language},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{memberId}
+    </update>
+    <select id="latest" resultType="backend.spring.melinkbackend.member.mapper.MemberMapper$Verification">
+        SELECT verification_id AS id, CASE WHEN verified_at IS NULL THEN verification_code END AS code,
+               expires_at AS expires, created_at AS created
+        FROM email_verifications
+        WHERE email = #{email} AND verification_type = #{purpose}
+        ORDER BY verification_id DESC LIMIT 1 FOR UPDATE
+    </select>
+    <insert id="saveCode">
+        INSERT INTO email_verifications (email, verification_type, verification_code, expires_at, created_at)
+        VALUES (#{email}, #{purpose}, #{code}, #{expires}, CURRENT_TIMESTAMP)
+    </insert>
+    <update id="failedAttempt">
+        UPDATE email_verifications SET verification_code = #{code} WHERE verification_id = #{id}
+    </update>
+    <update id="consume">
+        UPDATE email_verifications SET verified_at = CURRENT_TIMESTAMP WHERE verification_id = #{id}
+    </update>
+    <insert id="saveToken">
+        INSERT INTO refresh_tokens (member_id, refresh_token, expires_at, created_at)
+        VALUES (#{memberId}, #{digest}, #{expires}, CURRENT_TIMESTAMP)
+    </insert>
+    <select id="session" resultType="backend.spring.melinkbackend.member.entity.Member">
+        SELECT m.member_id, m.nickname, m.role, m.status
+        FROM members m JOIN refresh_tokens t ON m.member_id = t.member_id
+        WHERE m.member_id = #{memberId} AND t.refresh_token = #{digest}
+          AND t.expires_at > CURRENT_TIMESTAMP AND m.status = 'ACTIVE' AND m.email_verified = TRUE
+    </select>
+    <delete id="logout">
+        DELETE FROM refresh_tokens WHERE refresh_token = #{digest}
+    </delete>
+    <delete id="revokeAll">
+        DELETE FROM refresh_tokens WHERE member_id = #{memberId}
+    </delete>
+</mapper>

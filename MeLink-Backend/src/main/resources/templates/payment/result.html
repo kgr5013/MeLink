@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}" th:lang="${#locale.language}">
+<head>
+    <title th:text="#{subscription.result.title}"></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/subscription.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/payment/subscription-result.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" id="subscription-result" class="page subscription-result"
+      th:data-mode="${mode}"
+      th:data-processing="#{subscription.result.processing}"
+      th:data-success-title="#{subscription.result.success.title}"
+      th:data-success-desc="#{subscription.result.success.desc}"
+      th:data-fail-title="#{subscription.result.fail.title}"
+      th:data-fail-desc="#{subscription.result.fail.desc}"
+      th:data-go-home="#{subscription.result.gohome}">
+    <div class="result-card">
+        <h1 id="result-title"></h1>
+        <p id="result-desc"></p>
+        <a th:href="@{/feed}" id="result-home" class="btn-dark" hidden></a>
+    </div>
+</main>
+</body>
+</html>

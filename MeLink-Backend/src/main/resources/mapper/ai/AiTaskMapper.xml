@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.ai.mapper.AiTaskMapper">
+    <select id="findTargetMemberIds" resultType="long">
+        SELECT m.member_id
+        FROM notices n
+        JOIN members m
+        ON (n.notice_type = 'LETTER'
+        AND EXISTS (SELECT 1 FROM school_follows f
+        WHERE f.school_id = n.school_id AND f.member_id = m.member_id))
+        OR (n.notice_type != 'LETTER' AND m.member_id = n.uploader_id)
+        WHERE n.notice_id = #{noticeId}
+        AND EXISTS (SELECT 1 FROM subscriptions s
+        JOIN subscription_plans p ON p.plan_id = s.plan_id
+        WHERE s.member_id = m.member_id
+        AND s.status = 'ACTIVE' AND s.end_date > NOW() AND p.price > 0)
+        AND NOT EXISTS (SELECT 1 FROM tasks t
+        WHERE t.notice_id = n.notice_id AND t.member_id = m.member_id)
+    </select>
+
+    <insert id="insertTasks">
+        INSERT INTO tasks (member_id, notice_id, task_title, task_title_vi, category, due_date, is_reply_required)
+        VALUES
+        <foreach collection="titles" item="title" separator=",">
+            (#{memberId}, #{noticeId}, #{title.ko}, #{title.vi}, #{category}, #{dueDate}, #{replyRequired})
+        </foreach>
+    </insert>
+</mapper>

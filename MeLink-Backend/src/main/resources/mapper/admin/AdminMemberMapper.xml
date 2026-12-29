@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.admin.mapper.AdminMemberMapper">
+    <!-- 회원 기능만 설치한 로컬 DB에서는 연동하지 않은 정보와 실제 빈 결과를 구분한다. -->
+    <select id="relatedTables" resultType="string">
+        SELECT LOWER(table_name) FROM information_schema.tables
+        WHERE LOWER(table_schema) = LOWER(SCHEMA())
+          AND LOWER(table_name) IN ('schools', 'school_follows', 'children', 'subscriptions')
+    </select>
+    <sql id="columns">
+        m.member_id, m.nickname, m.email, m.status, m.created_at,
+        <choose>
+            <when test="subscriptions">
+                COALESCE((SELECT s.status FROM subscriptions s WHERE s.member_id = m.member_id
+                          ORDER BY s.subscription_id DESC LIMIT 1), 'NONE')
+            </when>
+            <otherwise>NULL</otherwise>
+        </choose> AS subscription_status
+    </sql>
+    <sql id="filter">
+        <where>
+            <if test="keyword != ''">
+                (LOCATE(LOWER(#{keyword}), LOWER(m.email)) > 0 OR LOCATE(LOWER(#{keyword}), LOWER(m.nickname)) > 0)
+            </if>
+            <if test="suspended">AND m.status = 'SUSPENDED'</if>
+        </where>
+    </sql>
+    <select id="search" resultType="backend.spring.melinkbackend.admin.dto.AdminMemberDto">
+        SELECT <include refid="columns"/> FROM members m
+        <include refid="filter"/>
+        ORDER BY m.member_id DESC LIMIT #{size} OFFSET #{offset}
+    </select>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM members m <include refid="filter"/>
+    </select>
+    <select id="find" resultType="backend.spring.melinkbackend.admin.dto.AdminMemberDto">
+        SELECT <include refid="columns"/> FROM members m WHERE m.member_id = #{memberId}
+    </select>
+    <select id="followedSchools" resultType="string">
+        SELECT s.school_name FROM school_follows f JOIN schools s ON s.school_id = f.school_id
+        WHERE f.member_id = #{memberId} ORDER BY f.is_representative DESC, s.school_name
+    </select>
+    <select id="childSchools" resultType="string">
+        SELECT DISTINCT s.school_name FROM children c JOIN schools s ON s.school_id = c.school_id
+        WHERE c.member_id = #{memberId} ORDER BY s.school_name
+    </select>
+    <select id="currentReason" resultType="string">
+        SELECT reason FROM member_suspensions WHERE member_id = #{memberId} AND released_at IS NULL
+        ORDER BY suspension_id DESC LIMIT 1
+    </select>
+    <select id="lockStatus" resultType="string">
+        SELECT status FROM members WHERE member_id = #{memberId} FOR UPDATE
+    </select>
+    <update id="changeStatus">
+        UPDATE members SET status = #{status}, updated_at = CURRENT_TIMESTAMP WHERE member_id = #{memberId}
+    </update>
+    <insert id="suspend">
+        INSERT INTO member_suspensions (member_id, admin_id, reason) VALUES (#{memberId}, #{adminId}, #{reason})
+    </insert>
+    <update id="release">
+        UPDATE member_suspensions SET released_at = CURRENT_TIMESTAMP, released_by = #{adminId}
+        WHERE member_id = #{memberId} AND released_at IS NULL
+    </update>
+</mapper>

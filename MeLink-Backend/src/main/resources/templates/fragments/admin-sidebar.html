@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+
+<aside th:fragment="sidebar" class="admin-sidebar">
+    <a class="logo" th:href="@{/admin/users}"><span>Mẹ</span>Link</a>
+    <span class="badge-admin">ADMIN</span>
+
+    <p class="side-label">운영 관리</p>
+    <nav class="side-menu">
+        <!--/*@thymesVar id="currentUri" type="java.lang.String"*/-->
+        <a th:href="@{/admin/users}"
+           th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/admin/users')} ? 'active'">회원 관리</a>
+        <a th:href="@{/admin/review}"
+           th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/admin/review')} ? 'active'">AI 결과 검수</a>
+        <a th:href="@{/admin/reports}"
+           th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/admin/reports')} ? 'active'">신고 처리</a>
+        <a th:href="@{/admin/posts}"
+           th:classappend="${currentUri != null and #strings.startsWith(currentUri, '/admin/posts')} ? 'active'">게시글·댓글 관리</a>
+        <a th:href="@{/}">← 메인 화면으로</a>
+    </nav>
+
+    <form class="side-logout" th:action="@{/logout}" method="post">
+        <button type="submit">로그아웃</button>
+    </form>
+</aside>
+
+</body>
+</html>

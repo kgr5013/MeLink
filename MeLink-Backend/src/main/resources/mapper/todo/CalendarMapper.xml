@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.todo.mapper.CalendarMapper">
+
+    <!-- resultType이 record라서 컬럼 순서를 record와 같게 유지 -->
+    <select id="findIntegration" resultType="backend.spring.melinkbackend.todo.domain.CalendarIntegration">
+        SELECT integration_id,
+               member_id,
+               google_account_email,
+               access_token,
+               refresh_token,
+               token_expires_at,
+               sync_enabled
+        FROM calendar_integrations
+        WHERE member_id = #{memberId}
+    </select>
+
+    <insert id="insertIntegration">
+        INSERT INTO calendar_integrations (member_id, google_account_email, access_token, refresh_token,
+                                           token_expires_at, calendar_id, sync_enabled, connected_at, updated_at)
+        VALUES (#{memberId}, #{email}, #{accessToken}, #{refreshToken},
+                #{tokenExpiresAt}, 'primary', TRUE, NOW(), NOW())
+    </insert>
+
+    <update id="updateIntegration">
+        UPDATE calendar_integrations
+        SET google_account_email = #{email},
+            access_token = #{accessToken},
+            refresh_token = #{refreshToken},
+            token_expires_at = #{tokenExpiresAt},
+            sync_enabled = TRUE,
+            connected_at = NOW(),
+            updated_at = NOW()
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updateAccessToken">
+        UPDATE calendar_integrations
+        SET access_token = #{accessToken},
+            token_expires_at = #{tokenExpiresAt},
+            updated_at = NOW()
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="disableSync">
+        UPDATE calendar_integrations
+        SET sync_enabled = FALSE,
+            updated_at = NOW()
+        WHERE member_id = #{memberId}
+    </update>
+
+    <select id="findSyncMemberIds" resultType="long">
+        SELECT ci.member_id
+        FROM calendar_integrations ci
+        WHERE ci.sync_enabled = TRUE
+          AND EXISTS (
+              SELECT 1
+              FROM subscriptions sub
+              JOIN subscription_plans pl ON pl.plan_id = sub.plan_id
+              WHERE sub.member_id = ci.member_id
+                AND sub.status = 'ACTIVE'
+                AND sub.end_date &gt; NOW()
+                AND pl.price &gt; 0
+          )
+    </select>
+
+    <select id="findTodoRows" resultType="backend.spring.melinkbackend.todo.dto.CalendarTodoRow">
+        SELECT t.task_id,
+               t.task_title,
+               t.task_description,
+               DATE(t.due_date) AS due_date,
+               t.is_completed AS completed,
+               e.event_id,
+               e.event_title,
+               e.event_description,
+               DATE(e.start_at) AS event_date,
+               e.google_event_id,
+               e.sync_status
+        FROM tasks t
+        LEFT JOIN calendar_events e ON e.task_id = t.task_id AND e.member_id = t.member_id
+        WHERE t.member_id = #{memberId}
+          AND t.due_date IS NOT NULL
+        ORDER BY t.due_date ASC, t.task_id ASC
+    </select>
+
+    <select id="findDeletedRows" resultType="backend.spring.melinkbackend.todo.dto.CalendarDeletedRow">
+        SELECT event_id,
+               google_event_id
+        FROM calendar_events
+        WHERE member_id = #{memberId}
+          AND task_id IS NULL
+    </select>
+
+    <insert id="insertEvent">
+        INSERT INTO calendar_events (member_id, task_id, integration_id, event_title, event_description,
+                                     start_at, end_at, google_event_id, sync_status, created_at, updated_at)
+        VALUES (#{memberId}, #{taskId}, #{integrationId}, #{title}, #{description},
+                #{date}, DATE_ADD(#{date}, INTERVAL 1 DAY), #{googleEventId}, #{syncStatus}, NOW(), NOW())
+    </insert>
+
+    <update id="updateEvent">
+        UPDATE calendar_events
+        SET event_title = #{title},
+            event_description = #{description},
+            start_at = #{date},
+            end_at = DATE_ADD(#{date}, INTERVAL 1 DAY),
+            google_event_id = #{googleEventId},
+            sync_status = #{syncStatus},
+            updated_at = NOW()
+        WHERE event_id = #{eventId}
+    </update>
+
+    <update id="updateSyncStatus">
+        UPDATE calendar_events
+        SET sync_status = #{syncStatus},
+            updated_at = NOW()
+        WHERE event_id = #{eventId}
+    </update>
+
+    <update id="detachTodo">
+        UPDATE calendar_events
+        SET task_id = NULL,
+            updated_at = NOW()
+        WHERE task_id = #{taskId}
+          AND member_id = #{memberId}
+    </update>
+
+    <delete id="deleteEvent">
+        DELETE FROM calendar_events
+        WHERE event_id = #{eventId}
+    </delete>
+
+    <delete id="deleteAllEvents">
+        DELETE FROM calendar_events
+        WHERE member_id = #{memberId}
+    </delete>
+
+    <select id="countEvents" resultType="int">
+        SELECT COUNT(*)
+        FROM calendar_events
+        WHERE member_id = #{memberId}
+          AND sync_status = #{syncStatus}
+    </select>
+</mapper>

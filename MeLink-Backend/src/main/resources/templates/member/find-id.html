@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="|#{member.findId} · MẹLink|">MẹLink</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/member.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/auth-error.js}"></script>
+    <script defer th:src="@{/js/find-id.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" class="auth-page" th:data-locale="${#locale.language}"
+      th:data-resend="#{member.resend}"
+      th:data-expired="#{member.expired}"
+      th:data-requesting="#{member.requesting}"
+      th:data-find-sent="#{member.findSent}"
+      th:data-recovered="#{member.recovered}"
+      th:data-failed="#{member.failed}"
+      th:data-invalid="#{member.invalid}"
+      th:data-bad-login="#{member.badLogin}"
+      th:data-restricted="#{member.restricted}"
+      th:data-duplicate="#{member.duplicate}"
+      th:data-bad-code="#{member.badCode}">
+    <form id="auth" method="post">
+        <h1 th:text="#{member.findId}"></h1>
+        <p th:text="#{member.findHint}"></p>
+        <label for="nickname" th:text="#{member.nickname}"></label>
+        <div class="auth-row">
+            <input id="nickname" maxlength="50" autocomplete="nickname" required>
+            <button type="button" id="send" th:text="#{member.send}"></button>
+        </div>
+        <p role="status" id="mail-status"></p>
+        <label for="code"><span th:text="#{member.code}"></span> <span id="timer"></span></label>
+        <input id="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <p id="result" role="alert"></p>
+        <button type="submit" disabled th:text="#{member.reveal}"></button>
+        <p id="recovered" role="status"></p>
+        <nav><a href="/login" th:text="#{member.login}"></a><a href="/password-reset" th:text="#{member.forgot}"></a></nav>
+    </form>
+</main>
+</body>
+</html>

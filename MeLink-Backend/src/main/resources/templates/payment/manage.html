@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}" th:lang="${#locale.language}">
+<head>
+    <title th:text="#{manage.title}"></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" th:href="@{/css/board.css}">
+    <link rel="stylesheet" th:href="@{/css/subscription.css}">
+    <script defer th:src="@{/js/melink-api.js}"></script>
+    <script defer th:src="@{/js/payment/manage.js}"></script>
+</head>
+<body>
+<main layout:fragment="content" id="manage-page" class="page manage-page"
+      th:data-loading="#{manage.loading}"
+      th:data-free-title="#{manage.free.title}"
+      th:data-free-desc="#{manage.free.desc}"
+      th:data-free-cta="#{manage.free.cta}"
+      th:data-paid-title="#{manage.paid.title}"
+      th:data-next-billing="#{manage.paid.nextBilling}"
+      th:data-cancelled-notice="#{manage.paid.cancelledNotice}"
+      th:data-card-info="#{manage.paid.card}"
+      th:data-cancel-button="#{manage.cancel.button}"
+      th:data-cancel-confirm="#{manage.cancel.confirm}"
+      th:data-cancel-success="#{manage.cancel.success}"
+      th:data-cancel-fail="#{manage.cancel.fail}"
+      th:data-history-title="#{manage.history.title}"
+      th:data-history-empty="#{manage.history.empty}"
+      th:data-status-success="#{manage.history.status.success}"
+      th:data-status-failed="#{manage.history.status.failed}">
+
+    <p class="feed-eyebrow" th:text="#{manage.eyebrow}"></p>
+    <h2 class="feed-title" th:text="#{manage.title}"></h2>
+
+    <section id="statusCard" class="feed-box manage-status">
+        <p th:text="#{manage.loading}"></p>
+    </section>
+
+    <section class="feed-box manage-history">
+        <h3 class="feed-box-title" th:text="#{manage.history.title}"></h3>
+        <ul id="historyList" class="history-list"></ul>
+        <p id="historyEmpty" class="card-meta hidden" th:text="#{manage.history.empty}"></p>
+    </section>
+</main>
+</body>
+</html>

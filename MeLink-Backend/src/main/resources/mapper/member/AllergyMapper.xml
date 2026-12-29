@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.member.mapper.AllergyMapper">
+    <select id="items" resultType="backend.spring.melinkbackend.member.dto.AllergyDto$Item">
+        SELECT allergy_number, allergy_name_ko, allergy_name_vi
+        FROM allergy_items WHERE allergy_number BETWEEN 1 AND 19 ORDER BY allergy_number
+    </select>
+    <select id="state" resultType="backend.spring.melinkbackend.member.mapper.AllergyMapper$State">
+        SELECT c.child_id, c.allergy_codes_enc, mc.is_agreed
+        FROM children c LEFT JOIN member_consents mc ON mc.member_id = c.member_id
+          AND mc.consent_type = CONCAT('ALLERGY:', c.child_id)
+        WHERE c.member_id = #{memberId} AND c.child_id = #{childId}
+    </select>
+    <insert id="insertConsent">
+        INSERT INTO member_consents (member_id, consent_type, is_agreed, agreed_at, created_at)
+        VALUES (#{memberId}, CONCAT('ALLERGY:', #{childId}), TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    </insert>
+    <update id="changeConsent">
+        UPDATE member_consents SET is_agreed = #{agreed},
+            agreed_at = CASE WHEN #{agreed} THEN CURRENT_TIMESTAMP ELSE NULL END
+        WHERE member_id = #{memberId} AND consent_type = CONCAT('ALLERGY:', #{childId})
+    </update>
+    <update id="save">
+        UPDATE children SET allergy_codes_enc = #{value,jdbcType=VARCHAR}, updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{memberId} AND child_id = #{childId}
+    </update>
+</mapper>

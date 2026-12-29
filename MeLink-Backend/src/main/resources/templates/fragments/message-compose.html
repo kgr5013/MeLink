@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 쪽지 보내기 창. message-compose.js의 MessageCompose.open(...)으로 연다 -->
+<dialog th:fragment="dialog" id="messageDialog" class="message-dialog">
+    <form id="messageForm">
+        <h3 class="feed-box-title" th:text="#{message.compose.title}">쪽지 보내기</h3>
+        <p class="card-meta"><span th:text="#{message.compose.to}">받는 사람</span> <strong id="messageReceiver"></strong></p>
+        <textarea id="messageContent" rows="6" maxlength="1000" th:placeholder="#{message.compose.placeholder}"
+                  placeholder="내용을 입력하세요 (최대 1000자)"></textarea>
+        <p id="messageError" class="message-error hidden"></p>
+        <div class="edit-buttons">
+            <button type="button" id="messageCancel" class="btn" th:text="#{common.cancel}">취소</button>
+            <button type="submit" id="messageSubmit" class="btn btn-primary" th:text="#{message.send}">보내기</button>
+        </div>
+    </form>
+</dialog>
+</body>
+</html>

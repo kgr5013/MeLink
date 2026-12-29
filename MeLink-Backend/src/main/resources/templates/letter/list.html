@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{gnb.letters}">가정통신문</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/letter/letter-list.js')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/letter.css}">
+</head>
+<body>
+<main class="page letter-page" layout:fragment="content">
+    <!-- 화면을 열 때는 비어 있고, letter-list.js가 /api/letters를 불러 채운다. -->
+    <section id="letterListPage"
+             th:data-lang="${#locale.language}"
+             th:data-due-passed="#{letter.duePassed}"
+             th:data-reply-required="#{letter.replyRequired}"
+             th:data-diary="#{feed.tab.diary}"
+             th:data-pending="#{letter.list.pending}"
+             th:data-failed="#{letter.list.failed}">
+
+        <div class="row-between">
+            <h2 class="board-title" th:text="#{gnb.letters}">가정통신문</h2>
+            <a class="btn btn-primary" th:href="@{/letters/upload}" th:text="#{letter.upload.open}">사진으로 올리기</a>
+        </div>
+        <p class="board-sub" th:text="#{letter.list.sub}">팔로우한 학교의 가정통신문을 모아 보고, 마감일을 놓치지 마세요.</p>
+
+        <div class="feed-toolbar">
+            <button type="button" class="feed-tab is-active" data-category="" th:text="#{feed.tab.all}">전체</button>
+            <button type="button" class="feed-tab" data-category="APPLICATION" th:text="#{letter.category.application}">신청</button>
+            <button type="button" class="feed-tab" data-category="REPLY" th:text="#{letter.category.reply}">회신</button>
+            <button type="button" class="feed-tab" data-category="CONSENT" th:text="#{letter.category.consent}">동의</button>
+            <button type="button" class="feed-tab" data-category="EVENT" th:text="#{letter.category.event}">행사</button>
+            <button type="button" class="feed-tab" data-category="NOTICE" th:text="#{letter.category.notice}">안내</button>
+            <select id="sortSelect" class="feed-sort">
+                <option value="LATEST" th:text="#{feed.sort.latest}">최신순</option>
+                <option value="DEADLINE" th:text="#{feed.sort.deadline}">마감 임박순</option>
+            </select>
+        </div>
+
+        <ul id="letterCards" class="feed-list"></ul>
+        <p id="emptyMessage" class="empty hidden" th:text="#{letter.list.empty}">조건에 맞는 가정통신문이 없어요.</p>
+        <p id="errorMessage" class="empty hidden"></p>
+        <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
+    </section>
+</main>
+</body>
+</html>

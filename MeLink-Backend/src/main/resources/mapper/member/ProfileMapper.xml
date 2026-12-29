@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.member.mapper.ProfileMapper">
+    <select id="account" resultType="backend.spring.melinkbackend.member.dto.ProfileDto$Account">
+        SELECT nickname, email, role, language, COALESCE(email_notification_enabled, FALSE) AS notifications
+        FROM members WHERE member_id = #{id} AND status = 'ACTIVE'
+    </select>
+    <select id="lock" resultType="backend.spring.melinkbackend.member.entity.Member">
+        SELECT member_id, email, nickname, password_hash FROM members
+        WHERE member_id = #{id} AND status = 'ACTIVE' FOR UPDATE
+    </select>
+    <select id="duplicate" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM members WHERE nickname = #{nickname} AND member_id != #{id})
+    </select>
+    <update id="update">
+        UPDATE members SET nickname = #{nickname}, email_notification_enabled = #{enabled}, updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{id} AND status = 'ACTIVE'
+    </update>
+
+    <!-- 학교 모듈의 plan_id 방식과 결제 모듈의 plan_type 방식을 구분한다. -->
+    <select id="columns" resultType="string">
+        SELECT LOWER(CONCAT(table_name, '.', column_name)) FROM information_schema.columns
+        WHERE LOWER(table_schema) = LOWER(SCHEMA())
+          AND LOWER(table_name) IN ('subscriptions','schools','school_follows','children','billing_keys',
+                                    'tasks','notifications','child_allergies','calendar_events','calendar_integrations')
+          AND LOWER(column_name) IN ('member_id','child_id','school_id','plan_type','canceled_at','next_payment_at')
+    </select>
+    <select id="schools" resultType="backend.spring.melinkbackend.member.dto.ProfileDto$School">
+        SELECT s.school_id, s.school_name, f.is_representative FROM school_follows f
+        JOIN schools s ON s.school_id = f.school_id WHERE f.member_id = #{id}
+        ORDER BY f.is_representative DESC, s.school_name, s.school_id
+    </select>
+    <select id="plan" resultType="backend.spring.melinkbackend.member.dto.ProfileDto$Plan">
+        <choose>
+            <when test="billing">
+                SELECT TRUE AS premium, NULL AS ends_at, next_billing_at
+                FROM subscriptions WHERE member_id = #{id} AND status = 'ACTIVE' AND plan_type = 'PAID'
+                ORDER BY next_billing_at DESC LIMIT 1
+            </when>
+            <otherwise>
+                SELECT TRUE AS premium, s.end_date, NULL AS next_billing_at
+                FROM subscriptions s JOIN subscription_plans p ON p.plan_id = s.plan_id
+                WHERE s.member_id = #{id} AND s.status = 'ACTIVE' AND s.end_date > CURRENT_TIMESTAMP AND p.price > 0
+                ORDER BY s.end_date DESC LIMIT 1
+            </otherwise>
+        </choose>
+    </select>
+    <update id="cancel">
+        UPDATE subscriptions
+        <choose>
+            <when test="columns.contains('subscriptions.plan_type')">
+                SET status = 'CANCELLED', cancelled_at = CURRENT_TIMESTAMP, next_billing_at = NULL
+            </when>
+            <otherwise>
+                SET status = 'CANCELED', end_date = CURRENT_TIMESTAMP
+                <if test="columns.contains('subscriptions.canceled_at')">, canceled_at = CURRENT_TIMESTAMP</if>
+                <if test="columns.contains('subscriptions.next_payment_at')">, next_payment_at = NULL</if>
+            </otherwise>
+        </choose>
+        WHERE member_id = #{id} AND status = 'ACTIVE'
+    </update>
+    <update id="disableBilling">
+        UPDATE billing_keys SET is_active = FALSE, billing_key = CONCAT('revoked-', billing_key_id),
+            card_company = NULL, card_number_masked = NULL WHERE member_id = #{id}
+    </update>
+    <delete id="deleteVerifications">DELETE FROM email_verifications WHERE email = #{email}</delete>
+    <delete id="deleteConsents">DELETE FROM member_consents WHERE member_id = #{id}</delete>
+    <delete id="deleteFollows">DELETE FROM school_follows WHERE member_id = #{id}</delete>
+    <delete id="deleteAllergies">
+        DELETE FROM child_allergies WHERE child_id IN (SELECT child_id FROM children WHERE member_id = #{id})
+    </delete>
+    <delete id="deleteChildren">DELETE FROM children WHERE member_id = #{id}</delete>
+    <delete id="deleteCalendarEvents">DELETE FROM calendar_events WHERE member_id = #{id}</delete>
+    <delete id="deleteCalendarIntegration">DELETE FROM calendar_integrations WHERE member_id = #{id}</delete>
+    <delete id="deleteTasks">DELETE FROM tasks WHERE member_id = #{id}</delete>
+    <delete id="deleteNotifications">DELETE FROM notifications WHERE member_id = #{id}</delete>
+    <update id="anonymize">
+        UPDATE members SET email = CONCAT(#{alias}, '@withdrawn.invalid'), nickname = #{alias},
+            password_hash = '!', language = 'ko', status = 'WITHDRAWN', role = 'USER',
+            email_verified = FALSE, email_notification_enabled = FALSE, updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{id} AND status = 'ACTIVE'
+    </update>
+</mapper>

@@ -1,0 +1,6 @@
+target
+.idea
+.git
+*.bak
+# 비밀값은 이미지에 넣지 않는다
+**/application-secret.properties

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.member.mapper.ChildMapper">
+    <select id="lockMember" resultType="long">
+        SELECT member_id FROM members WHERE member_id = #{memberId} FOR UPDATE
+    </select>
+
+    <select id="findAll" resultType="backend.spring.melinkbackend.member.dto.ChildResponse">
+        SELECT c.child_id, c.child_name, c.school_id, s.school_name, c.grade
+        FROM children c JOIN schools s ON c.school_id = s.school_id
+        WHERE c.member_id = #{memberId}
+        ORDER BY c.child_id
+    </select>
+
+    <select id="supported" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM schools WHERE school_id = #{schoolId} AND address LIKE '%화성시%')
+    </select>
+
+    <insert id="insert">
+        INSERT INTO children (member_id, child_name, school_id, grade, created_at, updated_at)
+        VALUES (#{memberId}, #{child.childName}, #{child.schoolId}, #{child.grade}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="update">
+        UPDATE children
+        SET child_name = #{child.childName}, school_id = #{child.schoolId},
+            grade = #{child.grade}, updated_at = CURRENT_TIMESTAMP
+        WHERE member_id = #{memberId} AND child_id = #{childId}
+    </update>
+</mapper>

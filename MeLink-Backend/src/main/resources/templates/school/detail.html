@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/default}">
+<head>
+    <title th:text="#{school.detail.title}">학교 정보</title>
+    <th:block th:replace="~{fragments/board-head :: assets('/js/school/school-detail.js')}"></th:block>
+</head>
+<body>
+<main class="page" layout:fragment="content">
+    <!-- 컨트롤러가 넣어 준 schoolId를 JS가 읽어 간다 -->
+    <section id="schoolDetail" class="info-box" th:data-school-id="${schoolId}">
+        <h2 class="board-title" id="schoolName">...</h2>
+        <p class="card-meta" id="schoolAddress"></p>
+        <p class="card-meta"><span th:text="#{school.followers}">팔로워</span> <span id="followerCount">0</span></p>
+        <div class="info-actions">
+            <button type="button" id="followButton" class="btn btn-primary hidden">팔로우</button>
+            <a id="boardLink" class="btn" th:href="@{/posts(schoolId=${schoolId})}" th:text="#{school.detail.board}">이 학교 게시판 보기</a>
+        </div>
+
+        <!-- 무료 회원이 2번째 학교를 팔로우하려고 하면 표시 (WBS-PAYMENT-014) -->
+        <div id="followLocked" class="info-box hidden">
+            <div class="card-title" th:text="#{school.follow.locked.title}">무료 회원은 학교 1곳만 팔로우할 수 있어요</div>
+            <div class="card-meta" th:text="#{school.follow.locked.sub}">구독하면 관심 있는 학교를 여러 곳 팔로우할 수 있어요.</div>
+            <div class="info-actions">
+                <a class="btn btn-primary" th:href="@{/subscription}" th:text="#{school.follow.locked.button}">요금제 보기</a>
+            </div>
+        </div>
+    </section>
+
+    <h3 class="section-title" th:text="#{school.followers}">팔로워</h3>
+    <ul id="followerList" class="card-list"></ul>
+    <p id="followerEmpty" class="empty hidden" th:text="#{school.detail.noFollowers}">아직 팔로워가 없어요.</p>
+    <button type="button" id="moreButton" class="btn btn-more hidden" th:text="#{common.more}">더 보기</button>
+</main>
+</body>
+</html>

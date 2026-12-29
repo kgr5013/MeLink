@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.notice.mapper.NoticeUploadMapper">
+
+    <insert id="saveUploadedNotice" useGeneratedKeys="true" keyProperty="noticeId">
+        INSERT INTO notices (school_id, uploader_id, notice_type, title, original_text,
+        is_personal_info_removed, visibility, processing_status, published_at)
+        VALUES (#{schoolId}, #{uploaderId}, #{noticeType}, #{title}, #{originalText},
+        #{personalInfoRemoved}, #{visibility}, #{processingStatus}, #{publishedAt})
+    </insert>
+
+    <select id="findProcessingStatus" resultType="string">
+        SELECT processing_status
+        FROM notices
+        WHERE notice_id = #{noticeId}
+    </select>
+
+    <select id="existsMyUpload" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM notices
+            WHERE notice_id = #{noticeId}
+              AND uploader_id = #{memberId}
+        )
+    </select>
+
+    <!-- 본인이 올린 것만 나온다. 지우는 동안 AI 정리가 시작되지 않게 잠근다. -->
+    <select id="findMyUploadStatusForUpdate" resultType="string">
+        SELECT processing_status
+        FROM notices
+        WHERE notice_id = #{noticeId}
+          AND uploader_id = #{memberId}
+        FOR UPDATE
+    </select>
+
+    <!-- 할 일과 연결을 끊어 두면 캘린더 동기화가 구글 일정을 지운다. -->
+    <update id="detachCalendarEvents">
+        UPDATE calendar_events e
+        JOIN tasks t ON t.task_id = e.task_id
+        SET e.task_id = NULL,
+            e.updated_at = NOW()
+        WHERE t.notice_id = #{noticeId}
+    </update>
+
+    <delete id="deleteTasks">
+        DELETE FROM tasks
+        WHERE notice_id = #{noticeId}
+    </delete>
+
+    <delete id="deleteAiResult">
+        DELETE FROM notice_ai_results
+        WHERE notice_id = #{noticeId}
+    </delete>
+
+    <delete id="deleteNotice">
+        DELETE FROM notices
+        WHERE notice_id = #{noticeId}
+    </delete>
+</mapper>

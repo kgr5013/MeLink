@@ -1,0 +1,37 @@
+.moderation #filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.moderation #filters label { display: grid; gap: 7px; min-width: 125px; max-width: 100%; }
+.moderation .term { flex: 1 1 210px; }
+.moderation select, .moderation input, .moderation #filters button {
+    min-width: 0;
+    height: 44px;
+    border: 1px solid var(--line);
+    padding: 0 14px;
+    border-radius: 10px;
+    font: inherit;
+    background: white;
+}
+.moderation #filters [type=submit], .moderation #finish { background: var(--dark); color: white; }
+.moderation #hide { background: #ad3811; color: white; }
+.moderation dd { white-space: pre-wrap; max-height: 330px; overflow: auto; }
+.moderation .actions { flex-wrap: wrap; }
+.moderation #review { display: inline-block; margin-top: 20px; color: #954520; font-weight: 700; }
+.moderation [hidden] { display: none !important; }
+.moderation nav button { background: var(--bg); }
+.moderation #page { padding: 0 8px; }
+.moderation td:nth-child(3) { white-space: normal; overflow-wrap: anywhere; max-width: 130px; }
+.moderation .panel { min-width: 0; }
+.moderation #results { margin: 18px 0; overflow-wrap: anywhere; }
+.moderation #results:empty { display: none; }
+.moderation #results details + details { border-top: 1px solid var(--line); }
+.moderation #results summary { cursor: pointer; padding: 18px 0; font-weight: 700; }
+.moderation #results p { white-space: pre-wrap; margin: 8px 0 20px; line-height: 1.7; }
+.moderation #results button { margin-bottom: 18px; background: var(--dark); color: white; }
+.moderation #results button:disabled { opacity: .55; }
+.moderation .review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.moderation .review-edit { display: grid; gap: 14px; padding: 4px 0 18px; }
+.moderation .review-edit textarea { display: block; font-weight: 400; line-height: 1.7; }
+.moderation #results .review-edit p { margin: 0; }
+.moderation #results .review-edit .edit-error { color: #9d370f; }
+.moderation #results .review-edit .actions { margin-top: 0; }
+.moderation #results .review-edit button { margin-bottom: 0; }
+.moderation #results .review-edit button[type=button] { background: var(--bg); color: inherit; }

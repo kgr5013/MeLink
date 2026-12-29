@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="backend.spring.melinkbackend.social.mapper.SocialMapper">
+
+    <select id="existsPostLike" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM post_likes WHERE post_id = #{postId} AND member_id = #{memberId})
+    </select>
+
+    <!-- uq_post_likes_post_id_member_id 덕분에 연속 클릭에도 한 번만 저장된다 -->
+    <insert id="savePostLike">
+        INSERT IGNORE INTO post_likes (post_id, member_id)
+        VALUES (#{postId}, #{memberId})
+    </insert>
+
+    <delete id="deletePostLike">
+        DELETE FROM post_likes WHERE post_id = #{postId} AND member_id = #{memberId}
+    </delete>
+
+    <select id="countPostLikes" resultType="int">
+        SELECT COUNT(*) FROM post_likes WHERE post_id = #{postId}
+    </select>
+
+    <insert id="saveComment" useGeneratedKeys="true" keyProperty="commentId">
+        INSERT INTO comments (post_id, member_id, parent_comment_id, content)
+        VALUES (#{postId}, #{memberId}, #{parentCommentId}, #{content})
+    </insert>
+
+    <select id="findCommentById" resultType="backend.spring.melinkbackend.social.domain.Comment">
+        SELECT comment_id, post_id, member_id, parent_comment_id, content, is_deleted, created_at, updated_at
+        FROM comments
+        WHERE comment_id = #{commentId}
+    </select>
+
+    <!-- 한 번에 전부 가져와 Service에서 댓글-대댓글로 묶는다 (N+1 방지) -->
+    <select id="findAllCommentsByPostId" resultType="backend.spring.melinkbackend.social.dto.CommentRow">
+        SELECT c.comment_id,
+        c.parent_comment_id,
+        c.member_id AS author_id,
+        m.nickname AS author_nickname,
+        c.content,
+        c.is_deleted AS deleted,
+        c.created_at,
+        c.updated_at
+        FROM comments c
+        JOIN members m ON m.member_id = c.member_id
+        WHERE c.post_id = #{postId}
+        AND c.is_deleted = FALSE
+        ORDER BY c.created_at ASC, c.comment_id ASC
+    </select>
+
+    <update id="updateComment">
+        UPDATE comments
+        SET content = #{content}
+        WHERE comment_id = #{commentId}
+        AND is_deleted = FALSE
+    </update>
+
+    <!-- 삭제는 숨김 처리: 댓글을 지우면 달린 답글도 같이 숨긴다 -->
+    <update id="deleteComment">
+        UPDATE comments
+        SET is_deleted = TRUE
+        WHERE comment_id = #{commentId}
+        OR parent_comment_id = #{commentId}
+    </update>
+</mapper>

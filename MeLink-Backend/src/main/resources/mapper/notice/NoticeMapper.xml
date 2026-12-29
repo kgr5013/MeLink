@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="backend.spring.melinkbackend.notice.mapper.NoticeMapper">
+
+    <insert id="postNotice" useGeneratedKeys="true" keyProperty="noticeId">
+        INSERT INTO notices (external_id, school_id, notice_type, title, source_url, original_text,
+                             is_personal_info_removed, visibility, processing_status, published_at)
+        VALUES (#{externalId}, #{schoolId}, #{noticeType}, #{title}, #{sourceUrl}, #{originalText},
+                #{personalInfoRemoved}, #{visibility}, #{processingStatus}, #{publishedAt})
+    </insert>
+
+    <!-- 여러 명이 팔로우해도 학교는 한 번만 조회한다. -->
+    <select id="findFollowedSchools" resultType="Schools">
+        SELECT s.school_id, s.school_code, s.office_code, s.school_name,
+               MIN(f.followed_at) AS first_followed_at
+        FROM schools s
+        JOIN school_follows f ON f.school_id = s.school_id
+        GROUP BY s.school_id, s.school_code, s.office_code, s.school_name
+    </select>
+
+    <select id="existsByExternalId" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM notices WHERE external_id = #{externalId})
+    </select>
+</mapper>

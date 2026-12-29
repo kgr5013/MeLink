@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Title</title>
+    <link rel="stylesheet" th:href="@{/css/common.css}">
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main class="page" layout:fragment="content"></main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<!-- 실시간 알림 배너가 쌓이는 곳 (로그인한 회원만) -->
+<div id="alarm-toast-root" class="alarm-toast-root" sec:authorize="isAuthenticated()"
+     th:attr="data-msg-type-letter=#{alarm.type.letter},
+              data-msg-type-deadline=#{alarm.type.deadline},
+              data-msg-type-meal=#{alarm.type.meal},
+              data-msg-type-comment=#{alarm.type.comment},
+              data-msg-type-message=#{alarm.type.message},
+              data-msg-type-payment=#{alarm.type.payment}"></div>
+
+<script th:src="@{/js/common.js}"></script>
+<!-- 로그인한 회원만 알림 배지·실시간 알림 -->
+<script sec:authorize="isAuthenticated()" th:src="@{/js/alarm/alarm-badge.js}"></script>
+<script sec:authorize="isAuthenticated()" th:src="@{/js/alarm/alarm-sse.js}"></script>
+</body>
+</html>

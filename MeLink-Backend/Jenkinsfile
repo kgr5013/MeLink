@@ -1,10 +1,10 @@
-// main에 새 커밋이 올라오면 배포한다. 테스트는 GitHub Actions가 PR에서 먼저 돌린다.
+// main에 새 커밋이 올라오면 테스트하고, 통과했을 때만 배포한다.
 pipeline {
     agent any
 
     options {
         disableConcurrentBuilds()
-        timeout(time: 30, unit: 'MINUTES')
+        timeout(time: 40, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
@@ -21,6 +21,25 @@ pipeline {
         stage('도구 확인') {
             steps {
                 sh 'docker version && docker compose version'
+            }
+        }
+
+        // 테스트용 DB를 따로 띄워서 돌리므로 배포 중인 앱과 DB에는 영향이 없다
+        stage('테스트') {
+            steps {
+                dir('MeLink-Backend') {
+                    sh '''
+                        docker compose -f compose.test.yml down -v --remove-orphans
+                        docker compose -f compose.test.yml up --build --exit-code-from test test
+                    '''
+                }
+            }
+            post {
+                always {
+                    dir('MeLink-Backend') {
+                        sh 'docker compose -f compose.test.yml down -v --remove-orphans || true'
+                    }
+                }
             }
         }
 
@@ -55,15 +74,17 @@ pipeline {
                     exit 1
                 '''
             }
+            post {
+                failure {
+                    sh 'docker logs --tail 100 melink-app || true'
+                }
+            }
         }
     }
 
     post {
         success {
             sh 'docker image prune -f'
-        }
-        failure {
-            sh 'docker logs --tail 100 melink-app || true'
         }
     }
 }

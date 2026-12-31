@@ -21,6 +21,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
+        // 사용자 실수(4xx)는 응답으로 충분하고, 서버 잘못(5xx)만 원인을 남긴다.
+        if (e.getErrorCode().getStatus().is5xxServerError()) {
+            log.error("서버 처리 오류. code={}", e.getErrorCode(), e);
+        }
         return toResponse(e.getErrorCode(), e.getMessage());
     }
 

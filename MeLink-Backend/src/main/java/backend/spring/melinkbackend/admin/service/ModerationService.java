@@ -8,11 +8,13 @@ import backend.spring.melinkbackend.social.service.CommentService;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -42,6 +44,7 @@ public class ModerationService {
         if (rows.getFirst().reviewedAt() != null) return;
         if ("NOTICE".equals(type) && mapper.markReviewed(id, adminId) != 1) throw new BusinessException(INVALID_REQUEST);
         mapper.log(adminId, type, id, null, "REVIEW");
+        log.info("관리자 검수 완료. adminId={}, type={}, targetId={}", adminId, type, id);
     }
 
     // 수정한 내용은 관리자가 확인한 것이므로 검수 완료로 함께 기록한다.
@@ -67,6 +70,7 @@ public class ModerationService {
             mapper.editMenu(before.title(), after);
         }
         mapper.log(adminId, type, id, null, "EDIT");
+        log.info("관리자 내용 수정. adminId={}, type={}, targetId={}", adminId, type, id);
     }
 
     // 있던 내용을 실수로 비우지 못하게 한다. 원래 없던 칸은 비워 둘 수 있다.
@@ -123,6 +127,7 @@ public class ModerationService {
         if (!PUBLIC_TYPES.contains(type)) throw new BusinessException(INVALID_REQUEST);
         hide(type, id);
         mapper.log(adminId, type, id, null, "HIDE");
+        log.info("관리자 숨김 처리. adminId={}, type={}, targetId={}", adminId, type, id);
     }
 
     @Transactional
@@ -135,6 +140,7 @@ public class ModerationService {
         if (hide) hide(report.targetType(), report.targetId());
         if (mapper.resolve(reportId, adminId) != 1) throw new BusinessException(DUPLICATED);
         mapper.log(adminId, report.targetType(), report.targetId(), reportId, hide ? "HIDE" : "RESOLVE");
+        log.info("관리자 신고 처리. adminId={}, reportId={}, 숨김={}", adminId, reportId, hide);
     }
 
     private void hide(String type, long id) {

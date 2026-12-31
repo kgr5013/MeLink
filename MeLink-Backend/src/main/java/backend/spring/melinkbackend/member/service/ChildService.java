@@ -7,11 +7,13 @@ import backend.spring.melinkbackend.member.mapper.ChildMapper;
 import backend.spring.melinkbackend.school.service.SchoolFollowService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChildService {
@@ -46,6 +48,7 @@ public class ChildService {
         } else {
             children.update(memberId, childId, child);
         }
+        log.info("자녀 정보 {} 완료. memberId={}, schoolId={}", childId == null ? "등록" : "수정", memberId, child.schoolId());
         boolean newSchool = childId == null || family.children().stream()
                 .anyMatch(c -> c.childId() == childId && c.schoolId() != child.schoolId());
         if (family.premium() && newSchool) follows.followChildSchool(memberId, child.schoolId());

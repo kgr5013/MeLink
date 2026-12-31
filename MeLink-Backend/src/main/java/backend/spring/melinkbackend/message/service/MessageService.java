@@ -13,10 +13,12 @@ import backend.spring.melinkbackend.message.mapper.MessageMapper;
 import backend.spring.melinkbackend.school.service.SchoolFollowService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // 같은 학교 학부모 간 1:1 쪽지 (FUNC-MESSAGE-001 ~ 009, REQ-MSG-001 ~ 003)
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MessageService {
@@ -46,6 +48,7 @@ public class MessageService {
         String content = request.content().trim();
         Message message = new Message(request.schoolId(), memberId, request.receiverId(), content);
         messageMapper.saveMessage(message);
+        log.info("쪽지 전송. messageId={}, senderId={}, receiverId={}", message.getMessageId(), memberId, request.receiverId());
         // 받는 사람에게 쪽지 알림 (FUNC-ALARM-018, 커밋 후 생성)
         alarmNotifyService.notifyMessage(message.getMessageId(), memberId, request.receiverId(), content);
         return message.getMessageId();
@@ -93,6 +96,7 @@ public class MessageService {
         if (deletedCount == 0) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "이미 삭제했거나 없는 쪽지입니다.");
         }
+        log.info("쪽지 대화 삭제. memberId={}, partnerId={}, {}건", memberId, partnerId, deletedCount);
         return new MessageUnreadResponse(messageMapper.countUnread(memberId));
     }
 }

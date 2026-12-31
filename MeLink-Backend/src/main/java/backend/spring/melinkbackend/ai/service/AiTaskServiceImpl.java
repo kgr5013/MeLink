@@ -4,6 +4,7 @@ import backend.spring.melinkbackend.ai.dto.LetterAnalysis;
 import backend.spring.melinkbackend.ai.dto.TaskTitle;
 import backend.spring.melinkbackend.ai.mapper.AiTaskMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AiTaskServiceImpl implements AiTaskService {
@@ -34,6 +36,7 @@ public class AiTaskServiceImpl implements AiTaskService {
                     analysis.replyRequired(),
                     titles);
         }
+        log.info("가정통신문 할 일 {}건 생성. noticeId={}", count, noticeId);
 
         return count;
     }

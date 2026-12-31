@@ -8,10 +8,12 @@ import backend.spring.melinkbackend.school.dto.SchoolFollowerResponse;
 import backend.spring.melinkbackend.school.mapper.SchoolMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // 학교 팔로우·언팔로우·대표 학교 (FUNC-SCHOOL-005 ~ 014, REQ-SCH-002 ~ 004)
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SchoolFollowService {
@@ -63,6 +65,7 @@ public class SchoolFollowService {
         }
         // 첫 팔로우 학교는 자동으로 대표 학교가 된다.
         schoolMapper.saveFollow(memberId, schoolId, followCount == 0);
+        log.info("학교 팔로우. memberId={}, schoolId={}", memberId, schoolId);
     }
 
     // 유료 회원이 자녀를 등록할 때 자녀 학교 자동 팔로우(REQ-MEM-015). 회원·자녀 담당 코드에서 호출한다.
@@ -75,6 +78,7 @@ public class SchoolFollowService {
         }
         boolean firstFollow = schoolMapper.countFollowsByMemberId(memberId) == 0;
         schoolMapper.saveFollow(memberId, schoolId, firstFollow);
+        log.info("자녀 학교 자동 팔로우. memberId={}, schoolId={}", memberId, schoolId);
     }
 
     // 대표 학교를 언팔로우하면 남은 학교 중 가장 먼저 팔로우한 곳을 대표로 넘긴다.
@@ -91,6 +95,7 @@ public class SchoolFollowService {
                 schoolMapper.updateRepresentative(memberId, nextSchoolId);
             }
         }
+        log.info("학교 언팔로우. memberId={}, schoolId={}", memberId, schoolId);
     }
 
     @Transactional
@@ -102,6 +107,7 @@ public class SchoolFollowService {
         // 대표 학교 UNIQUE 인덱스 충돌을 막기 위해 기존 대표를 먼저 해제한다.
         schoolMapper.clearRepresentative(memberId);
         schoolMapper.updateRepresentative(memberId, schoolId);
+        log.info("대표 학교 변경. memberId={}, schoolId={}", memberId, schoolId);
     }
 
     // 구독 만료 처리(FUNC-PAYMENT-022)에서 호출: 대표 학교만 남기고 나머지 팔로우를 해제한다.
@@ -120,6 +126,7 @@ public class SchoolFollowService {
                 .orElseGet(() -> schoolMapper.findEarliestFollowSchoolId(memberId));
         schoolMapper.deleteFollowsExceptSchool(memberId, keepSchoolId);
         schoolMapper.updateRepresentative(memberId, keepSchoolId);
+        log.info("구독 만료로 대표 학교만 남김. memberId={}, schoolId={}, 기존 팔로우={}곳", memberId, keepSchoolId, follows.size());
     }
 
     private void validateSchoolExists(Long schoolId) {

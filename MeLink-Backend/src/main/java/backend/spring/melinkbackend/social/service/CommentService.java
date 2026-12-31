@@ -15,11 +15,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // 학부모 게시글 댓글·대댓글 (FUNC-SOCIAL-005 ~ 011, REQ-SNS-002 ~ 003)
 // 대댓글은 한 단계까지만: 대댓글에 답글을 달면 원댓글 아래로 붙인다.
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CommentService {
@@ -63,6 +65,7 @@ public class CommentService {
         String content = request.content().trim();
         Comment comment = new Comment(postId, memberId, parentCommentId, content);
         socialMapper.saveComment(comment);
+        log.info("댓글 등록. memberId={}, postId={}, commentId={}", memberId, postId, comment.getCommentId());
         // 원댓글 작성자·글쓴이에게 활동 알림 (본인 제외, FUNC-ALARM-018, 커밋 후 생성)
         alarmNotifyService.notifyComment(postId, comment.getCommentId(), parentCommentId, memberId, content);
         return comment.getCommentId();
@@ -74,6 +77,7 @@ public class CommentService {
         validateWriter(comment, memberId);
         postService.findAccessiblePost(memberId, comment.getPostId());
         socialMapper.updateComment(commentId, request.content().trim());
+        log.info("댓글 수정. memberId={}, commentId={}", memberId, commentId);
     }
 
     @Transactional
@@ -81,6 +85,7 @@ public class CommentService {
         Comment comment = findActiveComment(commentId);
         validateWriter(comment, memberId);
         socialMapper.deleteComment(commentId);
+        log.info("댓글 삭제. memberId={}, commentId={}", memberId, commentId);
     }
 
     // admin(게시글·댓글 관리, 신고 처리)에서 사용

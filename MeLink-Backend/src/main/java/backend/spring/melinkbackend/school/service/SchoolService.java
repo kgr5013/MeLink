@@ -8,10 +8,12 @@ import backend.spring.melinkbackend.school.domain.School;
 import backend.spring.melinkbackend.school.mapper.SchoolMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // 학교 검색·상세·나이스 동기화 (FUNC-SCHOOL-001 ~ 004, REQ-SCH-001)
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class SchoolService {
@@ -50,6 +52,7 @@ public class SchoolService {
             int to = Math.min(from + UPSERT_BATCH_SIZE, rows.size());
             schoolMapper.upsertSchools(rows.subList(from, to));
         }
+        log.info("학교 정보 동기화 완료. {}곳", rows.size());
         return rows.size();
     }
 }

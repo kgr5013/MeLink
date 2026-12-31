@@ -6,6 +6,7 @@ import backend.spring.melinkbackend.school.domain.School;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -14,6 +15,7 @@ import org.springframework.web.client.RestClientException;
 
 // 나이스 교육정보 개방 포털 학교기본정보(schoolInfo) API 클라이언트
 // 키는 application-secret.properties의 neis.api-key에 둔다 (Git 업로드 금지).
+@Slf4j
 @Component
 public class NeisSchoolClient {
 
@@ -74,6 +76,8 @@ public class NeisSchoolClient {
                     .retrieve()
                     .body(new ParameterizedTypeReference<Map<String, Object>>() { });
         } catch (RestClientException e) {
+            // 예외 메시지에는 인증키가 든 주소가 섞일 수 있어 종류만 남긴다.
+            log.error("나이스 학교 정보 요청 실패. page={}, 원인={}", pageIndex, e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "나이스 학교 정보 요청에 실패했습니다.");
         }
         if (body == null) {
@@ -87,6 +91,8 @@ public class NeisSchoolClient {
         // 정상 응답: {"schoolInfo": [ {"head": [...]}, {"row": [...]} ]}
         Object schoolInfo = body.get("schoolInfo");
         if (!(schoolInfo instanceof List<?> sections)) {
+            log.error("나이스 학교 정보 응답 형식 오류. page={}, code={}", pageIndex,
+                    result instanceof Map<?, ?> resultMap ? resultMap.get("CODE") : null);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "나이스 응답 형식이 올바르지 않습니다.");
         }
         for (Object section : sections) {

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -59,6 +61,7 @@ public class ProfileService {
         } catch (DuplicateKeyException duplicate) {
             throw new BusinessException(DUPLICATED);
         }
+        log.info("프로필 수정 완료. memberId={}", id);
         return mapper.account(id);
     }
 
@@ -67,6 +70,7 @@ public class ProfileService {
         Member member = lock(id);
         if (!request.confirmed() || request.password().getBytes(StandardCharsets.UTF_8).length > 72
                 || !encoder.matches(request.password(), member.getPasswordHash())) {
+            log.warn("회원 탈퇴 확인 실패. memberId={}", id);
             throw new BusinessException(INVALID_REQUEST, "비밀번호를 확인해 주세요.");
         }
         Set<String> columns = mapper.columns();
@@ -86,5 +90,6 @@ public class ProfileService {
         // 길이가 제한된 닉네임에도 들어가는 무작위 탈퇴 식별자
         String alias = "w" + UUID.randomUUID().toString().replace("-", "").substring(0, 19);
         if (mapper.anonymize(id, alias) != 1) throw new BusinessException(UNAUTHORIZED);
+        log.info("회원 탈퇴 완료. memberId={}", id);
     }
 }

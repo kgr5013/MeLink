@@ -18,9 +18,11 @@ import java.util.Date;
 import java.util.HexFormat;
 import java.util.UUID;
 import javax.crypto.SecretKey;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 public class TokenService {
     public record Tokens(String access, String refresh, boolean remember, String language) {
@@ -46,14 +48,18 @@ public class TokenService {
 
     Tokens login(Member member, boolean remember) {
         if ("SUSPENDED".equals(member.getStatus())) {
+            log.warn("정지된 계정의 로그인 차단. memberId={}", member.getMemberId());
             String reason = mapper.suspensionReason(member.getMemberId());
             throw new BusinessException(ErrorCode.FORBIDDEN,
                     reason == null ? "이용이 정지된 계정입니다." : "이용 정지 사유: " + reason);
         }
         if (!"ACTIVE".equals(member.getStatus())) {
+            log.warn("이용이 제한된 계정의 로그인 차단. memberId={}, status={}", member.getMemberId(), member.getStatus());
             throw new BusinessException(ErrorCode.FORBIDDEN, "이용이 제한된 계정입니다.");
         }
-        return issue(member, remember);
+        Tokens issued = issue(member, remember);
+        log.info("로그인 성공. memberId={}", member.getMemberId());
+        return issued;
     }
 
     Tokens issue(Member member, boolean remember) {

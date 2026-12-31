@@ -5,10 +5,12 @@ import backend.spring.melinkbackend.ai.dto.MealDescriptionResponse;
 import backend.spring.melinkbackend.ai.dto.MealMenu;
 import backend.spring.melinkbackend.ai.mapper.AiMealMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AiMealServiceImpl implements AiMealService {
@@ -39,6 +41,7 @@ public class AiMealServiceImpl implements AiMealService {
                 MealDescriptionResponse.class);
 
         if (response == null || response.menus() == null) {
+            log.warn("급식 메뉴 번역 응답이 비어 있습니다. 요청 {}개", pendingMenuNames.size());
             return 0;
         }
 
@@ -54,6 +57,7 @@ public class AiMealServiceImpl implements AiMealService {
                     mealMenu.ingredientDescriptionVi()
             );
         }
+        log.info("급식 메뉴 번역 완료. 요청 {}개, 저장 {}건", pendingMenuNames.size(), count);
         return count;
     }
 }

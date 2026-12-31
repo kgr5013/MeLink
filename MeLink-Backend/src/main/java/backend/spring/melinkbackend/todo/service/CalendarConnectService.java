@@ -7,10 +7,12 @@ import backend.spring.melinkbackend.todo.mapper.CalendarMapper;
 import backend.spring.melinkbackend.todo.mapper.TodoMapper;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // 구글 계정 연결 (FUNC-TODO-009, REQ-TOD-004). 유료 회원 전용.
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CalendarConnectService {
@@ -38,6 +40,7 @@ public class CalendarConnectService {
         GoogleTokens tokens = googleCalendarClient.requestTokens(code);
         if (tokens.refreshToken() == null || tokens.scope() == null
                 || !tokens.scope().contains(GoogleCalendarClient.CALENDAR_SCOPE)) {
+            log.warn("구글 캘린더 권한이 없어 연결하지 않음. memberId={}", memberId);
             return false;
         }
         String email = googleCalendarClient.fetchEmail(tokens.accessToken());
@@ -47,6 +50,7 @@ public class CalendarConnectService {
         CalendarIntegration integration = calendarMapper.findIntegration(memberId);
         if (integration == null) {
             calendarMapper.insertIntegration(memberId, email, accessToken, refreshToken, tokens.expiresAt());
+            log.info("구글 캘린더 연결 완료. memberId={}", memberId);
             return true;
         }
         // 다른 구글 계정으로 바꾸면 새 계정에 일정을 처음부터 다시 만든다.
@@ -54,6 +58,7 @@ public class CalendarConnectService {
             calendarMapper.deleteAllEvents(memberId);
         }
         calendarMapper.updateIntegration(memberId, email, accessToken, refreshToken, tokens.expiresAt());
+        log.info("구글 캘린더 다시 연결 완료. memberId={}", memberId);
         return true;
     }
 }

@@ -8,11 +8,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+@Slf4j
 @RequiredArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
     public record Principal(Long memberId, String nickname) {
@@ -39,6 +41,7 @@ public class JwtFilter extends OncePerRequestFilter {
                 cookies.write(response, renewed);
                 member = tokens.authenticate(renewed.access());
             } else {
+                log.debug("만료되었거나 폐기된 세션이라 로그인 쿠키를 지웁니다. path={}", path);
                 cookies.clear(response);
             }
         }

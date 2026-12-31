@@ -7,11 +7,13 @@ import backend.spring.melinkbackend.member.mapper.AllergyMapper;
 import backend.spring.melinkbackend.member.mapper.ChildMapper;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -24,6 +26,7 @@ public class AllergyService {
         List<Item> items = mapper.items();
         if (items.size() != 19 || items.stream().anyMatch(i -> i.nameKo() == null || i.nameKo().isBlank()
                 || i.nameVi() == null || i.nameVi().isBlank())) {
+            log.error("알레르기 기준 목록이 올바르지 않습니다. 항목 수={}", items.size());
             throw new BusinessException(INTERNAL_ERROR, "알레르기 기준 목록을 확인해 주세요.");
         }
         return items;
@@ -54,6 +57,8 @@ public class AllergyService {
         if (state.agreed() == null) mapper.insertConsent(memberId, childId);
         else if (!state.agreed()) mapper.changeConsent(memberId, childId, true);
         mapper.save(memberId, childId, value);
+        // 알레르기 번호는 민감 정보라 남기지 않는다.
+        log.info("자녀 알레르기 저장 완료. memberId={}, childId={}", memberId, childId);
     }
 
     @Transactional
@@ -62,5 +67,6 @@ public class AllergyService {
         state(memberId, childId);
         mapper.save(memberId, childId, null);
         mapper.changeConsent(memberId, childId, false);
+        log.info("자녀 알레르기 동의 철회 완료. memberId={}, childId={}", memberId, childId);
     }
 }

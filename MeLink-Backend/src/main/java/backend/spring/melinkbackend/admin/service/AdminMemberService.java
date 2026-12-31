@@ -8,9 +8,11 @@ import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.member.service.TokenService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminMemberService {
@@ -67,5 +69,6 @@ public class AdminMemberService {
             mapper.release(id, adminId);
         }
         mapper.changeStatus(id, suspend ? "SUSPENDED" : "ACTIVE");
+        log.info("관리자 회원 상태 변경. adminId={}, memberId={}, status={}", adminId, id, suspend ? "SUSPENDED" : "ACTIVE");
     }
 }

@@ -13,12 +13,14 @@ import backend.spring.melinkbackend.common.exception.BusinessException;
 import backend.spring.melinkbackend.common.exception.ErrorCode;
 import backend.spring.melinkbackend.school.mapper.SchoolMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LetterServiceImpl implements LetterService {
@@ -113,5 +115,6 @@ public class LetterServiceImpl implements LetterService {
         if (letterMapper.retryLetter(noticeId) == 0) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "다시 시도할 수 없는 상태입니다.");
         }
+        log.info("가정통신문 다시 정리 요청. memberId={}, noticeId={}", memberId, noticeId);
     }
 }

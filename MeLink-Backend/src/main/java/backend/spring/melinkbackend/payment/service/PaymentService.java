@@ -105,6 +105,8 @@ public class PaymentService {
 
             alarmNotifyService.notifyPaymentApproved(memberId, payment.getPaymentId(), PAID_PLAN_MONTHLY_PRICE);
 
+            log.info("구독 시작. memberId={}, subscriptionId={}, paymentId={}",
+                    memberId, subscription.getSubscriptionId(), payment.getPaymentId());
             return new SubscribeResult(true, subscription.getSubscriptionId(), "구독이 시작되었습니다.");
         } catch (TossApiException e) {
             log.warn("첫 결제 승인 실패. memberId={}, tossCode={}, message={}", memberId, e.getTossCode(), e.getMessage());
@@ -138,6 +140,7 @@ public class PaymentService {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "이미 해지 신청된 구독입니다.");
         }
         paymentMapper.cancelSubscription(subscription.getSubscriptionId(), LocalDateTime.now());
+        log.info("구독 해지 신청. memberId={}, subscriptionId={}", memberId, subscription.getSubscriptionId());
         alarmNotifyService.notifySubscriptionCanceled(
                 memberId, subscription.getSubscriptionId(), subscription.getEndDate());
     }
@@ -183,6 +186,7 @@ public class PaymentService {
 
             LocalDateTime newEndDate = subscription.getEndDate().plusMonths(1);
             paymentMapper.updateSubscriptionPeriod(subscription.getSubscriptionId(), newEndDate, newEndDate);
+            log.info("정기결제 성공. subscriptionId={}, paymentId={}", subscription.getSubscriptionId(), payment.getPaymentId());
             alarmNotifyService.notifyPaymentApproved(
                     subscription.getMemberId(), payment.getPaymentId(), PAID_PLAN_MONTHLY_PRICE);
             return false;
@@ -212,6 +216,7 @@ public class PaymentService {
     @Transactional
     public void expireCancelledSubscription(Subscription subscription) {
         paymentMapper.updateSubscriptionStatus(subscription.getSubscriptionId(), Subscription.STATUS_EXPIRED);
+        log.info("해지한 구독 만료 처리. subscriptionId={}", subscription.getSubscriptionId());
         alarmNotifyService.notifySubscriptionExpired(
                 subscription.getMemberId(), subscription.getSubscriptionId());
     }

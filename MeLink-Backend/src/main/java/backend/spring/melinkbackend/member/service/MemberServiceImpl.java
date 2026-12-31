@@ -6,6 +6,7 @@ import backend.spring.melinkbackend.member.entity.Member;
 import backend.spring.melinkbackend.member.mapper.MemberMapper;
 import backend.spring.melinkbackend.member.service.TokenService.Tokens;
 import java.nio.charset.StandardCharsets;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 import static backend.spring.melinkbackend.member.dto.AuthRequest.normalize;
 
+@Slf4j
 @Service
 public class MemberServiceImpl implements MemberService {
     private final MemberMapper mapper;
@@ -65,7 +67,7 @@ public class MemberServiceImpl implements MemberService {
         }
         verification.verify(email, Purpose.SIGNUP, request.code());
         return create(email, request.nickname().strip(), request.password(),
-                Boolean.TRUE.equals(request.notifications()), false);
+                Boolean.TRUE.equals(request.notifications()), false, "EMAIL");
     }
 
     @Override
@@ -75,10 +77,11 @@ public class MemberServiceImpl implements MemberService {
             throw new BusinessException(DUPLICATED, "이미 사용 중인 닉네임입니다.");
         }
         // Google 가입자는 재설정 전까지 사용할 수 있는 일반 비밀번호가 없다.
-        return create(verifiedEmail, nickname, java.util.UUID.randomUUID().toString(), false, remember);
+        return create(verifiedEmail, nickname, java.util.UUID.randomUUID().toString(), false, remember, "GOOGLE");
     }
 
-    private Tokens create(String email, String nickname, String password, boolean notifications, boolean remember) {
+    private Tokens create(String email, String nickname, String password, boolean notifications, boolean remember,
+                          String signupType) {
         Member member = new Member();
         member.setEmail(email);
         member.setNickname(nickname);
@@ -90,6 +93,7 @@ public class MemberServiceImpl implements MemberService {
             throw new BusinessException(DUPLICATED);
         }
         mapper.consent(member.getMemberId());
+        log.info("회원가입 완료. memberId={}, 방식={}", member.getMemberId(), signupType);
         return tokens.issue(member, remember);
     }
 
@@ -100,6 +104,8 @@ public class MemberServiceImpl implements MemberService {
         String hash = member == null ? dummyHash : member.getPasswordHash();
         if (tooLong(request.password()) || !encoder.matches(request.password(), hash)
                 || member == null || !member.isEmailVerified()) {
+            // 이메일과 비밀번호는 남기지 않는다. 없는 계정이면 memberId가 null이다.
+            log.warn("로그인 실패. memberId={}", member == null ? null : member.getMemberId());
             throw new BusinessException(UNAUTHORIZED, "이메일 또는 비밀번호를 확인하세요.");
         }
         return tokens.login(member, Boolean.TRUE.equals(request.remember()));
@@ -117,6 +123,7 @@ public class MemberServiceImpl implements MemberService {
         }
         mapper.updatePassword(member.getMemberId(), encoder.encode(request.password()));
         mapper.revokeAll(member.getMemberId());
+        log.info("비밀번호 재설정 완료. memberId={}", member.getMemberId());
     }
 
     private void checkPassword(String password, String confirm) {

@@ -7,11 +7,13 @@ import backend.spring.melinkbackend.report.dto.ReportCreateRequest;
 import backend.spring.melinkbackend.report.mapper.ReportMapper;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // 신고 접수 (FUNC-REPORT-001 ~ 003, REQ-REP-001 ~ 004). 신고 처리는 admin 패키지에서 한다.
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReportService {
@@ -48,6 +50,8 @@ public class ReportService {
             // 같은 회원·같은 대상은 DB UNIQUE(uq_reports_reporter_id_target)가 막는다.
             throw new BusinessException(ErrorCode.DUPLICATED, "이미 신고한 내용입니다.");
         }
+        log.info("신고 접수. reportId={}, memberId={}, type={}, targetId={}, reason={}",
+                report.getReportId(), memberId, request.targetType(), request.targetId(), request.reason());
         return report.getReportId();
     }
 

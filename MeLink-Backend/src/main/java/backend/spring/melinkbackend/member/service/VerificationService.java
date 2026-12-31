@@ -8,6 +8,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import static backend.spring.melinkbackend.common.exception.ErrorCode.*;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class VerificationService {
@@ -89,6 +91,7 @@ public class VerificationService {
         message.setSubject("[MẹLink] " + title + " 인증");
         message.setText("인증 코드 " + code + " (5분간 유효)\n본인이 요청하지 않았다면 무시하세요.");
         mail.send(message);
+        log.info("인증 메일 발송 완료. purpose={}", purpose);
     }
 
     public static class InvalidCode extends BusinessException {
@@ -109,6 +112,7 @@ public class VerificationService {
         }
         if (!encoder.matches(code, stored[1])) {
             mapper.failedAttempt(row.id(), (Integer.parseInt(stored[0]) + 1) + ":" + stored[1]);
+            log.warn("인증 코드 불일치. purpose={}, 실패 횟수={}", purpose, Integer.parseInt(stored[0]) + 1);
             throw new InvalidCode("인증 코드가 일치하지 않습니다.");
         }
         mapper.consume(row.id());

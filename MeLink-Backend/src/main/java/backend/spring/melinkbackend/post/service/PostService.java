@@ -11,11 +11,13 @@ import backend.spring.melinkbackend.post.mapper.PostMapper;
 import backend.spring.melinkbackend.school.service.SchoolFollowService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 // 학부모 게시판 (FUNC-POST-001 ~ 010, REQ-POST-001 ~ 003)
 // 같은 학교를 팔로우한 회원만 글을 쓰고 볼 수 있다.
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PostService {
@@ -55,6 +57,7 @@ public class PostService {
         validateFollower(memberId, request.schoolId());
         Post post = new Post(memberId, request.schoolId(), request.title().trim(), request.content().trim());
         postMapper.savePost(post);
+        log.info("게시글 등록. memberId={}, postId={}, schoolId={}", memberId, post.getPostId(), request.schoolId());
         return post.getPostId();
     }
 
@@ -63,6 +66,7 @@ public class PostService {
         Post post = findActivePost(postId);
         validateWriter(post, memberId);
         postMapper.updatePost(postId, request.title().trim(), request.content().trim());
+        log.info("게시글 수정. memberId={}, postId={}", memberId, postId);
     }
 
     @Transactional
@@ -70,6 +74,7 @@ public class PostService {
         Post post = findActivePost(postId);
         validateWriter(post, memberId);
         postMapper.deletePost(postId);
+        log.info("게시글 삭제. memberId={}, postId={}", memberId, postId);
     }
 
     // ===== 다른 패키지에서 쓰는 메서드 =====

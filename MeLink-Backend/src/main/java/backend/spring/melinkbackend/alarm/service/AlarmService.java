@@ -7,6 +7,7 @@ import backend.spring.melinkbackend.alarm.dto.AlarmResponse;
 import backend.spring.melinkbackend.alarm.dto.AlarmSettingResponse;
 import backend.spring.melinkbackend.alarm.mapper.AlarmMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AlarmService {
@@ -43,6 +45,7 @@ public class AlarmService {
         alarm.setRelatedType(relatedType);
         alarm.setRelatedId(relatedId);
         alarmMapper.insertAlarm(alarm);
+        log.info("[alarm] 알림 생성. notificationId={}, memberId={}, type={}", alarm.getNotificationId(), memberId, notificationType);
 
         // 화면에 보낼 값 (DB 기본값과 같게 채움)
         alarm.setIsRead(false);
@@ -123,7 +126,9 @@ public class AlarmService {
     // 모두 삭제 (유형과 관계없이 내 알림 전부)
     @Transactional
     public int deleteAllAlarms(Long memberId) {
-        return alarmMapper.deleteAllAlarms(memberId);
+        int deleted = alarmMapper.deleteAllAlarms(memberId);
+        log.info("[alarm] 알림 모두 삭제. memberId={}, {}건", memberId, deleted);
+        return deleted;
     }
 
     // 알림 1개 삭제 후 남은 미읽음 개수를 돌려줌 (내 알림이 아니면 없는 알림으로 처리)
@@ -156,6 +161,7 @@ public class AlarmService {
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없어요.");
         }
+        log.info("[alarm] 이메일 알림 설정 변경. memberId={}, enabled={}", memberId, enabled);
         return new AlarmSettingResponse(enabled);
     }
 }

@@ -7,6 +7,7 @@ import backend.spring.melinkbackend.payment.exception.TossApiException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
+@Slf4j
 @Component
 public class TossPaymentClient {
 
@@ -69,6 +71,7 @@ public class TossPaymentClient {
             TossErrorResponse error = jsonMapper.readValue(body, TossErrorResponse.class);
             return new TossApiException(error.code(), error.message());
         } catch (Exception e) {
+            log.warn("토스 오류 응답을 읽지 못했습니다. 원인={}", e.getClass().getSimpleName());
             return new TossApiException("UNKNOWN", "토스 API 호출 중 오류가 발생했습니다.");
         }
     }
